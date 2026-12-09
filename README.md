@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/chrisglaske/crossbite/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/chrisglaske/crossbite?color=FFD23F&labelColor=1B1D2A&label=download"></a>
+  <a href="https://github.com/chrisglaske/crossbite/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/chrisglaske/crossbite?color=FFD23F&labelColor=1B1D2A&label=download&cacheSeconds=3600"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-FFD23F?labelColor=1B1D2A"></a>
   <img alt="Chrome extension" src="https://img.shields.io/badge/Chrome-extension-FFD23F?labelColor=1B1D2A&logo=googlechrome&logoColor=white">
 </p>
