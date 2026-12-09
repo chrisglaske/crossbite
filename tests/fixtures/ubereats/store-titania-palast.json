@@ -1,0 +1,743 @@
+{
+ "status": "success",
+ "data": {
+  "title": "McDonald's Titania Palast",
+  "uuid": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+  "slug": "mcdonalds-titania-palast",
+  "location": {
+   "latitude": 52.4639383,
+   "longitude": 13.3270033,
+   "streetAddress": "Schloßstrasse 4-5"
+  },
+  "parentChain": {
+   "uuid": "d8fb9d71-d641-43e1-901c-5f36a182c2d9",
+   "name": "McDonald's"
+  },
+  "fareInfo": {
+   "serviceFee": 3.49,
+   "serviceFeeCents": 349
+  },
+  "fareBadge": null,
+  "eatsPassExclusionBadge": {
+   "text": "0 € Liefergebühr",
+   "badgeType": "MembershipBenefit",
+   "badgeDataWithFallback": {
+    "membership": {
+     "brandingType": "UBER_ONE",
+     "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE"
+    },
+    "type": "membership"
+   }
+  },
+  "modalityInfo": {
+   "modalityOptions": [
+    {
+     "title": "Lieferung",
+     "diningMode": "DELIVERY",
+     "priceTitleRichText": {
+      "richTextElements": [
+       {
+        "text": {
+         "text": {
+          "text": "0 € Liefergebühr für 15 € oder mehr"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "promotion": null,
+  "hasStorePromotion": true,
+  "catalogSectionsMap": {
+   "section-1": [
+    {
+     "type": "HORIZONTAL_GRID",
+     "catalogSectionUUID": "section-1",
+     "payload": {
+      "type": "standardItem",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Highlights"
+       },
+       "catalogItems": [
+        {
+         "uuid": "fef966de-0000-0000-0000-000000000000",
+         "title": "Big Mac®",
+         "price": 999,
+         "priceTagline": {
+          "text": "9,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true,
+         "itemPromotion": {
+          "buyXGetYItemPromotion": {
+           "buyQuantity": 1,
+           "getQuantity": 1,
+           "maxRedemptionCount": 1
+          },
+          "type": "buyXGetYItemPromotion"
+         },
+         "promoInfo": {
+          "promotionUUID": "9473b424-b193-40f2-a7dd-0308aca793d3"
+         }
+        },
+        {
+         "uuid": "c6be94dd-0000-0000-0000-000000000000",
+         "title": "20 Chicken McNuggets®",
+         "price": 1699,
+         "priceTagline": {
+          "text": "16,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8e40bd1a-0000-0000-0000-000000000000",
+         "title": "Doppelpack Menü",
+         "price": 1699,
+         "priceTagline": {
+          "text": "16,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "a0faf4e0-0000-0000-0000-000000000000",
+         "title": "9 Chicken McNuggets®",
+         "price": 1049,
+         "priceTagline": {
+          "text": "10,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "3074e0df-0000-0000-0000-000000000000",
+         "title": "6 Chicken McNuggets®",
+         "price": 849,
+         "priceTagline": {
+          "text": "8,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b01d2fd2-0000-0000-0000-000000000000",
+         "title": "Big Mac® McMenü®",
+         "price": 1459,
+         "priceTagline": {
+          "text": "14,59 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "716a2ecd-0000-0000-0000-000000000000",
+         "title": "Hamburger Royal Cheese",
+         "price": 929,
+         "priceTagline": {
+          "text": "9,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "483dcece-0000-0000-0000-000000000000",
+         "title": "Hamburger Royal TS McMenü®",
+         "price": 1479,
+         "priceTagline": {
+          "text": "14,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "f4b6acc9-0000-0000-0000-000000000000",
+         "title": "Big Tasty® Bacon McMenü®",
+         "price": 1629,
+         "priceTagline": {
+          "text": "16,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "a2159b2a-0000-0000-0000-000000000000",
+         "title": "Hamburger Royal TS",
+         "price": 1019,
+         "priceTagline": {
+          "text": "10,19 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "f80a467a-0000-0000-0000-000000000000",
+         "title": "9 Chicken McNuggets® McMenü®",
+         "price": 1429,
+         "priceTagline": {
+          "text": "14,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "840d352f-0000-0000-0000-000000000000",
+         "title": "4 Chicken McNuggets® Happy Meal®",
+         "price": 649,
+         "priceTagline": {
+          "text": "6,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b6adb366-0000-0000-0000-000000000000",
+         "title": "Family Bundle",
+         "price": 3499,
+         "priceTagline": {
+          "text": "34,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8378098d-0000-0000-0000-000000000000",
+         "title": "Cheeseburger Happy Meal®",
+         "price": 649,
+         "priceTagline": {
+          "text": "6,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1fe6142e-0000-0000-0000-000000000000",
+         "title": "McCrispy®",
+         "price": 989,
+         "priceTagline": {
+          "text": "9,89 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "9ab3749b-0000-0000-0000-000000000000",
+         "title": "Double Cheeseburger",
+         "price": 629,
+         "priceTagline": {
+          "text": "6,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "578d41ba-0000-0000-0000-000000000000",
+         "title": "Hamburger Royal Cheese McMenü®",
+         "price": 1389,
+         "priceTagline": {
+          "text": "13,89 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1649028f-0000-0000-0000-000000000000",
+         "title": "McDouble® Chili Cheese",
+         "price": 639,
+         "priceTagline": {
+          "text": "6,39 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e8cf41a2-0000-0000-0000-000000000000",
+         "title": "Big Rösti Sharing Bundle",
+         "price": 2399,
+         "priceTagline": {
+          "text": "23,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b4f3c8cc-0000-0000-0000-000000000000",
+         "title": "Pommes Frites Groß",
+         "price": 579,
+         "priceTagline": {
+          "text": "5,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e85b5b93-0000-0000-0000-000000000000",
+         "title": "Couple Bundle",
+         "price": 2999,
+         "priceTagline": {
+          "text": "29,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "96b251df-0000-0000-0000-000000000000",
+         "title": "Big Rösti",
+         "price": 1199,
+         "priceTagline": {
+          "text": "11,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b9d593c9-0000-0000-0000-000000000000",
+         "title": "Big Rösti Alpenwinter",
+         "price": 1199,
+         "priceTagline": {
+          "text": "11,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "bad0f1d3-0000-0000-0000-000000000000",
+         "title": "Big Rösti Chicken",
+         "price": 1199,
+         "priceTagline": {
+          "text": "11,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "488527dc-0000-0000-0000-000000000000",
+         "title": "Big Rösti No Bacon",
+         "price": 1199,
+         "priceTagline": {
+          "text": "11,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "16510131-0000-0000-0000-000000000000",
+         "title": "McCrispy® Truffle Style",
+         "price": 989,
+         "priceTagline": {
+          "text": "9,89 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "efa89c54-0000-0000-0000-000000000000",
+         "title": "Chicken Cheeseburger",
+         "price": 599,
+         "priceTagline": {
+          "text": "5,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "11b12e7b-0000-0000-0000-000000000000",
+         "title": "McVeggie® Honig-Senf",
+         "price": 789,
+         "priceTagline": {
+          "text": "7,89 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "eae7de15-0000-0000-0000-000000000000",
+         "title": "McWrap® Chicken & Bacon",
+         "price": 829,
+         "priceTagline": {
+          "text": "8,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8ef8bab1-0000-0000-0000-000000000000",
+         "title": "Chicken & Cheese Box",
+         "price": 1699,
+         "priceTagline": {
+          "text": "16,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "6058c3d4-0000-0000-0000-000000000000",
+         "title": "5 Käsespätzle Snackers",
+         "price": 599,
+         "priceTagline": {
+          "text": "5,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "0242c027-0000-0000-0000-000000000000",
+         "title": "3 Käsespätzle Snackers",
+         "price": 419,
+         "priceTagline": {
+          "text": "4,19 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1fdc7703-0000-0000-0000-000000000000",
+         "title": "Coca-Cola Christmas Magic Grande",
+         "price": 499,
+         "priceTagline": {
+          "text": "4,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "82507176-0000-0000-0000-000000000000",
+         "title": "Coca-Cola Zero Sugar Christmas Magic Grande",
+         "price": 499,
+         "priceTagline": {
+          "text": "4,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "3ee5bf33-0000-0000-0000-000000000000",
+         "title": "Taschentücher - Kinderhilfe",
+         "price": 100,
+         "priceTagline": {
+          "text": "1,00 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "32b56865-0000-0000-0000-000000000000",
+         "title": "Curly Fries",
+         "price": 629,
+         "priceTagline": {
+          "text": "6,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b8db6ca2-0000-0000-0000-000000000000",
+         "title": "McShaker® Fries Cheesy Style",
+         "price": 599,
+         "priceTagline": {
+          "text": "5,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e138624b-0000-0000-0000-000000000000",
+         "title": "McFlurry® Cookie Dough Wichtel Knister Mehrweg",
+         "price": 759,
+         "priceTagline": {
+          "text": "7,59 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "43525a49-0000-0000-0000-000000000000",
+         "title": "McFlurry® Cookie Dough Wichtel Knister",
+         "price": 559,
+         "priceTagline": {
+          "text": "5,59 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "23893cbf-0000-0000-0000-000000000000",
+         "title": "McFlurry® Cookie Dough mit Vanille Sauce",
+         "price": 559,
+         "priceTagline": {
+          "text": "5,59 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "82b63c6e-0000-0000-0000-000000000000",
+         "title": "Heiße Pflaume Zimt Tasche",
+         "price": 299,
+         "priceTagline": {
+          "text": "2,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "90148fac-0000-0000-0000-000000000000",
+         "title": "McCrispy® Truffle Style McMenü®",
+         "price": 1649,
+         "priceTagline": {
+          "text": "16,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "9abbae28-0000-0000-0000-000000000000",
+         "title": "Big Rösti McMenü®",
+         "price": 1879,
+         "priceTagline": {
+          "text": "18,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "c9f5fb3b-0000-0000-0000-000000000000",
+         "title": "Big Rösti Alpenwinter McMenü®",
+         "price": 1879,
+         "priceTagline": {
+          "text": "18,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "0a90300f-0000-0000-0000-000000000000",
+         "title": "Big Rösti Chicken McMenü®",
+         "price": 1879,
+         "priceTagline": {
+          "text": "18,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "a6c240a7-0000-0000-0000-000000000000",
+         "title": "Big Rösti No Bacon McMenü®",
+         "price": 1879,
+         "priceTagline": {
+          "text": "18,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "56939bad-0000-0000-0000-000000000000",
+         "title": "McVeggie® Honig-Senf McMenü®",
+         "price": 1449,
+         "priceTagline": {
+          "text": "14,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ec4870a2-0000-0000-0000-000000000000",
+         "title": "McWrap® Chicken & Bacon McMenü®",
+         "price": 1499,
+         "priceTagline": {
+          "text": "14,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "83680b5a-0000-0000-0000-000000000000",
+         "title": "McChicken® McMenü®",
+         "price": 1159,
+         "priceTagline": {
+          "text": "11,59 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "63c06d53-0000-0000-0000-000000000000",
+         "title": "McChicken® Bacon Deluxe McMenü®",
+         "price": 1299,
+         "priceTagline": {
+          "text": "12,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8bdd6bed-0000-0000-0000-000000000000",
+         "title": "Fish Filet Classic McMenü®",
+         "price": 1299,
+         "priceTagline": {
+          "text": "12,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "3eb3d535-0000-0000-0000-000000000000",
+         "title": "5 McWings McMenü®",
+         "price": 1279,
+         "priceTagline": {
+          "text": "12,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "07fe4f78-0000-0000-0000-000000000000",
+         "title": "Double Hamburger Royal TS McMenü®",
+         "price": 1669,
+         "priceTagline": {
+          "text": "16,69 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e75233e4-0000-0000-0000-000000000000",
+         "title": "Double Hamburger Royal Cheese McMenü®",
+         "price": 1669,
+         "priceTagline": {
+          "text": "16,69 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "05cea973-0000-0000-0000-000000000000",
+         "title": "McVeggie® TS McMenü®",
+         "price": 1449,
+         "priceTagline": {
+          "text": "14,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "22cc40f1-0000-0000-0000-000000000000",
+         "title": "McCrispy® McMenü®",
+         "price": 1399,
+         "priceTagline": {
+          "text": "13,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "43c9685c-0000-0000-0000-000000000000",
+         "title": "McWrap® Chicken Honig-Senf McMenü®",
+         "price": 1309,
+         "priceTagline": {
+          "text": "13,09 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1d3d5e79-0000-0000-0000-000000000000",
+         "title": "McWrap® Veggie Honig-Senf McMenü®",
+         "price": 1309,
+         "priceTagline": {
+          "text": "13,09 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "0dc8fa63-0000-0000-0000-000000000000",
+         "title": "6 Chicken McNuggets® McMenü®",
+         "price": 1379,
+         "priceTagline": {
+          "text": "13,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "66cfc9d3-0000-0000-0000-000000000000",
+         "title": "9 McPlant® Nuggets McMenü®",
+         "price": 1429,
+         "priceTagline": {
+          "text": "14,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "50730d90-0000-0000-0000-000000000000",
+         "title": "6 McPlant® Nuggets McMenü®",
+         "price": 1379,
+         "priceTagline": {
+          "text": "13,79 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "9843e9d2-0000-0000-0000-000000000000",
+         "title": "Hamburger",
+         "price": 299,
+         "priceTagline": {
+          "text": "2,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "bec9cfc8-0000-0000-0000-000000000000",
+         "title": "Cheeseburger",
+         "price": 349,
+         "priceTagline": {
+          "text": "3,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ab62815c-0000-0000-0000-000000000000",
+         "title": "Chickenburger",
+         "price": 349,
+         "priceTagline": {
+          "text": "3,49 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "6f018b26-0000-0000-0000-000000000000",
+         "title": "Pommes Frites Klein",
+         "price": 399,
+         "priceTagline": {
+          "text": "3,99 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "06161df3-0000-0000-0000-000000000000",
+         "title": "Pommes Frites Mittel",
+         "price": 529,
+         "priceTagline": {
+          "text": "5,29 €"
+         },
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

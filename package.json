@@ -1,0 +1,23 @@
+{
+  "name": "crossbite",
+  "version": "0.1.0",
+  "description": "Chrome extension: compare Wolt and Uber Eats prices and deals for your order",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && rm -rf .pkg crossbite-v$npm_package_version.zip && mkdir .pkg && cp -R dist .pkg/crossbite && cd .pkg && zip -qr ../crossbite-v$npm_package_version.zip crossbite -x \"*/.*\" && cd .. && rm -rf .pkg"
+  },
+  "author": "Chris Glaske",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}

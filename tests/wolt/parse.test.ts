@@ -1,0 +1,277 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const FIX = resolve(process.cwd(), 'tests/fixtures/wolt');
+import { parseWoltHeader, parseWoltVenue } from '../../src/wolt/parse';
+import { ParseError } from '../../src/model';
+import { priceLine } from '../../src/deals';
+
+const fx = (name: string) =>
+  JSON.parse(readFileSync(resolve(FIX, name), 'utf8'));
+const clone = <T>(v: T): T => structuredClone(v);
+
+const mcd = {
+  stat: fx('static-schlossstr.json'),
+  menu: fx('assortment-schlossstr.json'),
+  dyn: fx('dynamic-schlossstr-anon.json'),
+  url: 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr',
+};
+const baba = {
+  stat: fx('static-falafel-baba.json'),
+  menu: fx('assortment-falafel-baba.json'),
+  dyn: fx('dynamic-falafel-baba-anon.json'),
+  url: 'https://wolt.com/de/deu/berlin/restaurant/falafel-baba',
+};
+
+describe('parseWoltVenue', () => {
+  it("parses McDonald's venue", () => {
+    const v = parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url);
+    expect(v.platform).toBe('wolt');
+    expect(v.id).toBe('69525e440e342916b294f42b');
+    expect(v.name).toBe("McDonald's Berlin Schloßstraße");
+    expect(v.brand).toBe("McDonald's");
+    expect(v.url).toBe(mcd.url);
+    expect(v.lat).toBeCloseTo(mcd.stat.venue_raw.location.coordinates[1], 6);
+    expect(v.lon).toBeCloseTo(mcd.stat.venue_raw.location.coordinates[0], 6);
+    expect(v.items.length).toBeGreaterThan(20);
+    expect(v.items.find((i) => i.name === 'Big Mac®')?.priceCents).toBe(999);
+  });
+
+  it('falls back to the name when there is no brand', () => {
+    const v = parseWoltVenue(baba.stat, baba.menu, baba.dyn, baba.url);
+    expect(v.brand).toBe('Falafel Baba');
+    expect(v.address).toContain('Schloßstr. 106');
+  });
+
+  it('strips a location suffix from the name when there is no brand', () => {
+    const stat = clone(baba.stat);
+    stat.venue.name = 'Falafel Baba - Steglitz';
+    expect(parseWoltVenue(stat, baba.menu, baba.dyn, baba.url).brand).toBe('Falafel Baba');
+  });
+
+  it('keeps discounted and original price', () => {
+    const menu = clone(mcd.menu);
+    const item = menu.items.find((i: { name: string }) => i.name === 'Big Mac®');
+    item.price = 799;
+    item.original_price = 999;
+    const v = parseWoltVenue(mcd.stat, menu, mcd.dyn, mcd.url);
+    const bigMac = v.items.find((i) => i.name === 'Big Mac®')!;
+    expect(bigMac.priceCents).toBe(799);
+    expect(bigMac.originalPriceCents).toBe(999);
+    expect(v.items.find((i) => i.name === '3 McWings')!.originalPriceCents).toBeUndefined();
+  });
+
+  it('reads delivery fee and minimum order', () => {
+    const v = parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url);
+    expect(v.deliveryFee).toEqual({ feeCents: 129, minOrderCents: 1000, label: '€1.29' });
+    expect(v.hasMembership).toBeNull();
+  });
+
+  it('uses the fee and Wolt+ status shown on the page', () => {
+    const v = parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url, {
+      hasMembership: true,
+      feeText: '0 € - 1,29 €',
+    });
+    expect(v.hasMembership).toBe(true);
+    expect(v.deliveryFee).toEqual({ feeCents: null, minOrderCents: 1000, label: '0 € - 1,29 €' });
+  });
+
+  it('keeps the signed-in range label and no single feeCents', () => {
+    const withPage = parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url, {
+      hasMembership: true,
+      feeText: '0 € - 1,29 €',
+    });
+    expect(withPage.deliveryFee!.label).toBe('0 € - 1,29 €');
+    expect(withPage.deliveryFee!.feeCents).toBeNull();
+    const without = parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url);
+    expect(without.deliveryFee!.label).toBe('€1.29');
+    expect(without.deliveryFee!.feeCents).toBe(129);
+  });
+
+  it('marks sold-out items unavailable', () => {
+    const menu = clone(mcd.menu);
+    menu.items.find((i: { name: string }) => i.name === '3 McWings').disabled_info = {
+      disable_reason: 'sold_out',
+    };
+    const v = parseWoltVenue(mcd.stat, menu, mcd.dyn, mcd.url);
+    expect(v.items.find((i) => i.name === '3 McWings')!.available).toBe(false);
+    expect(v.items.find((i) => i.name === 'Big Mac®')!.available).toBe(true);
+  });
+
+  it('reads Wolt promotions', () => {
+    const dyn = clone(baba.dyn);
+    dyn.venue.banners[2].discount.show_wolt_plus = true;
+    const v = parseWoltVenue(baba.stat, baba.menu, dyn, baba.url);
+    expect(v.promotions).toEqual([
+      { title: 'Add 2x, pay for 1', memberOnly: null },
+      { title: 'Get 20% off selected dishes', memberOnly: 'wolt_plus' },
+    ]);
+  });
+
+  it('throws ParseError on unexpected shape', () => {
+    expect(() => parseWoltVenue({}, {}, {}, mcd.url)).toThrow(ParseError);
+    const menu = { items: [{ id: 'x', name: 'X', price: '7,99' }] };
+    expect(() => parseWoltVenue(mcd.stat, menu, mcd.dyn, mcd.url)).toThrow(ParseError);
+  });
+});
+
+describe('parseWoltHeader', () => {
+  const html = readFileSync(resolve(FIX, 'venue-header-member.html'), 'utf8');
+
+  it('reads Wolt+ pill and fee text from the venue header', () => {
+    document.body.innerHTML = html;
+    expect(parseWoltHeader(document)).toEqual({ hasMembership: true, feeText: '0 € - 1,29 €' });
+  });
+
+  it('returns unknowns when the header is missing', () => {
+    document.body.innerHTML = '<main></main>';
+    expect(parseWoltHeader(document)).toEqual({ hasMembership: null, feeText: null });
+  });
+
+  it('reports no membership when the header has no Wolt+ pill', () => {
+    document.body.innerHTML = html;
+    document.querySelector('img[alt="Wolt+"]')!.remove();
+    expect(parseWoltHeader(document).hasMembership).toBe(false);
+  });
+});
+
+describe('parseWoltVenue item deals from venue_raw.discounts', () => {
+  const wed12 = new Date('2026-12-09T11:00:00Z'); // Wed 12:00 Berlin
+  const venueOf = (dyn: unknown, now: Date = wed12) => parseWoltVenue(baba.stat, baba.menu, dyn, baba.url, undefined, now);
+  const freeItems = (items: string[], extra: Record<string, unknown> = {}, maxUses: number | null = null) => ({
+    effects: { free_items: { buy: 1, get: 1, max_uses: maxUses, include: { categories: null, items } }, item_discount: null },
+    conditions: { delivery_methods: null, has_wolt_plus: null },
+    condition_item_badge: { text: 'New day, new Mecces deal' },
+    description: { title: 'Fallback title' },
+    ...extra,
+  });
+  const withDiscounts = (discounts: unknown[]) => {
+    const dyn = clone(baba.dyn);
+    dyn.venue_raw.discounts = discounts;
+    return dyn;
+  };
+
+  it('Falafel Baba: free_items become buyXgetY and item_discount becomes percent', () => {
+    const v = venueOf(baba.dyn);
+    const byName = (n: string) => v.items.find((i) => i.name === n)!;
+    const bogo = { kind: 'buyXgetY', buy: 1, get: 1, label: 'Add 2x, pay for 1', memberOnly: null };
+    expect(byName('Falafel Sandwich').deal).toEqual(bogo);
+    expect(byName('Tabuli Hummus Sandwich').deal).toEqual(bogo);
+    const teller = byName('Baba Teller');
+    expect(teller.deal).toEqual({ kind: 'percent', percent: 20, label: 'Get 20% off selected dishes', memberOnly: null });
+    expect(teller.originalPriceCents).toBe(2400);
+    expect(teller.priceCents).toBe(1920);
+    expect(v.itemDeals!['08974c98e5dcfb19aae748bc']).toEqual(bogo);
+    expect(v.itemDeals!['c6195d70ddac6b919d172024']).toMatchObject({ kind: 'percent', percent: 20 });
+  });
+
+  it('does not reduce a price Wolt already reduced', () => {
+    const menu = clone(baba.menu);
+    const t = menu.items.find((i: { name: string }) => i.name === 'Baba Teller');
+    t.price = 1920;
+    t.original_price = 2400;
+    const teller = parseWoltVenue(baba.stat, menu, baba.dyn, baba.url).items.find((i) => i.name === 'Baba Teller')!;
+    expect(teller).toMatchObject({ priceCents: 1920, originalPriceCents: 2400 });
+  });
+
+  it('keeps max_uses as maxUses and labels from the item badge', () => {
+    const v = venueOf(withDiscounts([freeItems(['6294856f4763119e85dbee0d'], {}, 1)]));
+    expect(v.items.find((i) => i.name === 'Falafel Sandwich')!.deal).toEqual({
+      kind: 'buyXgetY', buy: 1, get: 1, label: 'New day, new Mecces deal', memberOnly: null, maxUses: 1,
+    });
+  });
+
+  it('falls back to the description title and marks Wolt+ deals', () => {
+    const d = freeItems(['6294856f4763119e85dbee0d'], { condition_item_badge: null, conditions: { delivery_methods: ['homedelivery', 'takeaway'], has_wolt_plus: true } });
+    expect(venueOf(withDiscounts([d])).items.find((i) => i.name === 'Falafel Sandwich')!.deal).toMatchObject({ label: 'Fallback title', memberOnly: 'wolt_plus' });
+  });
+
+  it('skips takeaway-only deals', () => {
+    const d = freeItems(['6294856f4763119e85dbee0d'], { conditions: { delivery_methods: ['takeaway'], has_wolt_plus: null } });
+    const v = venueOf(withDiscounts([d]));
+    expect(v.items.find((i) => i.name === 'Falafel Sandwich')!.deal).toBeUndefined();
+    expect(v.itemDeals).toEqual({});
+  });
+
+  it('parses a dynamic without venue_raw and no deals', () => {
+    const dyn = clone(baba.dyn);
+    delete dyn.venue_raw;
+    const v = venueOf(dyn);
+    expect(v.items.some((i) => i.deal)).toBe(false);
+    expect(v.itemDeals ?? {}).toEqual({});
+  });
+
+  describe('member-only percent deals', () => {
+    const TELLER = '629481cc2303dfa93477be57';
+    const pctDeal = (extra: Record<string, unknown> = {}, conditions: Record<string, unknown> = {}) => ({
+      effects: { free_items: null, item_discount: { fraction: 0.2, include: { categories: null, items: [TELLER] } } },
+      conditions: { delivery_methods: null, has_wolt_plus: true, ...conditions },
+      condition_item_badge: { text: 'Wolt+ 20%' },
+      description: { title: 'x' },
+      ...extra,
+    });
+    const tellerOf = (hasMembership: boolean | null, discounts: unknown[] = [pctDeal()]) =>
+      parseWoltVenue(baba.stat, baba.menu, withDiscounts(discounts), baba.url, { hasMembership, feeText: null }, wed12).items.find((i) => i.name === 'Baba Teller')!;
+
+    it('does not reduce the price when membership is unknown', () => {
+      const t = tellerOf(null);
+      expect(t.priceCents).toBe(2400);
+      expect(t.originalPriceCents).toBeUndefined();
+      expect(t.deal).toMatchObject({ kind: 'percent', memberOnly: 'wolt_plus' });
+    });
+
+    it('does not reduce the price for a non-member', () => {
+      expect(tellerOf(false).priceCents).toBe(2400);
+    });
+
+    it('reduces the price for a member', () => {
+      expect(tellerOf(true)).toMatchObject({ priceCents: 1920, originalPriceCents: 2400 });
+    });
+
+    it('a non-member is priced at the regular price', () => {
+      expect(priceLine(tellerOf(false), 1, false).paidCents).toBe(2400);
+    });
+
+    it('a later member-only deal does not overwrite an earlier general deal for the same item', () => {
+      const general = pctDeal({}, { has_wolt_plus: null });
+      const member = pctDeal({ condition_item_badge: { text: 'Member' } });
+      expect(tellerOf(false, [general, member]).deal).toMatchObject({ memberOnly: null });
+      expect(tellerOf(false, [member, general]).deal).toMatchObject({ memberOnly: null });
+    });
+
+    it('an empty badge falls back to the description title', () => {
+      expect(tellerOf(true, [pctDeal({ condition_item_badge: { text: '' } })]).deal).toMatchObject({ label: 'x' });
+    });
+  });
+
+  describe('weekly time windows', () => {
+    const window = (restr: unknown) => withDiscounts([freeItems(['6294856f4763119e85dbee0d'], { conditions: { delivery_methods: null, has_wolt_plus: null, weekly_time_restrictions: restr } })]);
+    const dealAt = (iso: string, restr: unknown) => venueOf(window(restr), new Date(iso)).items.find((i) => i.name === 'Falafel Sandwich')!.deal;
+    const wedWindow = [{ start: 2 * 1440 + 630, end: 3 * 1440 }]; // Wed 10:30-24:00
+
+    it('applies inside a window and not outside, in the venue time zone', () => {
+      expect(dealAt('2026-12-09T11:00:00Z', wedWindow)).toBeDefined(); // Wed 12:00 Berlin
+      expect(dealAt('2026-12-09T08:00:00Z', wedWindow)).toBeUndefined(); // Wed 09:00 Berlin
+    });
+
+    it('uses the venue time zone across the UTC day boundary', () => {
+      const mondayLate = [{ start: 1410, end: 1440 }]; // Mon 23:30-24:00
+      expect(dealAt('2026-12-07T22:30:00Z', mondayLate)).toBeDefined(); // Mon 23:30 Berlin, still Mon in UTC
+      expect(dealAt('2026-12-07T23:30:00Z', mondayLate)).toBeUndefined(); // Tue 00:30 Berlin
+    });
+
+    it('null or empty windows mean always', () => {
+      expect(dealAt('2026-12-12T03:00:00Z', null)).toBeDefined();
+      expect(dealAt('2026-12-12T03:00:00Z', [])).toBeDefined();
+    });
+
+    it('Falafel Baba: the Mon-Thu BOGO is absent on a Friday', () => {
+      const fri = venueOf(baba.dyn, new Date('2026-12-11T11:00:00Z'));
+      expect(fri.itemDeals!['08974c98e5dcfb19aae748bc']).toBeDefined(); // always-on BOGO
+      expect(fri.itemDeals!['3086036fe974b68918ea37c0']).toBeUndefined(); // Mon-Thu BOGO
+      expect(venueOf(baba.dyn, wed12).itemDeals!['3086036fe974b68918ea37c0']).toBeDefined();
+    });
+  });
+});

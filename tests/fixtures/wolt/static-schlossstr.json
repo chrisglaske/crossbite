@@ -1,0 +1,561 @@
+{
+ "venue": {
+  "id": "69525e440e342916b294f42b",
+  "image_url": "https://imageproxy.wolt.com/mes-image/3f3fa004-34bd-4063-aa5e-7b97fb82fb18/a205f8a8-42a4-45d7-91ef-c8af1580f820",
+  "image_blurhash": "jgVosG;TSQh7KGpDpmqGR4H9iXla",
+  "brand_logo_image_url": "https://imageproxy.wolt.com/mes-image/3f3fa004-34bd-4063-aa5e-7b97fb82fb18/f65099b2-a037-4470-ad76-326707310ae0",
+  "brand_logo_image_blurhash": "",
+  "brand_slug": "mcdonalds",
+  "brand_name": "McDonald's",
+  "name": "McDonald's Berlin Schloßstraße",
+  "description": "McDonald's®\nMcDonald's Berlin Schloßstraße",
+  "rating": {
+   "rating": 3,
+   "score": "7.8",
+   "score_raw": 7.8,
+   "volume": 500
+  },
+  "opening_times_schedule": [
+   {
+    "day": "Monday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Tuesday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Wednesday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Thursday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Friday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Saturday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Sunday",
+    "formatted_times": "10:30–24:00"
+   }
+  ],
+  "delivery_times_schedule": [
+   {
+    "day": "Monday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Tuesday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Wednesday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Thursday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Friday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Saturday",
+    "formatted_times": "10:30–24:00"
+   },
+   {
+    "day": "Sunday",
+    "formatted_times": "10:30–24:00"
+   }
+  ],
+  "share_url": "https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr",
+  "delivery_methods": [
+   "homedelivery"
+  ],
+  "currency": "EUR",
+  "active_menu": "69525f54e6bad91d49bdba84",
+  "address": "Schloßstraße 4-5",
+  "city": "Berlin",
+  "country": "DEU",
+  "type": "purchase",
+  "website": "http://mcdonalds.com/de/de-de/restaurant-suche.html/l/berlin/schlossstr-4-5/1930",
+  "substitutions_enabled": null,
+  "post_code": "12163",
+  "product_line": "restaurant",
+  "self_delivery": false,
+  "timezone": "Europe/Berlin",
+  "delivery_geo_range": {
+   "bbox": null,
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      13.273499999999999,
+      52.474642999999986
+     ],
+     [
+      13.272229,
+      52.468018
+     ],
+     [
+      13.272277999999998,
+      52.4666882
+     ],
+     [
+      13.274584100000002,
+      52.465636899999986
+     ],
+     [
+      13.2772548,
+      52.46486
+     ],
+     [
+      13.274416,
+      52.46044800000001
+     ],
+     [
+      13.271093999999998,
+      52.45945999999999
+     ],
+     [
+      13.271526999999999,
+      52.456809
+     ],
+     [
+      13.271810000000002,
+      52.455945
+     ],
+     [
+      13.275179,
+      52.449198
+     ],
+     [
+      13.275734,
+      52.448384000000004
+     ],
+     [
+      13.281195999999998,
+      52.442168
+     ],
+     [
+      13.282,
+      52.441436
+     ],
+     [
+      13.289345,
+      52.435987
+     ],
+     [
+      13.290368000000003,
+      52.435364
+     ],
+     [
+      13.299313,
+      52.430893999999995
+     ],
+     [
+      13.300515000000003,
+      52.430404
+     ],
+     [
+      13.310717999999998,
+      52.42708300000001
+     ],
+     [
+      13.312054,
+      52.426745999999994
+     ],
+     [
+      13.323121,
+      52.42470099999999
+     ],
+     [
+      13.324538,
+      52.42452900000001
+     ],
+     [
+      13.336046999999999,
+      52.423838
+     ],
+     [
+      13.337493000000002,
+      52.42383800000001
+     ],
+     [
+      13.349001000000001,
+      52.424529
+     ],
+     [
+      13.350418000000001,
+      52.424701
+     ],
+     [
+      13.361485999999998,
+      52.426745
+     ],
+     [
+      13.362822,
+      52.42708300000001
+     ],
+     [
+      13.373023999999997,
+      52.43040399999999
+     ],
+     [
+      13.374225999999997,
+      52.430893999999995
+     ],
+     [
+      13.383170999999999,
+      52.435364
+     ],
+     [
+      13.384193999999997,
+      52.43598699999998
+     ],
+     [
+      13.391538999999998,
+      52.44143600000001
+     ],
+     [
+      13.392343000000002,
+      52.44216800000001
+     ],
+     [
+      13.397806,
+      52.448384
+     ],
+     [
+      13.398361,
+      52.44919899999999
+     ],
+     [
+      13.401728999999998,
+      52.455945
+     ],
+     [
+      13.402011999999997,
+      52.456809
+     ],
+     [
+      13.403156999999998,
+      52.463826
+     ],
+     [
+      13.403158999999997,
+      52.464707999999995
+     ],
+     [
+      13.402035,
+      52.471727
+     ],
+     [
+      13.401754000000002,
+      52.472592
+     ],
+     [
+      13.398402999999998,
+      52.479341999999995
+     ],
+     [
+      13.39785,
+      52.48015699999999
+     ],
+     [
+      13.392399,
+      52.486377999999995
+     ],
+     [
+      13.391596000000002,
+      52.487111000000006
+     ],
+     [
+      13.384255999999999,
+      52.492564999999985
+     ],
+     [
+      13.383233000000002,
+      52.493189
+     ],
+     [
+      13.374284000000001,
+      52.497666
+     ],
+     [
+      13.373079999999998,
+      52.498157
+     ],
+     [
+      13.362865999999999,
+      52.50148399999999
+     ],
+     [
+      13.361527999999998,
+      52.501822
+     ],
+     [
+      13.350442999999999,
+      52.503869999999985
+     ],
+     [
+      13.349023,
+      52.50404199999999
+     ],
+     [
+      13.337494,
+      52.504734
+     ],
+     [
+      13.336045999999998,
+      52.50473399999999
+     ],
+     [
+      13.324517,
+      52.50404199999999
+     ],
+     [
+      13.323096999999999,
+      52.50386999999999
+     ],
+     [
+      13.312011999999998,
+      52.501822
+     ],
+     [
+      13.310673999999999,
+      52.50148399999999
+     ],
+     [
+      13.30046,
+      52.498156999999985
+     ],
+     [
+      13.299256,
+      52.497666
+     ],
+     [
+      13.290306999999999,
+      52.49318900000001
+     ],
+     [
+      13.289283999999997,
+      52.49256499999999
+     ],
+     [
+      13.281944,
+      52.487111
+     ],
+     [
+      13.281141000000002,
+      52.486378
+     ],
+     [
+      13.275689999999999,
+      52.480156999999984
+     ],
+     [
+      13.275137,
+      52.479341999999995
+     ],
+     [
+      13.274054,
+      52.47716
+     ],
+     [
+      13.274181,
+      52.477098999999995
+     ],
+     [
+      13.27398,
+      52.47701
+     ],
+     [
+      13.273761999999998,
+      52.47657099999999
+     ],
+     [
+      13.275061999999998,
+      52.47534
+     ],
+     [
+      13.274872,
+      52.47457
+     ],
+     [
+      13.273499999999999,
+      52.474642999999986
+     ]
+    ]
+   ]
+  },
+  "service_fee_short_description": null,
+  "show_eco_packaging": false,
+  "is_pickup_friendly": false,
+  "age_verification_method": "age_verification",
+  "trader_information": null,
+  "digital_services_act_information": {
+   "name": null,
+   "business_id": null,
+   "address": null,
+   "self_certification": "The Partner is committed to only offering products and/or services that comply with the applicable laws.",
+   "report_item_url": "https://www.surveymonkey.com/r/VHFTCJX"
+  },
+  "slug": "mcdonalds-berlin-schlossstr",
+  "group_order_id": null,
+  "info": {
+   "venue_info_service_fee_description": null,
+   "venue_info_order_minimum": "€10.00",
+   "venue_info_base_delivery_price": "€0.99"
+  },
+  "zero_distance_fees": {
+   "delivery_price": 99
+  },
+  "return_policy_display": null
+ },
+ "venue_raw": {
+  "id": "69525e440e342916b294f42b",
+  "name": "McDonald's Berlin Schloßstraße",
+  "image_url": "https://imageproxy.wolt.com/mes-image/3f3fa004-34bd-4063-aa5e-7b97fb82fb18/a205f8a8-42a4-45d7-91ef-c8af1580f820",
+  "image_blurhash": "jgVosG;TSQh7KGpDpmqGR4H9iXla",
+  "brand_logo_image_url": "https://imageproxy.wolt.com/mes-image/3f3fa004-34bd-4063-aa5e-7b97fb82fb18/f65099b2-a037-4470-ad76-326707310ae0",
+  "brand_logo_image_blurhash": "",
+  "description": "McDonald's®\nMcDonald's Berlin Schloßstraße",
+  "share_url": "https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr",
+  "delivery_methods": [
+   "homedelivery"
+  ],
+  "currency": "EUR",
+  "opening_times": {
+   "monday": [
+    {
+     "type": "open",
+     "value": 37800
+    },
+    {
+     "type": "close",
+     "value": 86400
+    }
+   ],
+   "tuesday": [
+    {
+     "type": "open",
+     "value": 37800
+    },
+    {
+     "type": "close",
+     "value": 86400
+    }
+   ],
+   "wednesday": [
+    {
+     "type": "open",
+     "value": 37800
+    },
+    {
+     "type": "close",
+     "value": 86400
+    }
+   ],
+   "thursday": [
+    {
+     "type": "open",
+     "value": 37800
+    },
+    {
+     "type": "close",
+     "value": 86400
+    }
+   ],
+   "friday": [
+    {
+     "type": "open",
+     "value": 37800
+    },
+    {
+     "type": "close",
+     "value": 86400
+    }
+   ],
+   "saturday": [
+    {
+     "type": "open",
+     "value": 37800
+    },
+    {
+     "type": "close",
+     "value": 86400
+    }
+   ],
+   "sunday": [
+    {
+     "type": "open",
+     "value": 37800
+    },
+    {
+     "type": "close",
+     "value": 86400
+    }
+   ]
+  },
+  "preorder_specs": null,
+  "ncd_allowed": true,
+  "public_visible": true,
+  "bag_fee": null,
+  "comment_disabled": true,
+  "short_description": "I'm lovin' it",
+  "city_id": "5eea1cefe4dfc5412595a1f2",
+  "show_allergy_disclaimer_on_menu": false,
+  "price_range": 1,
+  "food_tags": [
+   "burger",
+   "fries",
+   "fast food"
+  ],
+  "allowed_payment_methods": [
+   "card"
+  ],
+  "food_safety_reports": null,
+  "categories": [
+   {
+    "primary": true,
+    "name": "Burger",
+    "link_slug": "category-burgers:berlin",
+    "slug": "burgers"
+   },
+   {
+    "primary": false,
+    "name": "American",
+    "link_slug": "category-american:berlin",
+    "slug": "american"
+   }
+  ],
+  "rating": {
+   "rating": 3,
+   "score": "7.8",
+   "score_raw": 7.8,
+   "volume": 500
+  },
+  "location": {
+   "bbox": null,
+   "type": "Point",
+   "coordinates": [
+    13.3270528,
+    52.4638306
+   ]
+  },
+  "string_overrides": {
+   "weighted_items_popup_disclaimer": null,
+   "restricted_item_bottom_sheet_title": "Age verification needed",
+   "restricted_item_bottom_sheet_info": "Your order contains age-restricted items. Please confirm that you and the receiver are of the legally-required age to buy these items in your country, and be ready to show a valid photo ID at handoff.\n\nAre you allowed to purchase these items?",
+   "restricted_item_bottom_sheet_confirm": "Yes, I'm allowed"
+  }
+ },
+ "order_minimum": 1000
+}

@@ -1,0 +1,1394 @@
+{
+ "items": [
+  {
+   "id": "00f9141f112936a82dec4941",
+   "name": "3 McWings",
+   "price": 429,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "013bb27b95010bc1139eeef4",
+   "name": "Mezzo Mix® 0,5l Mehrweg",
+   "price": 679,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "06bc2f3dc69687ccf58a8ca9",
+   "name": "Sprite® Zero Sugar 0,4l",
+   "price": 389,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "08ffb2823c9bf28dd5beaa92",
+   "name": "Doppelpack Menü",
+   "price": 1699,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "0bbd6ba5be8f570dbc657c14",
+   "name": "Lipton Ice Tea Zero Peach 0,25l",
+   "price": 349,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "0bcbac3be10dc31e8893f152",
+   "name": "Lipton Ice Tea Zero Peach 0,5l Mehrweg",
+   "price": 679,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "0ebcf040f0a57323a12daccf",
+   "name": "Big Rösti Sharing Bundle",
+   "price": 2399,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "15552cc65d03fd5e6c527877",
+   "name": "Big Rösti Alpenwinter McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "1d19d8d87f611b6b130dc197",
+   "name": "Coca-Cola® Zero Sugar 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "2a9924ca79964ada296b96d1",
+   "name": "4 McPlant® Nuggets Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "2aabe5ee0684e7a5006cedc7",
+   "name": "Lipton Ice Tea Zero Peach 0,4l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "2b2ca2e1c5da541c12fa5f39",
+   "name": "Coca-Cola® 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "2f7fc64903044ee00bf130c8",
+   "name": "Sprite® Zero Sugar 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "306803d5365b7f5c0743ac0c",
+   "name": "Fanta® 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "32ab34fe8f86b8bc86c8ed68",
+   "name": "Red Bull Zero 0,25l EINWEG",
+   "price": 444,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "32e27ba052b6d145d24d2ca1",
+   "name": "Wasser sprudel 0,5l",
+   "price": 359,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "338fe2bae97e1d74f3d2c512",
+   "name": "Coca-Cola® Zero Sugar 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "33aa0ee4ad2752cdc6001e0e",
+   "name": "Sprite® Zero Sugar 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "37c0456121f4d47fc411a043",
+   "name": "Big Rösti Chicken McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "3bbf489fcc4ee3d1e76552a2",
+   "name": "Big Rösti For Two Bundle",
+   "price": 2799,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "3f1e3fe95d82232d8127c065",
+   "name": "Coca-Cola® 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "3fdaaa2e60b807859077ed72",
+   "name": "McVeggie® Honig-Senf McMenü®",
+   "price": 1449,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "3fee5b7fbeda218f5d16acf3",
+   "name": "Fanta® 0,25l",
+   "price": 299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "404ee7e531d39b4b977e8b11",
+   "name": "Hüttengaudi Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "412dd24def5f60dc53d93b97",
+   "name": "Coca-Cola® Zero Sugar 0,4l",
+   "price": 389,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "41a249a6a7cea8741e37858d",
+   "name": "Wasser sprudel 0,4l",
+   "price": 319,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "41f4996afebd6d11c8d7d0c7",
+   "name": "Chicken Box",
+   "price": 1769,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "4babb58cb11ea3c2ceedceff",
+   "name": "5 McWings",
+   "price": 719,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "4e36e5089fe7f42e86a9c6c4",
+   "name": "Wasser still 0,5l Mehrweg",
+   "price": 559,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "4e59f7f0c31ae760c6ab1c44",
+   "name": "Lipton Ice Tea Zero Peach 0,4l ",
+   "price": 439,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5170700a07637943bbe6e32b",
+   "name": "Fanta® 0,5l",
+   "price": 599,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5249182ebe08b8d5d30dab09",
+   "name": "Coca-Cola® 0,5l",
+   "price": 599,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "531c048bc4eff4b6aff797b4",
+   "name": "McWrap® Chicken & Bacon McMenü®",
+   "price": 1499,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "564f7f4998cac181a45714d1",
+   "name": "Coca-Cola® Zero Sugar 0,25l",
+   "price": 299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5881db52d3305d7a9900ff1d",
+   "name": "Wasser sprudel 0,5l Mehrweg",
+   "price": 559,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "596636aadad7947879b07d8a",
+   "name": "Mezzo Mix® 0,4l",
+   "price": 439,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "59e70e0389bdbe1e78ccc4d1",
+   "name": "Fanta® 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5a23a908d594be1db4c8ebc7",
+   "name": "Mezzo Mix® 0,25l",
+   "price": 349,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5abf818d8d601c1a39103862",
+   "name": "Coca-Cola® 0,25l",
+   "price": 299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5bdadf2335320b53d40a73e6",
+   "name": "Big Rösti McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5d77ed4b9f4f7c7e8e88fa4e",
+   "name": "Fanta® 0,4l",
+   "price": 389,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5fd7b2b94791b6bdd3ef4392",
+   "name": "Fish Filet Classic ",
+   "price": 599,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "606ca35d56fa906788011496",
+   "name": "Wasser still 0,25l",
+   "price": 229,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "683dda7e486306940de28edb",
+   "name": "Milchshake Schokogeschmack 0,4l",
+   "price": 529,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515eec5",
+   "name": "Big Tasty® Bacon",
+   "price": 1029,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515eed9",
+   "name": "McCrispy®",
+   "price": 989,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515eedf",
+   "name": "McWrap® Chicken Honig-Senf",
+   "price": 629,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515eee3",
+   "name": "Big Chicken Salad",
+   "price": 789,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515eef1",
+   "name": "Big Tasty® Bacon McMenü®",
+   "price": 1629,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515eefd",
+   "name": "McCrispy® McMenü®",
+   "price": 1399,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515eeff",
+   "name": "Big Mac® McMenü®",
+   "price": 1459,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef05",
+   "name": "McWrap® Chicken Honig-Senf McMenü®",
+   "price": 1309,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef09",
+   "name": "Hamburger Royal TS McMenü®",
+   "price": 1479,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef0b",
+   "name": "Hamburger Royal Cheese McMenü®",
+   "price": 1389,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef17",
+   "name": "9 Chicken McNuggets® McMenü®",
+   "price": 1429,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef19",
+   "name": "6 Chicken McNuggets® McMenü®",
+   "price": 1379,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef2b",
+   "name": "Friends Party Bundle",
+   "price": 3199,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef2f",
+   "name": "Family Bundle",
+   "price": 3499,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef33",
+   "name": "Premium Bundle",
+   "price": 3399,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef37",
+   "name": "Friends Bundle",
+   "price": 4299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef3b",
+   "name": "Couple Bundle",
+   "price": 2999,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef4d",
+   "name": "Big Mac®",
+   "price": 999,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef4f",
+   "name": "Hamburger Royal TS",
+   "price": 1019,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef55",
+   "name": "Double Beef Classic",
+   "price": 829,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef5b",
+   "name": "McDouble® Chili Cheese",
+   "price": 639,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef5d",
+   "name": "Double Cheeseburger",
+   "price": 629,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef63",
+   "name": "Double Chickenburger",
+   "price": 629,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef7d",
+   "name": "20 Chicken McNuggets®",
+   "price": 1699,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef7f",
+   "name": "9 Chicken McNuggets®",
+   "price": 1049,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef81",
+   "name": "6 Chicken McNuggets®",
+   "price": 849,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef89",
+   "name": "Cheeseburger Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef8b",
+   "name": "Hamburger Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef8f",
+   "name": "4 Chicken McNuggets® Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef9f",
+   "name": "Snack Salad",
+   "price": 489,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efa5",
+   "name": "Sweet Chili Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efa7",
+   "name": "Sour Cream-Schnittlauch Dip 25ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efa9",
+   "name": "Ketchup 20ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efab",
+   "name": "Mayonnaise 20ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efad",
+   "name": "Curry Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efaf",
+   "name": "Süßsauer Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb1",
+   "name": "Barbecue Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb3",
+   "name": "Senf Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb5",
+   "name": "Balsamico Dressing 30ml",
+   "price": 60,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb7",
+   "name": "Honig-Senf Dressing 50ml",
+   "price": 119,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efc7",
+   "name": "Orangensaft 0,25l EINWEG",
+   "price": 464,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efc9",
+   "name": "Red Bull 0,25l EINWEG",
+   "price": 524,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efcf",
+   "name": "Milchshake Vanillegeschmack 0,4l",
+   "price": 529,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efd1",
+   "name": "Milchshake Vanillegeschmack 0,4l Mehrweg",
+   "price": 729,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efd3",
+   "name": "Milchshake Erdbeergeschmack 0,4l",
+   "price": 529,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efd5",
+   "name": "Milchshake Erdbeergeschmack 0,4l Mehrweg",
+   "price": 729,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efdb",
+   "name": "Bio Apfeltüte 60g",
+   "price": 289,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efdd",
+   "name": "Frucht-Quatsch 80g",
+   "price": 299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515efe1",
+   "name": "Heiße Apfeltasche",
+   "price": 299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6955d47699928c8c9515f017",
+   "name": "Buttercroissant",
+   "price": 299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8dea7",
+   "name": "Double Hamburger Royal Cheese",
+   "price": 1079,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8debd",
+   "name": "McVeggie® TS McMenü®",
+   "price": 1449,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8debf",
+   "name": "McWrap® Veggie Honig-Senf McMenü®",
+   "price": 1309,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8dec3",
+   "name": "Double Hamburger Royal TS McMenü®",
+   "price": 1669,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8dec5",
+   "name": "Double Hamburger Royal Cheese McMenü®",
+   "price": 1669,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8decb",
+   "name": "Double Hamburger Royal TS",
+   "price": 1099,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "69671ea5ff087f182a3c71ac",
+   "name": "Hamburger Royal Cheese",
+   "price": 929,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6efeabf013737df09951050a",
+   "name": "Fanta® 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "71a83aeebdcf3b12d81b2ac6",
+   "name": "9 McPlant® Nuggets McMenü®",
+   "price": 1429,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "72bcd1e634deebbfae5e9044",
+   "name": "Chicken Lovers Bundle",
+   "price": 2499,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "7d9b61efd8cbcf3d9ba420a0",
+   "name": "Family Menu mit 4 Plant McNuggets®",
+   "price": 2699,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "7e0725ae4d4c1b36ab28ff48",
+   "name": "Family Menu mit Hamburger",
+   "price": 2699,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "81741c91948eb6a13a56b815",
+   "name": "6 McPlant® Nuggets McMenü®",
+   "price": 1379,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "81c5d892538b74a74aa447df",
+   "name": "Sprite® Zero Sugar 0,5l",
+   "price": 439,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "820d2048b48a7ec4ef75b9fc",
+   "name": "Lift Apfelschorle 0,5l EINWEG",
+   "price": 504,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "86a059361ce26ce0bdf1c9ee",
+   "name": "Mezzo Mix® 0,25l Mehrweg",
+   "price": 549,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "87170a11e0e3fbaad3b92038",
+   "name": "Sprite® Zero Sugar 0,25l",
+   "price": 299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "8d3dff73211550bed03159f7",
+   "name": "Sprite® Zero Sugar 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "92ce2096e58d2fb3e8b12ea0",
+   "name": "Mezzo Mix® 0,4l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "9d845757fbf110386dae0a40",
+   "name": "Coca-Cola® 0,4l",
+   "price": 389,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "a50187eca771d48eb47bf6b4",
+   "name": "Wasser sprudel 0,25l Mehrweg",
+   "price": 429,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "a5ac8b9e95a58dd385965ea9",
+   "name": "McCrispy® Truffle Style McMenü®",
+   "price": 1649,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "a60074033f1cf586dcde18fd",
+   "name": "5 McWings McMenü®",
+   "price": 1279,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "a964d572d4db49d6f59fecfd",
+   "name": "Fish Filet Classic McMenü®",
+   "price": 1299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "acb64fff0265e66ae740d6b7",
+   "name": "Family Menu mit Cheeseburger",
+   "price": 2699,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "adf45c9e6792034b8445ee3b",
+   "name": "Coca-Cola® 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "b0d81ad85bcd26b73fcc89db",
+   "name": "Wasser still 0,25l Mehrweg",
+   "price": 429,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "b76e4424156a384b71a07328",
+   "name": "Coca-Cola® Zero Sugar 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "b80dbc14eed8bd20ebeee766",
+   "name": "Lipton Ice Tea Zero Peach 0,25l Mehrweg",
+   "price": 549,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "bcf08e35d25728e9083551ee",
+   "name": "McChicken® Bacon Deluxe",
+   "price": 799,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "c53a266af87421d9fc6a116a",
+   "name": "Wasser still 0,4l Mehrweg",
+   "price": 519,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "c67c56b496d64a99fa83ed1b",
+   "name": "Milchshake Schokogeschmack 0,4l Mehrweg",
+   "price": 729,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "d07dd529422e20f9be5c986c",
+   "name": "Wasser sprudel 0,4l Mehrweg",
+   "price": 519,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "d3fcfb9b4b33f83d1482214f",
+   "name": "Mezzo Mix® 0,5l",
+   "price": 479,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "d735a946a3215f1832fb149a",
+   "name": "Family Menu mit 4 Chicken McNuggets®",
+   "price": 2699,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "db96c14da89fdd5f4735b1d4",
+   "name": "McChicken® ",
+   "price": 659,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "e7f8042b047860e4c9ca36e4",
+   "name": "McChicken® McMenü®",
+   "price": 1159,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "e93f130aa4b79f6f18ae46f6",
+   "name": "Coca-Cola® Zero Sugar 0,5l",
+   "price": 439,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "eb8ae66a22090579eaf25d9e",
+   "name": "Wasser sprudel 0,25l",
+   "price": 229,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "f1e362f781f16ea89a6465fa",
+   "name": "Wasser still 0,4l",
+   "price": 319,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "f33b1d5f4287e41aeb9bf4d1",
+   "name": "Doppelpack Menü + McFlurry®",
+   "price": 1899,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "f4a169ddaec6701a79f8b3be",
+   "name": "Lipton Ice Tea Zero Peach 0,5l",
+   "price": 479,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "f5fcff42e181a5b39c2e6cc7",
+   "name": "Wasser still 0,5l",
+   "price": 359,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "f62a727f3da12d9aa24f6ef9",
+   "name": "Big Rösti No Bacon McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "ffbe60196a1048d3597121ec",
+   "name": "McChicken® Bacon Deluxe McMenü®",
+   "price": 1299,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  }
+ ]
+}

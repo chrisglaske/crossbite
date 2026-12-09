@@ -1,0 +1,1723 @@
+{
+"_note": "Saiko Sushi Steglitz menus as seen 2026-12-08 (Wolt DOM, Uber getStoreV1): names and prices only.",
+"wolt": [
+[
+"Lachs Menü",
+1696
+],
+[
+"Sake Avocado Maki",
+490
+],
+[
+"Lachs Menü XL",
+2152
+],
+[
+"Mozzarella Sticks",
+490
+],
+[
+"Saiko Platte XL Menü",
+3872
+],
+[
+"Edamame",
+490
+],
+[
+"Crispy Sticks",
+590
+],
+[
+"Lachs Burger",
+1090
+],
+[
+"Vegetaria Menü",
+1496
+],
+[
+"Saiko Roll Lachs",
+820
+],
+[
+"Sake Maki",
+460
+],
+[
+"Mini Saiko Roll Menü",
+1390
+],
+[
+"Kappa Maki",
+390
+],
+[
+"Avocado Maki",
+420
+],
+[
+"Frühlingsrollen",
+360
+],
+[
+"Chicken Menü",
+1504
+],
+[
+"Vegetaria Menü XL",
+2648
+],
+[
+"Saiko Spezial Menü",
+8770
+],
+[
+"Saiko Bowl Lachs",
+1112
+],
+[
+"Saiko Bowl Chicken",
+1008
+],
+[
+"Saiko Bowl Veggie",
+1000
+],
+[
+"Spezial Sake Roll",
+1250
+],
+[
+"Gebackene Banane",
+420
+],
+[
+"Lachs for One",
+1314
+],
+[
+"Yakitori-Spieße",
+380
+],
+[
+"Sommerrolle Natur",
+590
+],
+[
+"Sommerrolle Inari",
+620
+],
+[
+"Sommerrolle Chicken",
+670
+],
+[
+"Sommerrolle Garnele",
+760
+],
+[
+"Chicken Dumpling",
+599
+],
+[
+"Beef Barbecue Dumpling",
+690
+],
+[
+"Vegan Classic Dumpling",
+549
+],
+[
+"Saiko Platte XXL Menü",
+7810
+],
+[
+"Saiko Platte Menü",
+3670
+],
+[
+"Salmon Menü",
+1690
+],
+[
+"Saiko Roll Menü",
+1890
+],
+[
+"Thunfisch Menü",
+2290
+],
+[
+"Sakana Menü",
+1720
+],
+[
+"Ebi Menü",
+2250
+],
+[
+"Fuka Menü",
+2250
+],
+[
+"Katana Menü",
+3050
+],
+[
+"Kimono Menü",
+2390
+],
+[
+"Inside Out Roll Menü",
+1940
+],
+[
+"Avocado Menü",
+1990
+],
+[
+"Maki Menü",
+1170
+],
+[
+"Maki Vegetaria Menü",
+1050
+],
+[
+"Nigiri Menü",
+1190
+],
+[
+"Mini Saiko Roll Menü Vegetaria",
+1350
+],
+[
+"Miso-Suppe",
+380
+],
+[
+"Lachs-Suppe",
+480
+],
+[
+"Miso-Garnelen-Suppe",
+520
+],
+[
+"Miso-Thunfisch-Suppe",
+500
+],
+[
+"Miso-Chicken-Suppe",
+470
+],
+[
+"Algensalat Classic",
+450
+],
+[
+"Algensalat Surimi",
+550
+],
+[
+"Saiko Bowl Ebi Tempura",
+1390
+],
+[
+"Saiko Bowl Ebi",
+1290
+],
+[
+"Ebi Burger",
+1190
+],
+[
+"Chicken Burger",
+990
+],
+[
+"Veggie Burger",
+890
+],
+[
+"California Maki",
+420
+],
+[
+"Salmon Maki",
+430
+],
+[
+"Spicy Salmon Maki",
+450
+],
+[
+"Chicken Maki",
+460
+],
+[
+"Ebi Maki",
+460
+],
+[
+"Sake Kappa Maki",
+470
+],
+[
+"Sake Cream Cheese Maki",
+480
+],
+[
+"Tekka Maki",
+490
+],
+[
+"Tuna Maki",
+460
+],
+[
+"Unagi Maki",
+490
+],
+[
+"Ebi Avocado Maki",
+490
+],
+[
+"Ebi Spicy Maki",
+500
+],
+[
+"Tekka Cream Cheese Maki",
+510
+],
+[
+"Ebi Cream Cheese Maki",
+510
+],
+[
+"Unagi Avocado Maki",
+520
+],
+[
+"Unagi Negi Maki",
+520
+],
+[
+"Tekka Avocado Maki",
+520
+],
+[
+"Ebi Tempura Maki",
+530
+],
+[
+"Ebi Negi Maki",
+510
+],
+[
+"Paprika Maki",
+390
+],
+[
+"Rucola Maki",
+390
+],
+[
+"Mozzarella Maki",
+390
+],
+[
+"Tofu Maki",
+400
+],
+[
+"Tamago Maki",
+430
+],
+[
+"Avocado Cream Cheese Maki",
+440
+],
+[
+"Karotten Maki",
+390
+],
+[
+"Sake Nigiri",
+440
+],
+[
+"Ebi Nigiri",
+470
+],
+[
+"Maguro Nigiri",
+520
+],
+[
+"Unagi Nigiri",
+520
+],
+[
+"Surimi Nigiri",
+380
+],
+[
+"Avocado Nigiri",
+400
+],
+[
+"Tamago Nigiri",
+400
+],
+[
+"Mozzarella Nigiri",
+400
+],
+[
+"Tofu Nigiri",
+400
+],
+[
+"Masago Nigiri",
+280
+],
+[
+"Inside Out Roll Salmon",
+690
+],
+[
+"Inside Out Roll Chicken",
+690
+],
+[
+"Inside Out Roll California",
+710
+],
+[
+"Inside Out Roll Tuna",
+710
+],
+[
+"Inside Out Roll Sake Avocado",
+730
+],
+[
+"Inside Out Roll Sake Kappa",
+730
+],
+[
+"Inside Out Roll Sake Rucola",
+730
+],
+[
+"Inside Out Roll Funuda",
+700
+],
+[
+"Inside Out Roll Spicy Sake",
+750
+],
+[
+"Inside Out Roll Spicy Tekka",
+790
+],
+[
+"Inside Out Roll Unagi",
+770
+],
+[
+"Inside Out Roll Tekka",
+760
+],
+[
+"Inside Out Roll Ebi",
+760
+],
+[
+"Inside Out Roll Spicy Ebi",
+780
+],
+[
+"Inside Out Ebi Tempura",
+790
+],
+[
+"Inside Out Roll Tekka Avocado",
+790
+],
+[
+"Inside Out Roll Kappa",
+660
+],
+[
+"Inside Out Roll Tamago",
+690
+],
+[
+"Inside Out Roll Kappa Rucola",
+670
+],
+[
+"Inside Out Roll Vegetaria",
+670
+],
+[
+"Inside Out Roll Mozzarella",
+670
+],
+[
+"Inside Out Roll Avocado",
+670
+],
+[
+"Inside Out Roll Tofu",
+700
+],
+[
+"Mini Saiko Roll California",
+520
+],
+[
+"Mini Saiko Roll Sake",
+560
+],
+[
+"Mini Saiko Roll Sake Kappa",
+580
+],
+[
+"Mini Saiko Roll Sake Avocado",
+590
+],
+[
+"Mini Saiko Roll Sake Cream Cheese",
+590
+],
+[
+"Mini Saiko Roll Salmon",
+540
+],
+[
+"Mini Saiko Roll Tekka Cream Cheese",
+630
+],
+[
+"Mini Saiko Roll Ebi",
+580
+],
+[
+"Mini Saiko Roll Ebi Avocado",
+600
+],
+[
+"Mini Saiko Roll Tuna",
+570
+],
+[
+"Mini Saiko Roll Tekka",
+600
+],
+[
+"Mini Saiko Roll Chicken",
+560
+],
+[
+"Mini Saiko Roll Unagi",
+600
+],
+[
+"Mini Saiko Roll Ebi Tempura",
+640
+],
+[
+"Mini Saiko Roll Kappa",
+510
+],
+[
+"Mini Saiko Roll Avocado",
+540
+],
+[
+"Mini Saiko Roll Rucola",
+510
+],
+[
+"Mini Saiko Roll Mozzarella",
+510
+],
+[
+"Mini Saiko Roll Paprika",
+490
+],
+[
+"Mini Saiko Roll Tamago",
+530
+],
+[
+"Mini Saiko Roll Tofu",
+500
+],
+[
+"Mini Saiko Roll Karotte",
+510
+],
+[
+"Saiko Roll California",
+760
+],
+[
+"Saiko Roll Salmon",
+780
+],
+[
+"Saiko Roll Tuna",
+780
+],
+[
+"Saiko Roll Chicken",
+790
+],
+[
+"Saiko Roll Garnelen",
+830
+],
+[
+"Saiko Roll Tekka",
+850
+],
+[
+"Saiko Roll Ebi Tempura",
+870
+],
+[
+"Saiko Roll Vegetaria",
+750
+],
+[
+"Saiko Roll Avocado",
+770
+],
+[
+"Saiko Roll Tamago",
+780
+],
+[
+"Spezial Chicken Roll",
+1150
+],
+[
+"Spezial Ebi Roll",
+1290
+],
+[
+"Spezial Ebi Tempura Roll",
+1290
+],
+[
+"Spezial Veggie Roll",
+1050
+],
+[
+"Salmon Onigiri",
+580
+],
+[
+"Sake Avocado Onigiri",
+640
+],
+[
+"Tuna Onigiri",
+580
+],
+[
+"Ebi Avocado Onigiri",
+690
+],
+[
+"Chicken Onigiri",
+550
+],
+[
+"Veggie Onigiri",
+499
+],
+[
+"Mix Sashimi",
+1840
+],
+[
+"Sake Maguro Sashimi",
+1820
+],
+[
+"Maguro Sashimi",
+1630
+],
+[
+"Ebi Sashimi",
+1450
+],
+[
+"Sake Sashimi",
+1430
+],
+[
+"Sojasoße",
+100
+],
+[
+"Wasabi",
+100
+],
+[
+"Ingwer",
+100
+],
+[
+"Cocktailsoße",
+100
+],
+[
+"Teriyaki-Soße",
+100
+],
+[
+"Süß-Sauer-Soße",
+100
+],
+[
+"Chilisoße",
+100
+],
+[
+"Honigsoße",
+100
+],
+[
+"Sweetsoße",
+100
+],
+[
+"Portion Sushi-Reis",
+320
+],
+[
+"Gebackenes Hähnchenfleisch",
+380
+],
+[
+"Panierte Hähnchenbrust",
+380
+],
+[
+"Sesambällchen",
+440
+],
+[
+"Saiko Choco",
+280
+],
+[
+"465 ml Ben & Jerry's Karamel Sutra Core",
+860
+],
+[
+"465 ml Ben & Jerry’s Half Baked",
+860
+],
+[
+"465 ml Ben & Jerry’s Strawberry Cheesecake",
+860
+],
+[
+"Coca-Cola® 0,2 l",
+220
+],
+[
+"Coca-Cola® Zero 0,2 l",
+220
+],
+[
+"Coca-Cola® Light 0,2 l",
+220
+],
+[
+"Fanta 0,2 l",
+220
+],
+[
+"Sprite 0,2 l",
+220
+],
+[
+"Mezzo Mix 0,2 l",
+220
+],
+[
+"Schweppes American Ginger Ale 0,2 l",
+220
+],
+[
+"Red Bull Energy Drink, 250 ml",
+325
+],
+[
+"Coca-Cola® 1,0 l",
+360
+],
+[
+"Coca-Cola® Zero 1,0 l",
+360
+],
+[
+"Coca-Cola® Light 1,0 l",
+360
+],
+[
+"Fanta 1,0 l",
+360
+],
+[
+"Sprite 1,0 l",
+360
+],
+[
+"Mezzo Mix 1,0 l",
+360
+],
+[
+"Schweppes American Ginger Ale 1,0 l",
+360
+]
+],
+"ubereats": [
+[
+"Avocado Maki",
+490
+],
+[
+"Lachs Menü",
+1768
+],
+[
+"Lachs Menü XL",
+2152
+],
+[
+"Kappa Maki",
+440
+],
+[
+"Inside Out Roll Sake Avocado (8 Stück)",
+730
+],
+[
+"Saiko Roll Lachs (6 Stück)",
+820
+],
+[
+"Salmon Maki",
+430
+],
+[
+"Saiko-Roll Garnele (6 Stück)",
+830
+],
+[
+"Saiko-Roll Salmon (6 Stück)",
+780
+],
+[
+"Saiko-Roll Tuna (6 Stück)",
+780
+],
+[
+"Saiko Roll Menü",
+1890
+],
+[
+"Edamame",
+490
+],
+[
+"Inside Out Roll Ebi Tempura (8 Stück)",
+790
+],
+[
+"Crispy Sticks",
+590
+],
+[
+"Inside Out Roll Avocado",
+670
+],
+[
+"Saiko-Roll Chicken (6 Stück)",
+790
+],
+[
+"Inside Out Roll Tuna (8 Stück)",
+710
+],
+[
+"Sake Maki (6 Stück)",
+460
+],
+[
+"Mini Saiko Roll Avocado",
+540
+],
+[
+"Sake-Avocado Maki (6 Stück)",
+490
+],
+[
+"Cocktailsauce ⭐️",
+100
+],
+[
+"Teriyakisauce",
+100
+],
+[
+"Sprite 1,0l🍋",
+360
+],
+[
+"Coca-Cola 1,0l🥤",
+360
+],
+[
+"Schweppes Ginger Ale 1,0l🫚",
+360
+],
+[
+"Miso Suppe",
+380
+],
+[
+"Frühlingsrolle",
+390
+],
+[
+"Saiko Bowl Lachs",
+1112
+],
+[
+"Saiko Bowl Chicken",
+1008
+],
+[
+"Vegetaria Menü XL",
+2648
+],
+[
+"Saiko Bowl Veggie",
+1000
+],
+[
+"Avocado Menü",
+1992
+],
+[
+"Vegetaria Menü",
+1496
+],
+[
+"Saiko Platte XL",
+3872
+],
+[
+"Salmon Menü",
+1344
+],
+[
+"Special Lachs Rolls",
+1290
+],
+[
+"Lachs Burger",
+1090
+],
+[
+"Gebackene Banane",
+420
+],
+[
+"Chicken Menü",
+1880
+],
+[
+"Lachs for One",
+1314
+],
+[
+"Saiko Spezial Menü",
+7016
+],
+[
+"Saiko Platte XXL",
+7810
+],
+[
+"Saiko Platte",
+3670
+],
+[
+"Thunfisch Menü",
+2290
+],
+[
+"Sakana Menü",
+1710
+],
+[
+"Ebi Menü",
+2250
+],
+[
+"Fuka Menü",
+2050
+],
+[
+"Katana Menü",
+3120
+],
+[
+"Kimono Menü",
+2390
+],
+[
+"Inside Out Roll Menü",
+1940
+],
+[
+"Maki Menü",
+1170
+],
+[
+"Maki Vegetaria Menü",
+1050
+],
+[
+"Nigiri Menü",
+1190
+],
+[
+"Mini Saiko Roll Menü",
+1390
+],
+[
+"Mini Saiko Roll Vegetaria Menü",
+1350
+],
+[
+"Yakitori Spieße",
+380
+],
+[
+"Mozzarella Sticks",
+490
+],
+[
+"Sommerrolle Natur (2 stück)",
+590
+],
+[
+"Sommerrolle Inari (2 stück)",
+620
+],
+[
+"Sommerrolle Chicken (2 stück)",
+670
+],
+[
+"Sommerrolle Garnele (2 stück)",
+760
+],
+[
+"Chicken Gyoza",
+690
+],
+[
+"Beef Gyoza",
+690
+],
+[
+"Gyoza Veggie",
+649
+],
+[
+"Beef Barbeque Dumplings",
+690
+],
+[
+"Chicken Dumplings",
+690
+],
+[
+"Vegan Classic Dumplings",
+590
+],
+[
+"Saiko Bowl Ebi",
+1290
+],
+[
+"Saiko Bowl Ebi Tempura",
+1390
+],
+[
+"Avocado Bowl",
+1290
+],
+[
+"Lachs Suppe",
+480
+],
+[
+"Miso-Garnelen Suppe",
+520
+],
+[
+"Miso-Thunfisch Suppe",
+500
+],
+[
+"Miso-Chicken Suppe",
+470
+],
+[
+"Algensalat mit Surimi",
+550
+],
+[
+"Algensalat (klassisch)",
+450
+],
+[
+"Special Chicken Rolls",
+1250
+],
+[
+"Special Ebi Rolls",
+1290
+],
+[
+"Special Ebi Tempura Rolls",
+1340
+],
+[
+"Special Veggie Rolls",
+1150
+],
+[
+"Ebi Burger",
+1190
+],
+[
+"Chicken Burger",
+990
+],
+[
+"Veggie Burger",
+890
+],
+[
+"Salmon Onigiri (2 Stück)",
+620
+],
+[
+"Sake/Avocado Onigiri (2 Stück)",
+640
+],
+[
+"Tuna Onigiri (2 Stück)",
+690
+],
+[
+"Ebi/Avocado Onigiri ( 2 Stück)",
+690
+],
+[
+"Chicken Onigiri (2 Stück)",
+550
+],
+[
+"Veggie Onigiri (2 Stück)",
+490
+],
+[
+"Saiko-Roll California (6 Stück)",
+760
+],
+[
+"Saiko-Roll Tekka (6 Stück)",
+850
+],
+[
+"Saiko Roll Ebi Tempura (6 Stück)",
+870
+],
+[
+"Saiko Roll Vegetaria",
+770
+],
+[
+"Saiko Roll Avocado",
+750
+],
+[
+"Saiko Roll Tamago",
+780
+],
+[
+"Mini-Saiko Roll California (6 Stück)",
+520
+],
+[
+"Mini Saiko Roll Kappa",
+510
+],
+[
+"Mini Saiko Roll Rucola",
+510
+],
+[
+"Mini Saiko Roll Mozzarella",
+510
+],
+[
+"Mini-Saiko Roll Salmon (6 Stück)",
+540
+],
+[
+"Mini-Saiko Roll Sake (6 Stück)",
+560
+],
+[
+"Mini-Saiko Roll Chicken (6 Stück)",
+560
+],
+[
+"Mini-Saiko Roll Tuna (6 Stück)",
+570
+],
+[
+"Mini-Saiko Roll Ebi (6 Stück)",
+580
+],
+[
+"Mini-Saiko Roll Sake-Kappa (6 Stück)",
+580
+],
+[
+"Mini-Saiko Roll Sake-Avocado (6 Stück)",
+590
+],
+[
+"Mini-Saiko Roll Sake-Cream-Cheese (6 Stück)",
+590
+],
+[
+"Mini-Saiko Roll Ebi-Avocado (6 Stück)",
+600
+],
+[
+"Mini-Saiko Roll Tekka (6 Stück)",
+600
+],
+[
+"Mini-Saiko Roll Unagi (6 Stück)",
+600
+],
+[
+"Mini-Saiko Roll Tekka-Cream-Cheese (6 Stück)",
+630
+],
+[
+"Mini Saiko Roll Ebi Tempura (6 Stück)",
+640
+],
+[
+"Mini Saiko Roll Tamago",
+530
+],
+[
+"Mini Saiko Roll Paprika",
+510
+],
+[
+"Mini Saiko Roll Tofu",
+510
+],
+[
+"Mini Saiko Roll Karotte",
+510
+],
+[
+"Inside Out Roll Salmon (8 Stück)",
+690
+],
+[
+"Inside Out Roll Chicken (8 Stück)",
+690
+],
+[
+"Inside Out Roll California (8 Stück)",
+710
+],
+[
+"Inside Out Roll Sake Kappa (8 Stück)",
+730
+],
+[
+"Inside Out Roll Sake Rucola (8 Stück)",
+730
+],
+[
+"Inside Out Roll Funuda (8 Stück)",
+700
+],
+[
+"Inside Out Roll Spicy Sake (8 Stück)",
+750
+],
+[
+"Inside Out Roll Tekka (8 Stück)",
+760
+],
+[
+"Inside Out Roll Unagi (8 Stück)",
+770
+],
+[
+"Inside Out Roll Spicy Tekka (8 Stück)",
+780
+],
+[
+"Inside Out Roll Ebi (8 Stück)",
+760
+],
+[
+"Inside Out Roll Spicy Ebi (8 Stück)",
+780
+],
+[
+"Inside Out Roll Tekka Avo (8 Stück)",
+790
+],
+[
+"Inside Out Roll Kappa",
+660
+],
+[
+"Inside Out Roll Tamago",
+690
+],
+[
+"Inside Out Roll Kappa Rucola",
+670
+],
+[
+"Inside Out Roll Vegetaria",
+670
+],
+[
+"Inside Out Roll Mozzarella",
+670
+],
+[
+"Inside Out Roll Tofu",
+700
+],
+[
+"California Maki (6 Stück)",
+450
+],
+[
+"Spicy-Salmon Maki (6 Stück)",
+450
+],
+[
+"Chicken Maki (6 Stück)",
+460
+],
+[
+"Ebi Maki (6 Stück)",
+460
+],
+[
+"Sake-Kappa Maki (6 Stück)",
+470
+],
+[
+"Sake-Cream-Cheese Maki (6 Stück)",
+480
+],
+[
+"Tekka Maki (6 Stück)",
+490
+],
+[
+"Unagi Maki (6 Stück)",
+490
+],
+[
+"Tuna Maki (6 Stück)",
+460
+],
+[
+"Ebi-Avocado Maki (6 Stück)",
+490
+],
+[
+"Ebi-Spicy Maki (6 Stück)",
+500
+],
+[
+"Tekka-Cream-Cheese Maki (6 Stück)",
+510
+],
+[
+"Ebi-Cream-Cheese Maki (6 Stück)",
+510
+],
+[
+"Unagi-Avocado Maki (6 Stück)",
+520
+],
+[
+"Unagi-Negi Maki (6 Stück)",
+520
+],
+[
+"Tekka-Avocado Maki (6 Stück)",
+520
+],
+[
+"Ebi Tempura Maki (6 Stück)",
+530
+],
+[
+"Ebi-Negi Maki (6 Stück)",
+510
+],
+[
+"Paprika Maki",
+390
+],
+[
+"Rucola Maki",
+390
+],
+[
+"Mozarella Maki",
+390
+],
+[
+"Tofu Maki",
+400
+],
+[
+"Tamago Maki",
+430
+],
+[
+"Avo Cream Cheese Maki",
+490
+],
+[
+"Karotten Maki (6 Stück)",
+390
+],
+[
+"Nigiri Sake (2 Stück)",
+460
+],
+[
+"Nigiri Ebi (2 Stück)",
+490
+],
+[
+"Nigiri Maguro (2 Stück)",
+540
+],
+[
+"Nigiri Unagi (2 Stück)",
+540
+],
+[
+"Nigiri Surimi (2 Stück)",
+390
+],
+[
+"Nigiri Avocado (2 Stück)",
+400
+],
+[
+"Nigiri Tamago",
+400
+],
+[
+"Nigiri Mozarella (2 Stück)",
+400
+],
+[
+"Nigiri Tofu",
+400
+],
+[
+"Nigiri Masago (1 Stück)",
+290
+],
+[
+"Sashimi Mix (10 Stück)",
+1840
+],
+[
+"Sashimi Sake-Maguro (10 Stück)",
+1820
+],
+[
+"Sashimi Maguro (8 Stück)",
+1630
+],
+[
+"Sashimi Ebi (8 Stück)",
+1450
+],
+[
+"Sashimi Sake (8 Stück)",
+1430
+],
+[
+"Big-California Maki (4 Stück)",
+620
+],
+[
+"Big-Salmon Maki (4 Stück)",
+630
+],
+[
+"Big-Spicy-Salmon Maki (4 Stück)",
+650
+],
+[
+"Big-Sake Maki (4 Stück)",
+660
+],
+[
+"Big-Chicken Maki (4 Stück)",
+660
+],
+[
+"Big-Ebi Maki (4 Stück)",
+660
+],
+[
+"Big-Tuna Maki (4 Stück)",
+660
+],
+[
+"Big-Sake-Kappa Maki (4 Stück)",
+670
+],
+[
+"Big-Sake-Cream-Cheese Maki (4 Stück)",
+680
+],
+[
+"Big-Sake-Avocado Maki (4 Stück)",
+690
+],
+[
+"Big-Tekka Maki (4 Stück)",
+690
+],
+[
+"Big-Unagi Maki (4 Stück)",
+690
+],
+[
+"Big-Ebi-Avocado Maki (4 Stück)",
+690
+],
+[
+"Big-Ebi-Spicy Maki (4 Stück)",
+700
+],
+[
+"Big-Tekka-Cream-Cheese Maki (4 Stück)",
+710
+],
+[
+"Big-Ebi-Cream-Cheese Maki (4 Stück)",
+710
+],
+[
+"Big-Ebi-Negi Maki (4 Stück)",
+710
+],
+[
+"Big-Tekka-Avocado Maki (4 Stück)",
+720
+],
+[
+"Big-Unagi-Avocado Maki (4 Stück)",
+720
+],
+[
+"Big-Unagi-Negi Maki (4 Stück)",
+720
+],
+[
+"Big Kappa Maki",
+590
+],
+[
+"Big Paprika Maki",
+590
+],
+[
+"Big Tofu Maki",
+620
+],
+[
+"Big Avocado Maki",
+640
+],
+[
+"Big Avo Cream Cheese Maki",
+660
+],
+[
+"Big Tamago Maki",
+680
+],
+[
+"Big Rucola Maki",
+610
+],
+[
+"Big Mozzarella Maki",
+670
+],
+[
+"Sesambällchen ⭐️",
+440
+],
+[
+"Gebackene Banane 🍌",
+420
+],
+[
+"Saiko Schoko 🍫",
+280
+],
+[
+"Ben & Jerry's Half Baked 465ml",
+860
+],
+[
+"Ben & Jerry's Strawberry Cheesecake 465ml",
+860
+],
+[
+"Ben & Jerry's Karamel Sutra Core 465ml",
+860
+],
+[
+"Coca-Cola Zero Sugar 1,0l🥤",
+360
+],
+[
+"Coca-Cola Light 1,0l🥤",
+360
+],
+[
+"Fanta Orange 1,0l🍊",
+360
+],
+[
+"Mezzo Mix 1,0l🍊🥤",
+360
+],
+[
+"Red Bull 0,25l 🪽",
+325
+],
+[
+"Coca Cola 200 ml🥤",
+250
+],
+[
+"Coca Cola Zero 200ml🥤",
+250
+],
+[
+"Coca Cola Light 200ml🥤",
+250
+],
+[
+"Spreequell Naturell 0.25l 💧🧊",
+250
+],
+[
+"Spreequell Classic 0,25l 💧🧊",
+250
+],
+[
+"Fanta Orange 200ml 🍊",
+250
+],
+[
+"Sprite 200ml 🍋",
+250
+],
+[
+"Mezzo Mix 200ml 🍊🥤",
+250
+],
+[
+"Ginger Ale 200ml 🫚",
+250
+],
+[
+"Wasabi",
+100
+],
+[
+"Ingwer",
+100
+],
+[
+"Süß-Sauer-Sauce",
+100
+],
+[
+"Chilisauce 🌶️",
+100
+],
+[
+"Sweetsauce",
+120
+],
+[
+"Sushireis 🍚",
+320
+],
+[
+"Sojasauce 🥢",
+100
+],
+[
+"Honigsauce Senf Dressing 🍯",
+100
+]
+]
+}

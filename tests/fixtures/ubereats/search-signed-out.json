@@ -1,0 +1,103 @@
+{
+ "status": "success",
+ "data": {
+  "currencyCode": "EUR",
+  "feedItems": [
+   {
+    "type": "SECTION_HEADER"
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "anon-89404757",
+     "title": {
+      "text": "McDonald's Altlandsberger Chaussee"
+     },
+     "actionUrl": "/store/x",
+     "meta": [
+      {
+       "text": "17 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "signposts": [],
+     "mapMarker": {
+      "latitude": 52.5436,
+      "longitude": 13.6443
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "anon-43558244",
+     "title": {
+      "text": "Chikin Shack"
+     },
+     "actionUrl": "/store/x",
+     "meta": [
+      {
+       "text": "12 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "signposts": [],
+     "mapMarker": {
+      "latitude": 52.5373,
+      "longitude": 13.6074
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "anon-56782224",
+     "title": {
+      "text": "Yogi-Haus"
+     },
+     "actionUrl": "/store/x",
+     "meta": [
+      {
+       "text": "1,00 € Liefergebühr",
+       "badgeType": "FARE"
+      },
+      {
+       "text": "25 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "signposts": [],
+     "mapMarker": {
+      "latitude": 52.5348,
+      "longitude": 13.6087
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "anon-76132008",
+     "title": {
+      "text": "Tommys Burger"
+     },
+     "actionUrl": "/store/x",
+     "meta": [
+      {
+       "text": "0,00 € Liefergebühr",
+       "badgeType": "FARE"
+      },
+      {
+       "text": "25 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "signposts": [],
+     "mapMarker": {
+      "latitude": 52.5378,
+      "longitude": 13.6067
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,138 @@
+{
+ "status": "success",
+ "data": {
+  "currencyCode": "EUR",
+  "feedItems": [
+   {
+    "type": "SECTION_HEADER"
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+     "title": {
+      "text": "McDonald's Titania Palast"
+     },
+     "actionUrl": "/store/mcdonalds-titania-palast/yLFd8iClUf694JV5MBGF-A",
+     "meta": [
+      {
+       "text": "0 € Liefergebühr",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+         "originalDeliveryFee": "3,49 €"
+        },
+        "type": "membership"
+       }
+      }
+     ],
+     "signposts": [
+      {
+       "text": "2 für 1 Deal"
+      }
+     ],
+     "mapMarker": {
+      "latitude": 52.4639,
+      "longitude": 13.327
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "c280f18d-905c-54f3-beca-27edae3a474c",
+     "title": {
+      "text": "Goldies Smashburger Schöneberg"
+     },
+     "actionUrl": "/store/goldies-smashburger-schoneberg/woDxjZBcVPO-yiftrjpHTA",
+     "meta": [
+      {
+       "text": "0 € Liefergebühr",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+         "originalDeliveryFee": null
+        },
+        "type": "membership"
+       }
+      }
+     ],
+     "signposts": [],
+     "mapMarker": {
+      "latitude": 52.4978,
+      "longitude": 13.3547
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "da1c6168-6cb8-5732-acd1-4cf99a8faa7b",
+     "title": {
+      "text": "Burgermeister Schloßstraße"
+     },
+     "actionUrl": "/store/burgermeister-schlossstrasse/2hxhaGy4VzKs0Uz5mo-qew",
+     "meta": [
+      {
+       "text": "0 € Liefergebühr",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+         "originalDeliveryFee": null
+        },
+        "type": "membership"
+       }
+      }
+     ],
+     "signposts": [],
+     "mapMarker": {
+      "latitude": 52.4624,
+      "longitude": 13.3261
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "1cfa03f3-f044-59c2-92d9-3b3c1c33ebd8",
+     "title": {
+      "text": "The Mood Burger"
+     },
+     "actionUrl": "/store/the-mood-burger-steglitz/HPoD8_BEWcKS2Ts8HDPr2A",
+     "meta": [
+      {
+       "text": "0 € Liefergebühr",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+         "originalDeliveryFee": null
+        },
+        "type": "membership"
+       }
+      }
+     ],
+     "signposts": [
+      {
+       "text": "30% Rabatt auf ausgewählte Artikel"
+      }
+     ],
+     "mapMarker": {
+      "latitude": 52.4716,
+      "longitude": 13.3357
+     }
+    }
+   },
+   {
+    "type": "DIVIDER"
+   }
+  ]
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "address": {
+  "address1": "Schloßstraße 1",
+  "address2": "12163 Berlin",
+  "aptOrSuite": "",
+  "eaterFormattedAddress": "Schloßstraße 1, 12163 Berlin, Deutschland",
+  "subtitle": "12163 Berlin",
+  "title": "Schloßstraße 1",
+  "uuid": "00000000-0000-0000-0000-000000000000",
+  "label": ""
+ },
+ "latitude": 52.4635,
+ "longitude": 13.3265,
+ "reference": "synthetic",
+ "referenceType": "google_places",
+ "type": "google_places",
+ "addressComponents": {
+  "city": "Berlin",
+  "countryCode": "DE",
+  "firstLevelSubdivisionCode": "BE",
+  "postalCode": "12163"
+ },
+ "categories": [
+  "address"
+ ],
+ "originType": "user_autocomplete"
+}

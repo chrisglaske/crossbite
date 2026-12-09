@@ -1,0 +1,1097 @@
+{
+ "venue": {
+  "delivery_open_status": {
+   "value": "Open until 24:00",
+   "style": {
+    "icon": null,
+    "type": "OPEN"
+   },
+   "is_open": true,
+   "now": "2026-12-08T19:24:05.612827+01:00",
+   "previous_open": "2026-12-08T10:30:00+01:00",
+   "next_open": "2026-12-09T10:30:00+01:00",
+   "next_close": "2026-12-09T00:00:00+01:00",
+   "next_close_time_localized": "24:00"
+  },
+  "id": "69525e440e342916b294f42b",
+  "name": "McDonald's Berlin Schloßstraße",
+  "open_status": {
+   "value": "Open until 24:00",
+   "style": {
+    "icon": null,
+    "type": "OPEN"
+   },
+   "is_open": true,
+   "now": "2026-12-08T19:24:05.612827+01:00",
+   "previous_open": "2026-12-08T10:30:00+01:00",
+   "next_open": "2026-12-09T10:30:00+01:00",
+   "next_close": "2026-12-09T00:00:00+01:00",
+   "next_close_time_localized": "24:00"
+  },
+  "online": true,
+  "time_slots_schedule": null,
+  "banners": [
+   {
+    "type": "discount",
+    "discount": {
+     "discount_id": "venue_campaign:6b11880e81a3dc76c914df07",
+     "formatted_text": "New day, new Mecces deal",
+     "text_color": {
+      "light": "#202125",
+      "dark": "#FFFFFF",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "background_color": {
+      "light": "#13009de0",
+      "dark": "#28009de0",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "image": {
+      "url": "https://imageproxy.wolt.com/static-assets/venue-content/campaigns/banners/deal.png?transparent=",
+      "blurhash": null
+     },
+     "subheading": null,
+     "subtitle": {
+      "text": "Show details",
+      "color": {
+       "light": "#009DE0",
+       "dark": "#009DE0",
+       "high_contrast_light": null,
+       "high_contrast_dark": null
+      }
+     },
+     "show_wolt_plus": false,
+     "show_in_header": true,
+     "show_in_cart": true,
+     "show_in_item": true,
+     "show_in_menu": false,
+     "right_to_left": null,
+     "text_color_key": "text",
+     "subtitle_color_key": "text-brand",
+     "background_color_key": "color-bg-surface-brand",
+     "signup_type": "full"
+    }
+   }
+  ],
+  "header": {
+   "delivery_method_default": "DELIVERY",
+   "delivery_method_statuses": [
+    {
+     "delivery_method": "DELIVERY",
+     "metadata": [
+      {
+       "type": "STRING_WITH_ICON",
+       "link": null,
+       "icon": "RATING_4",
+       "style": "NORMAL",
+       "meaning": "RATING",
+       "value": "7.8"
+      },
+      {
+       "type": "STRING",
+       "link": null,
+       "icon": null,
+       "style": "NORMAL",
+       "meaning": "OPEN_UNTIL",
+       "value": "Open until 24:00"
+      },
+      {
+       "type": "STRING",
+       "link": null,
+       "icon": null,
+       "style": "NORMAL",
+       "meaning": "ORDER_MINIMUM",
+       "value": "Min. order 10.00 €"
+      },
+      {
+       "type": "LINK_WITH_ICON",
+       "link": "DELIVERY_FEE",
+       "icon": "CYCLIST",
+       "style": "NORMAL",
+       "meaning": "DELIVERY_FEE",
+       "value": "€1.29"
+      }
+     ],
+     "call_to_action": {
+      "icon": "CYCLIST",
+      "style": "FILLED",
+      "enabled": true,
+      "activated": null,
+      "configurable": false,
+      "value": "Delivery 20-30 min"
+     },
+     "group_order_button": {
+      "enabled": false,
+      "visible": false
+     },
+     "notification": null,
+     "disclaimer": null
+    },
+    {
+     "delivery_method": "DELIVERY_SCHEDULED",
+     "metadata": [
+      {
+       "type": "STRING_WITH_ICON",
+       "link": null,
+       "icon": "RATING_4",
+       "style": "NORMAL",
+       "meaning": "RATING",
+       "value": "7.8"
+      },
+      {
+       "type": "STRING",
+       "link": null,
+       "icon": null,
+       "style": "NORMAL",
+       "meaning": "OPEN_UNTIL",
+       "value": "Open until 24:00"
+      },
+      {
+       "type": "STRING",
+       "link": null,
+       "icon": null,
+       "style": "NORMAL",
+       "meaning": "ORDER_MINIMUM",
+       "value": "Min. order 10.00 €"
+      },
+      {
+       "type": "LINK_WITH_ICON",
+       "link": "DELIVERY_FEE",
+       "icon": "CYCLIST",
+       "style": "NORMAL",
+       "meaning": "DELIVERY_FEE",
+       "value": "€1.29"
+      }
+     ],
+     "call_to_action": {
+      "icon": "CALENDAR",
+      "style": "NO_FILL",
+      "enabled": true,
+      "activated": null,
+      "configurable": false,
+      "value": "Schedule order"
+     },
+     "group_order_button": {
+      "enabled": false,
+      "visible": false
+     },
+     "notification": null,
+     "disclaimer": null
+    }
+   ],
+   "product_return": null
+  },
+  "delivery_configs": [
+   {
+    "label": "Standard",
+    "description": null,
+    "tag": null,
+    "method": "homedelivery",
+    "schedule": "standard",
+    "estimate": {
+     "label": "20-30 min",
+     "min": 20,
+     "mean": 25,
+     "max": 30
+    },
+    "price": null,
+    "tso_schedule": null,
+    "info_banner": null,
+    "info_modal_body": null
+   }
+  ],
+  "show_wolt_plus": false,
+  "enable_split_payment_v2": false,
+  "is_split_payments_v2_credits_enabled": false,
+  "offer_assistant": {
+   "version": 1,
+   "offer_summary": {
+    "title_color": {
+     "light": "#FFFFFF",
+     "dark": "#FFFFFF",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    },
+    "background_color": {
+     "light": "#202125",
+     "dark": "#333333",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    },
+    "applied_title_color": {
+     "light": "#FFFFFF",
+     "dark": "#FFFFFF",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    },
+    "applied_background_color": {
+     "light": "#1FC70A",
+     "dark": "#1FC70A",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    },
+    "applied_icon": {
+     "url": "https://consumer-static-assets.wolt.com/promotions/deal-icon-default-applied.png",
+     "blurhash": "KhK_%TbF~qoNfQay~qj[fQ"
+    },
+    "applied_icon_background_color": {
+     "light": "#EFFCEE",
+     "dark": "#0C2B0D",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    },
+    "counter_background_color": {
+     "light": "#F5F1ED",
+     "dark": "#0A0C17",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    },
+    "counter_title_color": {
+     "light": "#202125",
+     "dark": "#E3DEDA",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    },
+    "icon": {
+     "url": "https://consumer-static-assets.wolt.com/promotions/deal-icon-default.png",
+     "blurhash": "KaJTD0a#~UoyfQay~Uj[fQ"
+    },
+    "icon_background_color": {
+     "light": "#DCF7FF",
+     "dark": "#04232E",
+     "high_contrast_light": null,
+     "high_contrast_dark": null
+    }
+   },
+   "offer_trackers": [
+    {
+     "discount_id": "venue_campaign:6b11880e81a3dc76c914df07",
+     "offer_type": "campaign",
+     "text_color": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "background_color": {
+      "light": "#202125",
+      "dark": "#333333",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "applied_text_color": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "applied_background_color": {
+      "light": "#1FC70A",
+      "dark": "#1FC70A",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "applied_animation_url": "https://consumer-static-assets.wolt.com/lottie/assets/promotions_confetti.json",
+     "image": {
+      "url": "https://imageproxy.wolt.com/static-assets/venue-content/campaigns/banners/deal.png?transparent=",
+      "blurhash": null
+     },
+     "image_background_color": {
+      "light": "#EBF7FD",
+      "dark": "#EBF7FD",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "title": "New day, new Mecces deal",
+     "subtitle": "Add {AMOUNT} more",
+     "applied_title": "Deal applied",
+     "progress_bar": {
+      "segments": 1,
+      "active_segment_index": 0,
+      "color_start": {
+       "light": "#AEDB57",
+       "dark": "#AEDB57",
+       "high_contrast_light": null,
+       "high_contrast_dark": null
+      },
+      "color_end": {
+       "light": "#1FC70A",
+       "dark": "#1FC70A",
+       "high_contrast_light": null,
+       "high_contrast_dark": null
+      },
+      "background_color": {
+       "light": "#D6D6D6",
+       "dark": "#D6D6D6",
+       "high_contrast_light": null,
+       "high_contrast_dark": null
+      }
+     },
+     "applied_icon": {
+      "url": "https://consumer-static-assets.wolt.com/promotions/deal-icon-default-applied.png",
+      "blurhash": "KhK_%TbF~qoNfQay~qj[fQ"
+     },
+     "applied_icon_background_color": {
+      "light": "#EFFCEE",
+      "dark": "#0C2B0D",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "applied_subtitle": "New day, new Mecces deal",
+     "applied_subtitle_color": {
+      "light": "#6F6B68",
+      "dark": "#949AB9",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "counter_background_color": {
+      "light": "#F5F1ED",
+      "dark": "#0A0C17",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "counter_title_color": {
+      "light": "#202125",
+      "dark": "#E3DEDA",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "icon": {
+      "url": "https://consumer-static-assets.wolt.com/promotions/deal-icon-default.png",
+      "blurhash": "KaJTD0a#~UoyfQay~Uj[fQ"
+     },
+     "icon_background_color": {
+      "light": "#DCF7FF",
+      "dark": "#04232E",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "subtitle_color": {
+      "light": "#6F6B68",
+      "dark": "#949AB9",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "expires_at": null,
+     "fire_deal_v2_image": null,
+     "fire_deal_v2_image_background_color": null,
+     "fire_deal_v2_icon": null,
+     "fire_deal_v2_title": null
+    }
+   ]
+  }
+ },
+ "venue_raw": {
+  "id": "69525e440e342916b294f42b",
+  "timezone": "Europe/Berlin",
+  "preestimate_total": {
+   "min": 20,
+   "max": 30,
+   "mean": 25
+  },
+  "preestimate_preparation": {
+   "min": 10,
+   "max": 30,
+   "mean": 20
+  },
+  "alive": true,
+  "discounts": [
+   {
+    "id": "venue_campaign:6b11880e81a3dc76c914df07",
+    "effects": {
+     "basket_discount": null,
+     "delivery_discount": null,
+     "free_items": {
+      "buy": 1,
+      "get": 1,
+      "max_uses": 1,
+      "discount_per_item": true,
+      "include": {
+       "categories": null,
+       "items": [
+        "6955d47699928c8c9515ef55"
+       ]
+      },
+      "exclude": null,
+      "exclude_options": true
+     },
+     "item_discount": null
+    },
+    "conditions": {
+     "basket_contains": [
+      {
+       "min_amount": null,
+       "max_amount": null,
+       "any_of_items": [
+        "6955d47699928c8c9515ef55"
+       ],
+       "items_from_categories": null,
+       "min_quantity": null,
+       "max_quantity": null,
+       "any_of_option_values": null,
+       "including_restricted_items": false
+      }
+     ],
+     "preorder": null,
+     "delivery_methods": null,
+     "min_distance": null,
+     "max_distance": null,
+     "weekly_time_restrictions": [
+      {
+       "start": 630,
+       "end": 1440
+      },
+      {
+       "start": 2070,
+       "end": 2880
+      },
+      {
+       "start": 3510,
+       "end": 4320
+      },
+      {
+       "start": 4950,
+       "end": 5760
+      },
+      {
+       "start": 6390,
+       "end": 7200
+      },
+      {
+       "start": 7830,
+       "end": 8640
+      },
+      {
+       "start": 9270,
+       "end": 10080
+      }
+     ],
+     "delivery_area": null,
+     "has_wolt_plus": null,
+     "payment_method": null,
+     "group_order_eligibility": null
+    },
+    "description": {
+     "title": "New day, new Mecces deal",
+     "body": null,
+     "points": [
+      "Offer is valid from 8 Dec 2026 until 8 Dec 2026 or until the maximum limit for promotions is reached whichever is earlier",
+      "Offer subject to availability. Limit of 1 per order.",
+      "Add-ons to the main item are not included in this offer"
+     ],
+     "progress_bar": null
+    },
+    "optional": false,
+    "group": null,
+    "banner": {
+     "formatted_text": "New day, new Mecces deal",
+     "text_color": {
+      "light": "#202125",
+      "dark": "#FFFFFF",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "background_colour": {
+      "light": "#13009de0",
+      "dark": "#28009de0",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "background_color": {
+      "light": "#13009de0",
+      "dark": "#28009de0",
+      "high_contrast_light": null,
+      "high_contrast_dark": null
+     },
+     "image": {
+      "url": "https://imageproxy.wolt.com/static-assets/venue-content/campaigns/banners/deal.png?transparent=",
+      "blurhash": null
+     },
+     "subheading": null,
+     "subtitle": {
+      "text": "Show details",
+      "color": {
+       "light": "#009DE0",
+       "dark": "#009DE0",
+       "high_contrast_light": null,
+       "high_contrast_dark": null
+      }
+     },
+     "show_wolt_plus": false,
+     "show_in_header": true,
+     "show_in_cart": true,
+     "show_in_item": true,
+     "show_in_menu": false,
+     "right_to_left": null,
+     "text_color_key": "text",
+     "subtitle_color_key": "text-brand",
+     "background_color_key": "color-bg-surface-brand"
+    },
+    "condition_item_badge": {
+     "text": "New day, new Mecces deal",
+     "short_tag": "Deal",
+     "icon": "coupon-fill"
+    },
+    "effect_item_badge": {
+     "text": "New day, new Mecces deal",
+     "short_tag": "Deal",
+     "icon": "coupon-fill"
+    },
+    "details": {
+     "hide_condition_items": false,
+     "hide_effect_items": false,
+     "is_omnibus_campaign": false
+    },
+    "end_date": "2026-12-08T22:59:59.999000+00:00",
+    "tap_to_apply": false,
+    "fire_deal_expires_at": null
+   }
+  ],
+  "surcharges": [],
+  "delivery_specs": {
+   "delivery_enabled": true,
+   "order_minimum_no_surcharge": 1000,
+   "order_minimum_possible": 0,
+   "delivery_times": {
+    "monday": [
+     {
+      "type": "open",
+      "value": 37800
+     },
+     {
+      "type": "close",
+      "value": 86400
+     }
+    ],
+    "tuesday": [
+     {
+      "type": "open",
+      "value": 37800
+     },
+     {
+      "type": "close",
+      "value": 86400
+     }
+    ],
+    "wednesday": [
+     {
+      "type": "open",
+      "value": 37800
+     },
+     {
+      "type": "close",
+      "value": 86400
+     }
+    ],
+    "thursday": [
+     {
+      "type": "open",
+      "value": 37800
+     },
+     {
+      "type": "close",
+      "value": 86400
+     }
+    ],
+    "friday": [
+     {
+      "type": "open",
+      "value": 37800
+     },
+     {
+      "type": "close",
+      "value": 86400
+     }
+    ],
+    "saturday": [
+     {
+      "type": "open",
+      "value": 37800
+     },
+     {
+      "type": "close",
+      "value": 86400
+     }
+    ],
+    "sunday": [
+     {
+      "type": "open",
+      "value": 37800
+     },
+     {
+      "type": "close",
+      "value": 86400
+     }
+    ]
+   },
+   "original_delivery_price": 129,
+   "delivery_pricing": {
+    "base_price": 99,
+    "price_ranges": [
+     {
+      "min": 0,
+      "max": 1000,
+      "a": 1099,
+      "b": -1.0,
+      "flag": null,
+      "custom_distance_ranges": null
+     },
+     {
+      "min": 1000,
+      "max": 1238,
+      "a": 99,
+      "b": 0.0,
+      "flag": null,
+      "custom_distance_ranges": null
+     },
+     {
+      "min": 1238,
+      "max": 4488,
+      "a": 0,
+      "b": 0.08,
+      "flag": null,
+      "custom_distance_ranges": null
+     },
+     {
+      "min": 4488,
+      "max": 0,
+      "a": 359,
+      "b": 0.0,
+      "flag": null,
+      "custom_distance_ranges": null
+     }
+    ],
+    "distance_ranges": [
+     {
+      "min": 0,
+      "max": 500,
+      "a": 0,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 500,
+      "max": 1000,
+      "a": 30,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 1000,
+      "max": 1500,
+      "a": 60,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 1500,
+      "max": 1800,
+      "a": 160,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 1800,
+      "max": 2300,
+      "a": 200,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 2300,
+      "max": 2800,
+      "a": 260,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 2800,
+      "max": 3500,
+      "a": 300,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 3500,
+      "max": 4000,
+      "a": 350,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 4000,
+      "max": 5500,
+      "a": 400,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 5500,
+      "max": 7000,
+      "a": 400,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 7000,
+      "max": 10000,
+      "a": 500,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 10000,
+      "max": 12000,
+      "a": 600,
+      "b": 0.0,
+      "flag": null
+     },
+     {
+      "min": 12000,
+      "max": 0,
+      "a": 800,
+      "b": 0.0,
+      "flag": null
+     }
+    ],
+    "meta": {
+     "subscription_minimum_basket": null,
+     "subscription_max_distance": null,
+     "subscription_plan_id": null
+    }
+   },
+   "delivery_pricing_with_subscription": null,
+   "delivery_pricing_without_subscription": null,
+   "geo_range": {
+    "bbox": null,
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       13.273499999999999,
+       52.474642999999986
+      ],
+      [
+       13.272229,
+       52.468018
+      ],
+      [
+       13.272277999999998,
+       52.4666882
+      ],
+      [
+       13.274584100000002,
+       52.465636899999986
+      ],
+      [
+       13.2772548,
+       52.46486
+      ],
+      [
+       13.274416,
+       52.46044800000001
+      ],
+      [
+       13.271093999999998,
+       52.45945999999999
+      ],
+      [
+       13.271526999999999,
+       52.456809
+      ],
+      [
+       13.271810000000002,
+       52.455945
+      ],
+      [
+       13.275179,
+       52.449198
+      ],
+      [
+       13.275734,
+       52.448384000000004
+      ],
+      [
+       13.281195999999998,
+       52.442168
+      ],
+      [
+       13.282,
+       52.441436
+      ],
+      [
+       13.289345,
+       52.435987
+      ],
+      [
+       13.290368000000003,
+       52.435364
+      ],
+      [
+       13.299313,
+       52.430893999999995
+      ],
+      [
+       13.300515000000003,
+       52.430404
+      ],
+      [
+       13.310717999999998,
+       52.42708300000001
+      ],
+      [
+       13.312054,
+       52.426745999999994
+      ],
+      [
+       13.323121,
+       52.42470099999999
+      ],
+      [
+       13.324538,
+       52.42452900000001
+      ],
+      [
+       13.336046999999999,
+       52.423838
+      ],
+      [
+       13.337493000000002,
+       52.42383800000001
+      ],
+      [
+       13.349001000000001,
+       52.424529
+      ],
+      [
+       13.350418000000001,
+       52.424701
+      ],
+      [
+       13.361485999999998,
+       52.426745
+      ],
+      [
+       13.362822,
+       52.42708300000001
+      ],
+      [
+       13.373023999999997,
+       52.43040399999999
+      ],
+      [
+       13.374225999999997,
+       52.430893999999995
+      ],
+      [
+       13.383170999999999,
+       52.435364
+      ],
+      [
+       13.384193999999997,
+       52.43598699999998
+      ],
+      [
+       13.391538999999998,
+       52.44143600000001
+      ],
+      [
+       13.392343000000002,
+       52.44216800000001
+      ],
+      [
+       13.397806,
+       52.448384
+      ],
+      [
+       13.398361,
+       52.44919899999999
+      ],
+      [
+       13.401728999999998,
+       52.455945
+      ],
+      [
+       13.402011999999997,
+       52.456809
+      ],
+      [
+       13.403156999999998,
+       52.463826
+      ],
+      [
+       13.403158999999997,
+       52.464707999999995
+      ],
+      [
+       13.402035,
+       52.471727
+      ],
+      [
+       13.401754000000002,
+       52.472592
+      ],
+      [
+       13.398402999999998,
+       52.479341999999995
+      ],
+      [
+       13.39785,
+       52.48015699999999
+      ],
+      [
+       13.392399,
+       52.486377999999995
+      ],
+      [
+       13.391596000000002,
+       52.487111000000006
+      ],
+      [
+       13.384255999999999,
+       52.492564999999985
+      ],
+      [
+       13.383233000000002,
+       52.493189
+      ],
+      [
+       13.374284000000001,
+       52.497666
+      ],
+      [
+       13.373079999999998,
+       52.498157
+      ],
+      [
+       13.362865999999999,
+       52.50148399999999
+      ],
+      [
+       13.361527999999998,
+       52.501822
+      ],
+      [
+       13.350442999999999,
+       52.503869999999985
+      ],
+      [
+       13.349023,
+       52.50404199999999
+      ],
+      [
+       13.337494,
+       52.504734
+      ],
+      [
+       13.336045999999998,
+       52.50473399999999
+      ],
+      [
+       13.324517,
+       52.50404199999999
+      ],
+      [
+       13.323096999999999,
+       52.50386999999999
+      ],
+      [
+       13.312011999999998,
+       52.501822
+      ],
+      [
+       13.310673999999999,
+       52.50148399999999
+      ],
+      [
+       13.30046,
+       52.498156999999985
+      ],
+      [
+       13.299256,
+       52.497666
+      ],
+      [
+       13.290306999999999,
+       52.49318900000001
+      ],
+      [
+       13.289283999999997,
+       52.49256499999999
+      ],
+      [
+       13.281944,
+       52.487111
+      ],
+      [
+       13.281141000000002,
+       52.486378
+      ],
+      [
+       13.275689999999999,
+       52.480156999999984
+      ],
+      [
+       13.275137,
+       52.479341999999995
+      ],
+      [
+       13.274054,
+       52.47716
+      ],
+      [
+       13.274181,
+       52.477098999999995
+      ],
+      [
+       13.27398,
+       52.47701
+      ],
+      [
+       13.273761999999998,
+       52.47657099999999
+      ],
+      [
+       13.275061999999998,
+       52.47534
+      ],
+      [
+       13.274872,
+       52.47457
+      ],
+      [
+       13.273499999999999,
+       52.474642999999986
+      ]
+     ]
+    ]
+   },
+   "subscription": {
+    "active_plan_id": null,
+    "available_plan_id": null
+   }
+  },
+  "self_delivery": false,
+  "preorder_config": null,
+  "payment_method_restrictions": null,
+  "discounts_restrictions_text": "The following categories are excluded from offers: tobacco, nicotine products, smokers items and accessories and lottery scratchcards",
+  "credits_restrictions_text": "Wolt credits can't be used for purchasing tobacco, nicotine products and smokers items and accessories.",
+  "preorder_specs": null,
+  "group_order_id": "",
+  "location": {
+   "bbox": null,
+   "type": "Point",
+   "coordinates": [
+    13.3270528,
+    52.4638306
+   ]
+  },
+  "country": "DEU",
+  "currency": "EUR"
+ },
+ "is_venue_favourite": false,
+ "order_minimum": 1000,
+ "do_use_backend_pricing": "no"
+}

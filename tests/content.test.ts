@@ -1,0 +1,712 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { isOwnMutation, startContentScript, venueSlugFromUrl, woltAddrFromResources } from '../src/content';
+import { MARKER_ATTR as TAG_ATTR } from '../src/panel/markers';
+import type { CompareRequest, CompareResponse } from '../src/background';
+import type { PrefStore } from '../src/panel/prefs';
+import { buildComparison } from '../src/compare';
+import { DEFAULT_SETTINGS, type Settings } from '../src/settings';
+import type { SettingsSource } from '../src/content';
+import { S } from '../src/panel/strings';
+
+const EMPTY_MENU = { items: [], cart: [], cartTotalCents: null, cartDeals: [] };
+const A = 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr';
+const B = 'https://wolt.com/de/deu/berlin/restaurant/falafel-baba';
+const EN = 'https://wolt.com/en/deu/berlin/restaurant/mcdonalds-berlin-schlossstr';
+
+describe('venueSlugFromUrl', () => {
+  it('reads the slug from venue pages', () => {
+    expect(venueSlugFromUrl(A)).toBe('mcdonalds-berlin-schlossstr');
+    expect(venueSlugFromUrl(`${A}/itemid-abc123`)).toBe('mcdonalds-berlin-schlossstr');
+    expect(venueSlugFromUrl(`${A}?foo=1#x`)).toBe('mcdonalds-berlin-schlossstr');
+    expect(venueSlugFromUrl(`${A}/big-mac-itemid-6955d4c2`)).toBe('mcdonalds-berlin-schlossstr');
+    expect(venueSlugFromUrl('https://wolt.com/en/deu/berlin/venue/rewe-steglitz')).toBe('rewe-steglitz');
+  });
+
+  it('returns null elsewhere', () => {
+    expect(venueSlugFromUrl('https://wolt.com/de/deu/berlin')).toBeNull();
+    expect(venueSlugFromUrl('https://wolt.com/de/deu/berlin/restaurants')).toBeNull();
+    expect(venueSlugFromUrl('https://wolt.com/de/discovery')).toBeNull();
+    expect(venueSlugFromUrl(`${A}/checkout`)).toBeNull();
+    expect(venueSlugFromUrl(`${A}/checkout/`)).toBeNull();
+    expect(venueSlugFromUrl(`${A}/checkout/payment?x=1`)).toBeNull();
+    expect(venueSlugFromUrl('https://example.com/de/deu/berlin/restaurant/x')).toBeNull();
+  });
+});
+
+describe('woltAddrFromResources', () => {
+  const dyn = (slug: string, lat: number, lon: number) =>
+    `https://consumer-api.wolt.com/order-xp/web/v1/venue/slug/${slug}/dynamic/?lat=${lat}&lon=${lon}&selected_delivery_method=homedelivery`;
+
+  it("reads the delivery address from the page's venue request, latest first", () => {
+    const names = [dyn('falafel-baba', 1, 2), dyn('falafel-baba', 52.46, 13.32), 'https://wolt.com/app.js'];
+    expect(woltAddrFromResources(names, 'falafel-baba')).toEqual({ lat: 52.46, lon: 13.32 });
+  });
+
+  it('returns null without a matching request', () => {
+    expect(woltAddrFromResources([dyn('other', 52, 13)], 'falafel-baba')).toBeNull();
+    expect(woltAddrFromResources([dyn('falafel-baba', NaN, 13)], 'falafel-baba')).toBeNull();
+  });
+});
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
+  return { promise, resolve, reject };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const widgetEl = () => document.querySelector('[data-wuc="widget"]');
+const root = () => widgetEl()?.shadowRoot ?? null;
+const widgetText = () => root()?.querySelector('section')?.textContent?.replace(/\s+/g, ' ') ?? null;
+const OURS = '[data-wuc]';
+
+/** In-memory chrome.storage.local stand-in that records every write. */
+function memoryStore(initial: Record<string, unknown> = {}) {
+  const data: Record<string, unknown> = { ...initial };
+  const writes: Record<string, unknown>[] = [];
+  return {
+    data,
+    writes,
+    get: async (key: string) => (key in data ? { [key]: data[key] } : {}),
+    set: async (items: Record<string, unknown>) => {
+      writes.push(structuredClone(items));
+      Object.assign(data, structuredClone(items));
+    },
+  };
+}
+
+const cmp = (names: [string, number, number][]) =>
+  buildComparison(
+    { platform: 'wolt', id: 'w', name: 'McD', brand: "McDonald's", url: A, address: '', lat: 52.46, lon: 13.32,
+      items: names.map(([n, w], i) => ({ id: `w${i}`, name: n, priceCents: w, available: true })), promotions: [], deliveryFee: null, hasMembership: true },
+    { platform: 'ubereats', id: 'u', name: 'McD U', brand: "McDonald's", url: 'https://www.ubereats.com/x', address: '', lat: 52.46, lon: 13.32,
+      items: names.map(([n, , u], i) => ({ id: `u${i}`, name: n, priceCents: u, available: true })), promotions: [], deliveryFee: null, hasMembership: true },
+    { distanceKm: 0, ambiguous: false }, null, { lat: 52.46, lon: 13.32 },
+  );
+const comparison = cmp([['Big Mac', 999, 949]]);
+
+const card = (name: string) => {
+  const el = document.createElement('div');
+  el.setAttribute('data-test-id', 'horizontal-item-card');
+  el.innerHTML = `<h3 data-test-id="horizontal-item-card-header">${name}</h3><span data-test-id="horizontal-item-card-price">9,99 €</span>`;
+  document.body.append(el);
+  return el;
+};
+const tagsIn = (el: ParentNode) => el.querySelectorAll(`[${TAG_ATTR}]`).length;
+const isOpen = () => root()?.querySelector('.card') != null;
+const collapseBtn = () => root()!.querySelector<HTMLElement>('.card .x')!;
+const radios = () => [...root()!.querySelectorAll<HTMLElement>('[role="radio"]')];
+const hintBtn = () => root()?.querySelector<HTMLElement>('.hint .ok') ?? null;
+
+describe('startContentScript', () => {
+  let navigate: (url: string) => void;
+  let cartChanged: () => void;
+  let cart: { name: string; qty: number }[];
+  let requests: { req: CompareRequest; d: ReturnType<typeof deferred<CompareResponse>> }[];
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    requests = [];
+    cart = [];
+  });
+
+  let emit: (s: Settings) => void;
+  /** a settings source that answers with `initial` and lets the test push changes */
+  const source = (initial: Settings = DEFAULT_SETTINGS): SettingsSource => ({ load: async () => initial, onChange: (cb) => (emit = cb) });
+
+  function start(initialUrl: string, prefs?: PrefStore | null, settings?: SettingsSource | null, openSettings?: () => void) {
+    startContentScript({
+      doc: document,
+      initialUrl,
+      prefs,
+      settings,
+      openSettings,
+      onUrlChange: (cb) => (navigate = cb),
+      onPageChange: (cb) => (cartChanged = cb),
+      readCart: () => cart,
+      readPage: async (slug) => ({ page: { hasMembership: null, feeText: null }, woltAddr: slug === 'falafel-baba' ? { lat: 1, lon: 2 } : null, woltMenu: EMPTY_MENU }),
+      send: (req) => {
+        const d = deferred<CompareResponse>();
+        requests.push({ req, d });
+        return d.promise;
+      },
+    });
+  }
+
+  it('requests a comparison for the venue and shows loading', async () => {
+    start(A);
+    await flush();
+    expect(requests.map((r) => r.req)).toEqual([
+      { type: 'compare', slug: 'mcdonalds-berlin-schlossstr', url: A, page: { hasMembership: null, feeText: null }, woltAddr: null, woltMenu: EMPTY_MENU },
+    ]);
+    expect(widgetText()).toContain('Uber Eats wird geprüft…');
+  });
+
+  it('ignores stale responses after navigation', async () => {
+    start(A);
+    await flush();
+    navigate(B);
+    await flush();
+    expect(widgetText()).toContain('Uber Eats wird geprüft…');
+    requests[0]!.d.resolve({ kind: 'error', message: 'stale A' });
+    await flush();
+    expect(widgetText()).not.toContain('stale A');
+    expect(widgetText()).toContain('Uber Eats wird geprüft…');
+    requests[1]!.d.resolve({ kind: 'error', message: 'fresh B' });
+    await flush();
+    expect(widgetText()).toContain('fresh B');
+    expect(requests[1]!.req.woltAddr).toEqual({ lat: 1, lon: 2 });
+  });
+
+  it('does not re-request when the URL changes within the same venue', async () => {
+    start(A);
+    await flush();
+    navigate(`${A}/itemid-abc`);
+    await flush();
+    expect(requests).toHaveLength(1);
+  });
+
+  it('removes the widget on non-venue pages', async () => {
+    start(A);
+    await flush();
+    expect(widgetEl()).not.toBeNull();
+    navigate('https://wolt.com/de/deu/berlin');
+    await flush();
+    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+    requests[0]!.d.resolve({ kind: 'error', message: 'late' });
+    await flush();
+    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+  });
+
+  it('shows nothing when starting on a non-venue page', async () => {
+    start('https://wolt.com/de/deu/berlin');
+    await flush();
+    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+    expect(requests).toHaveLength(0);
+  });
+
+  it('shows an error when the worker call fails', async () => {
+    start(A);
+    await flush();
+    (requests[0]!.d as unknown as { resolve: (v: unknown) => void }).resolve(undefined);
+    await flush();
+    expect(widgetText()).toContain('Keine Antwort von der Erweiterung');
+  });
+
+  it('asks to reload the page after the extension was updated', async () => {
+    startContentScript({
+      doc: document,
+      initialUrl: A,
+      onUrlChange: () => {},
+      onPageChange: () => {},
+      readCart: () => [],
+      readPage: async () => ({ page: { hasMembership: null, feeText: null }, woltAddr: null, woltMenu: EMPTY_MENU }),
+      send: () => Promise.reject(new Error('Extension context invalidated.')),
+    });
+    await flush();
+    await flush();
+    expect(widgetText()).toContain('Die Erweiterung wurde aktualisiert. Lade diese Seite neu, um Preise zu vergleichen.');
+    expect(widgetText()).not.toContain('context invalidated');
+  });
+
+  it('prices the cart once the result arrives', async () => {
+    start(A);
+    await flush();
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    await flush();
+    expect(widgetText()).toContain('Uber Eats wird geprüft…');
+    expect(widgetText()).not.toContain('0,50 €');
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(widgetText()).toContain('Artikel bei Uber Eats günstiger um');
+    expect(root()!.querySelector('.big')!.textContent).toBe('0,50 €');
+  });
+
+  it('re-prices on cart change without a new request', async () => {
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(widgetText()).toContain('Auf dieser Karte');
+    cart = [{ name: 'Big Mac', qty: 2 }];
+    cartChanged();
+    await flush();
+    expect(root()!.querySelector('.big')!.textContent).toBe('1,00 €');
+    expect(requests).toHaveLength(1);
+  });
+
+  it('tags cards when the result arrives', async () => {
+    const c = card('Big Mac');
+    start(A);
+    await flush();
+    expect(tagsIn(c)).toBe(0);
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(tagsIn(c)).toBe(1);
+  });
+
+  it('re-tags on page change', async () => {
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    const later = card('Big Mac');
+    cartChanged();
+    expect(tagsIn(later)).toBe(1);
+  });
+
+  it('does not re-render the widget when the cart is unchanged', async () => {
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    const big = root()!.querySelector('.big');
+    let mutations = 0;
+    const mo = new MutationObserver((r) => (mutations += r.length));
+    mo.observe(root()!, { childList: true, subtree: true, characterData: true, attributes: true });
+    document.body.append(document.createElement('i'));
+    cartChanged();
+    await flush();
+    expect(mutations).toBe(0);
+    expect(root()!.querySelector('.big')).toBe(big);
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    await flush();
+    mo.disconnect();
+    expect(mutations).toBeGreaterThan(0);
+    expect(root()!.querySelector('.big')).toBe(big);
+    expect(big!.textContent).toBe('0,50 €');
+  });
+
+  it('places the widget on every page change, even when nothing else changed', async () => {
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    const host = widgetEl() as HTMLElement;
+    expect(host.style.bottom).toBe('16px');
+    const btn = document.createElement('button');
+    btn.setAttribute('data-test-id', 'cart-view-button');
+    btn.getBoundingClientRect = () => ({ left: 0, right: 2000, top: 700, bottom: 760, width: 2000, height: 60, x: 0, y: 700, toJSON() {} }) as DOMRect;
+    document.body.append(btn);
+    cartChanged(); // Wolt's cart button appeared after our render; cart unchanged
+    expect(host.style.bottom).toBe(`${innerHeight - 700 + 12}px`);
+  });
+
+  describe('hides while a Wolt dialog is open', () => {
+    const dialog = (attrs: Record<string, string> = {}) => {
+      const d = document.createElement('div');
+      d.setAttribute('role', 'dialog');
+      d.setAttribute('aria-modal', 'true');
+      for (const [k, v] of Object.entries(attrs)) d.setAttribute(k, v);
+      document.body.append(d);
+      return d;
+    };
+    const shown = async () => {
+      start(A);
+      await flush();
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+      return widgetEl() as HTMLElement;
+    };
+
+    it('hides on a page change with a dialog and shows again when it closes', async () => {
+      const host = await shown();
+      expect(host.hidden).toBe(false);
+      const d = dialog();
+      cartChanged();
+      expect(host.hidden).toBe(true);
+      d.remove();
+      cartChanged();
+      expect(host.hidden).toBe(false);
+    });
+
+    it('hides during loading too', async () => {
+      start(A);
+      await flush();
+      const host = widgetEl() as HTMLElement;
+      dialog();
+      cartChanged();
+      expect(host.hidden).toBe(true);
+    });
+
+    it('ignores dialogs that are not shown', async () => {
+      const host = await shown();
+      dialog({ hidden: '' });
+      dialog({ 'aria-hidden': 'true' });
+      dialog({ style: 'display: none' });
+      cartChanged();
+      expect(host.hidden).toBe(false);
+    });
+  });
+
+  it('places the widget on page changes in a message state too', async () => {
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'error', message: 'nope' });
+    await flush();
+    const host = widgetEl() as HTMLElement;
+    expect(host.style.bottom).toBe('16px');
+    const btn = document.createElement('button');
+    btn.setAttribute('data-test-id', 'cart-view-button');
+    btn.getBoundingClientRect = () => ({ left: 0, right: 2000, top: 700, bottom: 760, width: 2000, height: 60, x: 0, y: 700, toJSON() {} }) as DOMRect;
+    document.body.append(btn);
+    cartChanged();
+    expect(host.style.bottom).toBe(`${innerHeight - 700 + 12}px`);
+  });
+
+  it('clears tags when leaving a venue', async () => {
+    card('Big Mac');
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(tagsIn(document)).toBe(1);
+    navigate(B);
+    expect(tagsIn(document)).toBe(0);
+    cartChanged();
+    expect(tagsIn(document)).toBe(0);
+    navigate('https://wolt.com/de/deu/berlin');
+    expect(tagsIn(document)).toBe(0);
+  });
+
+  it('nothing of ours is inserted after the venue header', async () => {
+    document.body.innerHTML = '<div data-test-id="venue-content-header.root"></div><div data-test-id="MenuSection"></div>';
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    const header = document.querySelector('[data-test-id="venue-content-header.root"]')!;
+    expect(header.nextElementSibling?.getAttribute('data-test-id')).toBe('MenuSection');
+    expect([...document.body.querySelectorAll(OURS)].map((e) => e.getAttribute('data-wuc'))).toEqual(['widget']);
+  });
+
+  it('leaving a venue removes the widget and fade marks', async () => {
+    const c = card('Mystery');
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    radios()[1]!.click(); // Uber cheaper
+    expect(c.hasAttribute('data-wuc-fade')).toBe(true);
+    navigate('https://wolt.com/de/deu/berlin');
+    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+    expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
+  });
+
+  it('checkout is not a venue page: removes the widget and fade marks', async () => {
+    const c = card('Mystery');
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    radios()[1]!.click();
+    expect(c.hasAttribute('data-wuc-fade')).toBe(true);
+    navigate(`${A}/checkout`);
+    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+    expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
+  });
+
+  it('a filter click updates the radio group in the same tick', async () => {
+    start(A);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    radios()[1]!.click();
+    expect(radios().map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+    expect(radios().map((r) => r.getAttribute('tabindex'))).toEqual(['-1', '0']);
+  });
+
+  it('starts open on the first visit and saves collapsed when the user collapses', async () => {
+    const store = memoryStore();
+    start(A, store);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(true);
+    collapseBtn().click();
+    expect(isOpen()).toBe(false);
+    await flush();
+    expect(store.writes).toEqual([{ 'widgetPrefs.v1': { collapsed: true, hintSeen: false } }]);
+  });
+
+  it('a collapsed widget opens once when the cart fills, and stays collapsed after the user collapses again', async () => {
+    const store = memoryStore({ 'widgetPrefs.v1': { collapsed: true, hintSeen: true } });
+    start(A, store);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(false);
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    expect(isOpen()).toBe(true);
+    await flush();
+    expect(store.writes).toEqual([]); // the auto-open is not a preference
+    collapseBtn().click();
+    expect(isOpen()).toBe(false);
+    cart = [{ name: 'Big Mac', qty: 2 }];
+    cartChanged();
+    expect(isOpen()).toBe(false);
+    cart = [];
+    cartChanged();
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('the auto-open lasts one visit: the next venue starts collapsed again until its cart fills', async () => {
+    const store = memoryStore({ 'widgetPrefs.v1': { collapsed: true, hintSeen: true } });
+    start(A, store);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    expect(isOpen()).toBe(true);
+    cart = [];
+    navigate(B);
+    await flush();
+    requests[1]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(false);
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    expect(isOpen()).toBe(true);
+    await flush();
+    expect(store.writes).toEqual([]);
+  });
+
+  it('a choice made before storage answers is kept', async () => {
+    const got = deferred<Record<string, unknown>>();
+    const store: PrefStore = { get: () => got.promise, set: async () => {} };
+    start(A, store);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    collapseBtn().click();
+    got.resolve({ 'widgetPrefs.v1': { collapsed: false, hintSeen: false } });
+    await flush();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('venue change clears the filter and fading, and re-arms auto-open', async () => {
+    const c = card('Mystery');
+    start(A, memoryStore());
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    radios()[1]!.click();
+    expect(c.hasAttribute('data-wuc-fade')).toBe(true);
+    collapseBtn().click();
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged(); // A's auto-open: was empty → filled
+    collapseBtn().click();
+    cart = [];
+    cartChanged();
+    navigate(B);
+    expect(c.hasAttribute('data-wuc-fade')).toBe(false);
+    expect(widgetText()).toContain('Uber Eats wird geprüft…');
+    expect(document.querySelectorAll('[data-wuc="widget"]')).toHaveLength(1);
+    await flush();
+    requests[1]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(false);
+    cart = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    expect(isOpen()).toBe(true);
+    expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
+    expect(radios()[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+
+  describe('settings', () => {
+    const shown = async (url = A, store: PrefStore | null = memoryStore()) => {
+      start(url, store, source());
+      await flush();
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+    };
+    const tagText = (el: Element) => el.querySelector(`[${TAG_ATTR}]`)!.shadowRoot!.textContent;
+
+    it('tags off clears an active filter and the tags', async () => {
+      const mystery = card('Mystery');
+      const mac = card('Big Mac');
+      await shown();
+      radios()[1]!.click();
+      expect(mystery.hasAttribute('data-wuc-fade')).toBe(true);
+      emit({ ...DEFAULT_SETTINGS, tags: false });
+      await flush();
+      expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
+      expect(tagsIn(mac)).toBe(0);
+      expect(radios()).toHaveLength(0);
+      emit({ ...DEFAULT_SETTINGS, tags: true });
+      await flush();
+      expect(tagsIn(mac)).toBe(1);
+      expect(radios().length).toBeGreaterThan(0);
+      expect(radios()[0]!.getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('a settings change while loading applies to the result', async () => {
+      const mac = card('Big Mac');
+      start(A, memoryStore(), source());
+      await flush();
+      emit({ ...DEFAULT_SETTINGS, tags: false });
+      await flush();
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+      expect(tagsIn(mac)).toBe(0);
+      expect(radios()).toHaveLength(0);
+    });
+
+    it('a pushed settings change wins over a slower initial load', async () => {
+      const mac = card('Big Mac');
+      let release!: (s: Settings) => void;
+      const slow: SettingsSource = { load: () => new Promise<Settings>((r) => (release = r)), onChange: (cb) => (emit = cb) };
+      start(A, memoryStore(), slow);
+      await flush();
+      emit({ ...DEFAULT_SETTINGS, tags: false });
+      release(DEFAULT_SETTINGS); // the stale initial load lands after the push
+      await flush();
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+      expect(tagsIn(mac)).toBe(0);
+    });
+
+    it('a language change re-renders the loading state, without a new request', async () => {
+      start(EN, memoryStore(), source());
+      await flush();
+      expect(widgetText()).toContain('Checking Uber Eats…');
+      emit({ ...DEFAULT_SETTINGS, lang: 'de' });
+      await flush();
+      expect(widgetText()).toContain('Uber Eats wird geprüft…');
+      expect(requests).toHaveLength(1);
+    });
+
+    it('lang override applies to widget and tags', async () => {
+      const mac = card('Big Mac');
+      await shown(EN);
+      expect(root()!.querySelector('.k')!.textContent).toBe(S.en.menuKicker);
+      const before = tagText(mac);
+      emit({ ...DEFAULT_SETTINGS, lang: 'de' });
+      await flush();
+      expect(root()!.querySelector('.k')!.textContent).toBe(S.de.menuKicker);
+      expect(tagText(mac)).not.toBe(before);
+      expect(tagText(mac)).toContain('9,49');
+      expect(requests).toHaveLength(1);
+    });
+
+    it('theme override applies', async () => {
+      document.body.style.background = 'rgb(20, 20, 20)';
+      await shown();
+      emit({ ...DEFAULT_SETTINGS, theme: 'light' });
+      await flush();
+      expect(widgetEl()!.getAttribute('data-theme')).toBe('light');
+      document.body.style.background = '';
+    });
+
+    it('remembers the last Wolt language', async () => {
+      const store = memoryStore();
+      await shown(A, store);
+      expect(store.writes.filter((w) => 'lastWoltLang.v1' in w)).toEqual([{ 'lastWoltLang.v1': 'de' }]);
+      navigate(B);
+      await flush();
+      expect(store.writes.filter((w) => 'lastWoltLang.v1' in w)).toHaveLength(1);
+      navigate(EN);
+      await flush();
+      expect(store.writes.filter((w) => 'lastWoltLang.v1' in w).pop()).toEqual({ 'lastWoltLang.v1': 'en' });
+    });
+  });
+
+  it('renders with defaults when the store rejects', async () => {
+    const store: PrefStore = { get: () => Promise.reject(new Error('gone')), set: () => Promise.reject(new Error('gone')) };
+    start(A, store);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(true);
+    expect(hintBtn()).not.toBeNull();
+    collapseBtn().click();
+    await flush();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('renders before storage answers, then applies the stored prefs', async () => {
+    const got = deferred<Record<string, unknown>>();
+    const store: PrefStore = { get: () => got.promise, set: async () => {} };
+    start(A, store);
+    await flush();
+    expect(widgetText()).toContain('Uber Eats wird geprüft…');
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(true);
+    got.resolve({ 'widgetPrefs.v1': { collapsed: true, hintSeen: true } });
+    await flush();
+    expect(isOpen()).toBe(false);
+  });
+
+  it("the hint's settings link calls openSettings", async () => {
+    const openSettings = vi.fn();
+    start(A, memoryStore(), null, openSettings);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    const link = [...root()!.querySelectorAll<HTMLElement>('.hint button')].find((b) => b.textContent === 'Einstellungen')!;
+    link.click();
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(hintBtn()).not.toBeNull();
+  });
+
+  it('hint dismissal is saved and stays dismissed on the next venue', async () => {
+    const store = memoryStore();
+    start(A, store);
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(widgetText()).toContain('Jeder Artikel zeigt seinen Uber-Eats-Preis.');
+    hintBtn()!.click();
+    expect(hintBtn()).toBeNull();
+    await flush();
+    expect(store.data['widgetPrefs.v1']).toEqual({ collapsed: false, hintSeen: true });
+    navigate(B);
+    await flush();
+    requests[1]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(true);
+    expect(hintBtn()).toBeNull();
+  });
+});
+
+describe('isOwnMutation', () => {
+  const rec = (target: Node, added: Node[] = [], removed: Node[] = []) =>
+    ({ target, addedNodes: added, removedNodes: removed }) as unknown as MutationRecord;
+
+  it('ignores mutations inside our hosts', () => {
+    const host = document.createElement('div');
+    host.setAttribute('data-wuc', 'widget');
+    host.innerHTML = '<p>x</p>';
+    document.body.append(host);
+    expect(isOwnMutation(rec(host.querySelector('p')!))).toBe(true);
+    expect(isOwnMutation(rec(document.body, [host]))).toBe(true);
+    expect(isOwnMutation(rec(document.body, [], [host]))).toBe(true);
+    expect(isOwnMutation(rec(document.body, [host, document.createElement('b')]))).toBe(false);
+  });
+
+  it('ignores mutations from its own markers', () => {
+    document.body.innerHTML = '<div id="card"><span data-wuc-tag="x"></span></div>';
+    const tag = document.querySelector('[data-wuc-tag]')!;
+    const card = document.querySelector('#card')!;
+    expect(isOwnMutation(rec(card, [tag]))).toBe(true);
+    const removedTag = document.createElement('span');
+    removedTag.setAttribute('data-wuc-tag', 'y');
+    expect(isOwnMutation(rec(card, [], [removedTag]))).toBe(true);
+  });
+
+  it("counts Wolt's own changes", () => {
+    document.body.innerHTML = '<div id="card"><span>1</span></div>';
+    const card = document.querySelector('#card')!;
+    expect(isOwnMutation(rec(card, [document.createElement('b')]))).toBe(false);
+    expect(isOwnMutation(rec(card.querySelector('span')!.firstChild!))).toBe(false);
+  });
+});

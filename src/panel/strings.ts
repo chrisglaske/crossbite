@@ -1,0 +1,285 @@
+export type Lang = 'de' | 'en';
+
+export function langFromUrl(url: string): Lang {
+  try {
+    return new URL(url).pathname.split('/')[1] === 'de' ? 'de' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+const MINUS = '−';
+
+function amount(cents: number, lang: Lang): string {
+  const abs = Math.abs(Math.round(cents));
+  const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+$)/g, lang === 'de' ? '.' : ',');
+  const frac = String(abs % 100).padStart(2, '0');
+  const num = `${whole}${lang === 'de' ? ',' : '.'}${frac}`;
+  return lang === 'de' ? `${num} €` : `€${num}`;
+}
+
+/** Euro amount; negative gets U+2212, positive no sign. */
+export function money(cents: number, lang: Lang): string {
+  return (Math.round(cents) < 0 ? MINUS : '') + amount(cents, lang);
+}
+
+/** Whole euros without decimals ("€15" / "15 €"), else money(). */
+export function moneyShort(cents: number, lang: Lang): string {
+  const c = Math.round(cents);
+  if (c % 100 !== 0) return money(c, lang);
+  const whole = `${c < 0 ? MINUS : ''}${Math.abs(c) / 100}`;
+  return lang === 'de' ? `${whole} €` : c < 0 ? `${MINUS}€${Math.abs(c) / 100}` : `€${whole}`;
+}
+
+export interface Strings {
+  loading: string;
+  noAddress: string;
+  noAddressLink: string;
+  noAddressAfter: string;
+  noBranchTitle: string;
+  noBranch(brand: string): string;
+  error: string;
+  noAnswer: string;
+  extensionUpdated: string;
+  dataChanged: string;
+
+  same: string;
+  someMissing(n: number): string;
+  noneMatched: string;
+  emptyCart(cheaperUber: number, cheaperWolt: number, same: number): string;
+  freeFrom(threshold: string): string;
+
+  items: string;
+  delivery: string;
+  deals: string;
+  openUber: string;
+  distance(km: string): string;
+  freeExtra(name: string, n: number): string;
+  cartDealAdd(amount: string, label: string): string;
+  wolt: string;
+  uber: string;
+  woltPlus: string;
+  uberOne: string;
+  membershipUnknown: string;
+  footnote: string;
+
+  otherBranch(brand: string): string;
+  addressDiffers: string;
+
+  bogo(buy: number, get: number): string;
+  percentOff(p: number): string;
+  amountOff(a: string): string;
+  notOnUber: string;
+  soldOutUber: string;
+  tagSame: string;
+  tagSameLabel: string;
+  tagMaybe(price: string): string;
+  tagMaybeLabel(name: string, price: string): string;
+  tagLabel(text: string): string;
+
+  itemsSuffix: string;
+
+  pillMenu(n: number, app: string, other: number, otherApp: string): [string, string];
+  pillAnswer(app: string, a: string): string;
+  pillAtLeast(app: string, a: string): string;
+  samePrice: string;
+  menuKicker: string;
+  menuBig(n: number, app: string): string;
+  orderKicker(app: string): string;
+  orderSameKicker: string;
+  save(a: string): string;
+  saveAtLeast(a: string): string;
+  itemsKicker(app: string): string;
+  line(qty: number, name: string): string;
+  total: string;
+  unknown: string;
+  dealsNote(app: string, labels: string[]): string;
+  memberNote(parts: [string, string][]): string;
+  segAll: string;
+  segUber: string;
+  segWolt: string;
+  segMissing: string;
+  showing(label: string): string;
+  hint: string;
+  hintNoTags: string;
+  hintDismiss: string;
+  settingsLink: string;
+  openWidget: string;
+  collapseWidget: string;
+  clearFilter: string;
+  segLabel: string;
+  tableLabel: string;
+}
+
+const en: Strings = {
+  loading: 'Checking Uber Eats…',
+  noAddress: 'Uber Eats has no delivery address for you yet.',
+  noAddressLink: 'Set your address on Uber Eats',
+  noAddressAfter: ', then reload this page.',
+  noBranchTitle: 'Not on Uber Eats nearby',
+  noBranch: (brand) => `No ${brand} on Uber Eats within 3 km delivers to your Uber Eats address.`,
+  error: "Couldn't compare prices.",
+  noAnswer: 'No answer from the extension. Reload the page, or reload the extension in chrome://extensions.',
+  extensionUpdated: 'The extension was updated. Reload this page to compare prices.',
+  dataChanged: 'Wolt or Uber Eats changed their data format — this extension may need an update.',
+
+  same: 'Same price on both',
+  someMissing: (n) => (n === 1 ? "1 item isn't on Uber Eats, left out" : `${n} items aren't on Uber Eats, left out`),
+  noneMatched: 'None of your items are on Uber Eats',
+  emptyCart: (x, y, same) => {
+    const n = (k: number) => `${k} ${k === 1 ? 'item' : 'items'}`;
+    if (x > 0 && y > 0) return `${n(x)} cheaper on Uber Eats, ${y} on Wolt`;
+    if (x > 0) return `${n(x)} cheaper on Uber Eats`;
+    if (y > 0) return `${n(y)} cheaper on Wolt`;
+    return same > 0 ? 'Same prices on both apps' : 'No item is cheaper on either app';
+  },
+  freeFrom: (t) => `€0 from ${t}`,
+
+  items: 'Items',
+  delivery: 'Delivery',
+  deals: 'Deals',
+  openUber: 'Open on Uber Eats ↗',
+  distance: (km) => `${km} km from this Wolt branch`,
+  freeExtra: (name, n) => `Add ${n} more ${name}, it's free`,
+  cartDealAdd: (a, label) => `Add ${a} more for ${label}`,
+  wolt: 'Wolt',
+  uber: 'Uber Eats',
+  woltPlus: 'Wolt+',
+  uberOne: 'Uber One',
+  membershipUnknown: 'membership status unknown',
+  footnote: 'Item prices, delivery and deals — service & small-order fees not included.',
+
+  otherBranch: (brand) => `Another ${brand} branch is close by — check this is the one you want.`,
+  addressDiffers: 'Uber Eats is set to a different address than Wolt, so prices and fees may not match your order.',
+
+  bogo: (buy, get) => `${buy + get}-for-${buy}`,
+  percentOff: (p) => `${p}% off`,
+  amountOff: (a) => `${a} off`,
+  notOnUber: 'Not on Uber Eats',
+  soldOutUber: 'Sold out on Uber Eats',
+  tagSame: 'Same',
+  tagSameLabel: 'same price',
+  tagMaybe: (price) => `≈ ${price}?`,
+  tagMaybeLabel: (name, price) => `Maybe on Uber Eats: ${name} ${price}`,
+  tagLabel: (text) => `Uber Eats: ${text}`,
+
+  itemsSuffix: ' (items)',
+
+  pillMenu: (n, app, other, otherApp) => [`${n} ${n === 1 ? 'item' : 'items'}`, ` cheaper on ${app}${other > 0 ? ` · ${other} on ${otherApp}` : ''}`],
+  pillAnswer: (app, a) => `${app} ${MINUS}${a}`,
+  pillAtLeast: (app, a) => `${app} ${MINUS}${a}+`,
+  samePrice: 'Same price',
+  menuKicker: 'On this menu',
+  menuBig: (n, app) => `${n} cheaper on ${app}`,
+  orderKicker: (app) => `Your order is cheaper on ${app}`,
+  orderSameKicker: 'Your order',
+  save: (a) => `Save ${a}`,
+  saveAtLeast: (a) => `Save at least ${a}`,
+  itemsKicker: (app) => `Items cheaper on ${app} by`,
+  line: (qty, name) => `${qty}× ${name}`,
+  total: 'Total',
+  unknown: 'unknown',
+  dealsNote: (app, labels) => `${app} deals: ${labels.join(', ')}`,
+  memberNote: (parts) => parts.map(([app, status]) => `${app}: ${status}`).join(' · '),
+  segAll: 'All',
+  segUber: 'Uber cheaper',
+  segWolt: 'Wolt cheaper',
+  segMissing: 'Not on Uber',
+  showing: (label) => `Showing: ${label}`,
+  hint: 'Every item shows its Uber Eats price. Add items to see which app is cheaper for your order.',
+  hintNoTags: 'Add items to see which app is cheaper for your order.',
+  hintDismiss: 'Got it',
+  settingsLink: 'Settings',
+  openWidget: 'Open price comparison',
+  collapseWidget: 'Collapse',
+  clearFilter: 'Clear filter',
+  segLabel: 'Filter menu items',
+  tableLabel: 'Price breakdown',
+};
+
+const de: Strings = {
+  loading: 'Uber Eats wird geprüft…',
+  noAddress: 'Bei Uber Eats ist noch keine Lieferadresse für dich hinterlegt.',
+  noAddressLink: 'Adresse bei Uber Eats festlegen',
+  noAddressAfter: ', dann diese Seite neu laden.',
+  noBranchTitle: 'Nicht in der Nähe bei Uber Eats',
+  noBranch: (brand) => `Kein ${brand} bei Uber Eats im Umkreis von 3 km liefert an deine Uber-Eats-Adresse.`,
+  error: 'Preise konnten nicht verglichen werden.',
+  noAnswer: 'Keine Antwort von der Erweiterung. Seite neu laden oder die Erweiterung in chrome://extensions neu laden.',
+  extensionUpdated: 'Die Erweiterung wurde aktualisiert. Lade diese Seite neu, um Preise zu vergleichen.',
+  dataChanged: 'Wolt oder Uber Eats hat das Datenformat geändert — die Erweiterung braucht womöglich ein Update.',
+
+  same: 'Gleicher Preis bei beiden',
+  someMissing: (n) => (n === 1 ? '1 Artikel ist nicht bei Uber Eats, ausgelassen' : `${n} Artikel sind nicht bei Uber Eats, ausgelassen`),
+  noneMatched: 'Keiner deiner Artikel ist bei Uber Eats',
+  emptyCart: (x, y, same) => {
+    if (x > 0 && y > 0) return `${x} Artikel günstiger bei Uber Eats, ${y} bei Wolt`;
+    if (x > 0) return `${x} Artikel günstiger bei Uber Eats`;
+    if (y > 0) return `${y} Artikel günstiger bei Wolt`;
+    return same > 0 ? 'Gleiche Preise bei beiden Apps' : 'Kein Artikel ist bei einer App günstiger';
+  },
+  freeFrom: (t) => `0 € ab ${t}`,
+
+  items: 'Artikel',
+  delivery: 'Lieferung',
+  deals: 'Deals',
+  openUber: 'Bei Uber Eats öffnen ↗',
+  distance: (km) => `${km} km von dieser Wolt-Filiale`,
+  freeExtra: (name, n) => `Noch ${n} × ${name} hinzufügen, dann gratis`,
+  cartDealAdd: (a, label) => `Noch ${a} hinzufügen für ${label}`,
+  wolt: 'Wolt',
+  uber: 'Uber Eats',
+  woltPlus: 'Wolt+',
+  uberOne: 'Uber One',
+  membershipUnknown: 'Mitgliedschaftsstatus unbekannt',
+  footnote: 'Artikelpreise, Lieferung und Deals — Service- und Mindestbestellgebühren nicht enthalten.',
+
+  otherBranch: (brand) => `Eine weitere ${brand}-Filiale ist in der Nähe — prüfe, ob es die richtige ist.`,
+  addressDiffers: 'Uber Eats nutzt eine andere Adresse als Wolt, daher können Preise und Gebühren von deiner Bestellung abweichen.',
+
+  bogo: (buy, get) => `${buy + get} für ${buy}`,
+  percentOff: (p) => `${p} % Rabatt`,
+  amountOff: (a) => `${a} Rabatt`,
+  notOnUber: 'Nicht bei Uber Eats',
+  soldOutUber: 'Bei Uber Eats ausverkauft',
+  tagSame: 'Gleich',
+  tagSameLabel: 'gleicher Preis',
+  tagMaybe: (price) => `≈ ${price}?`,
+  tagMaybeLabel: (name, price) => `Vielleicht bei Uber Eats: ${name} ${price}`,
+  tagLabel: (text) => `Uber Eats: ${text}`,
+
+  itemsSuffix: ' (Artikel)',
+
+  pillMenu: (n, app, other, otherApp) => [`${n} Artikel`, ` günstiger bei ${app}${other > 0 ? ` · ${other} bei ${otherApp}` : ''}`],
+  pillAnswer: (app, a) => `${app} ${MINUS}${a}`,
+  pillAtLeast: (app, a) => `${app} ${MINUS}${a}+`,
+  samePrice: 'Gleicher Preis',
+  menuKicker: 'Auf dieser Karte',
+  menuBig: (n, app) => `${n} günstiger bei ${app}`,
+  orderKicker: (app) => `Deine Bestellung ist bei ${app} günstiger`,
+  orderSameKicker: 'Deine Bestellung',
+  save: (a) => `${a} sparen`,
+  saveAtLeast: (a) => `Mindestens ${a} sparen`,
+  itemsKicker: (app) => `Artikel bei ${app} günstiger um`,
+  line: (qty, name) => `${qty}× ${name}`,
+  total: 'Gesamt',
+  unknown: 'unbekannt',
+  dealsNote: (app, labels) => `${app.replace(/ /g, '-')}-Deals: ${labels.join(', ')}`,
+  memberNote: (parts) => parts.map(([app, status]) => `${app}: ${status}`).join(' · '),
+  segAll: 'Alle',
+  segUber: 'Uber günstiger',
+  segWolt: 'Wolt günstiger',
+  segMissing: 'Nicht bei Uber',
+  showing: (label) => `Angezeigt: ${label}`,
+  hint: 'Jeder Artikel zeigt seinen Uber-Eats-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
+  hintNoTags: 'Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
+  hintDismiss: 'Verstanden',
+  settingsLink: 'Einstellungen',
+  openWidget: 'Preisvergleich öffnen',
+  collapseWidget: 'Einklappen',
+  clearFilter: 'Filter entfernen',
+  segLabel: 'Menüartikel filtern',
+  tableLabel: 'Preisaufschlüsselung',
+};
+
+export const S: Record<Lang, Strings> = { de, en };

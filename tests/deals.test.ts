@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest';
+import { cartDealStatus, priceCart, priceLine } from '../src/deals';
+import { buildComparison } from '../src/compare';
+import type { CartDeal, Deal, MenuItem, Venue } from '../src/model';
+
+let n = 0;
+const item = (name: string, priceCents: number, deal?: Deal, originalPriceCents?: number): MenuItem => ({
+  id: `i${n++}`,
+  name,
+  priceCents,
+  available: true,
+  ...(deal ? { deal } : {}),
+  ...(originalPriceCents != null ? { originalPriceCents } : {}),
+});
+const bogo = (memberOnly: Deal['memberOnly'] = null): Deal => ({ kind: 'buyXgetY', buy: 1, get: 1, label: '2 für 1', memberOnly });
+
+const venue = (platform: Venue['platform'], items: MenuItem[], extra: Partial<Venue> = {}): Venue => ({
+  platform,
+  id: platform,
+  name: 'X',
+  brand: 'X',
+  url: 'https://x',
+  address: '',
+  lat: 52.46,
+  lon: 13.32,
+  items,
+  promotions: [],
+  deliveryFee: null,
+  hasMembership: true,
+  ...extra,
+});
+const compare = (w: MenuItem[], u: MenuItem[], we: Partial<Venue> = {}, ue: Partial<Venue> = {}) =>
+  buildComparison(venue('wolt', w, we), venue('ubereats', u, ue), { distanceKm: 0, ambiguous: false }, null, { lat: 52.46, lon: 13.32 });
+
+describe('priceLine', () => {
+  it('plain line', () => {
+    expect(priceLine(item('Big Mac', 799), 2, true)).toEqual({ paidCents: 1598, freeHint: 0 });
+  });
+
+  it('buyXgetY pays for odd units and hints the free one', () => {
+    const it = item('Falafel Sandwich', 700, bogo());
+    expect(priceLine(it, 1, null)).toEqual({ paidCents: 700, freeHint: 1 });
+    expect(priceLine(it, 2, null)).toEqual({ paidCents: 700, freeHint: 0 });
+    expect(priceLine(it, 3, null)).toEqual({ paidCents: 1400, freeHint: 1 });
+    expect(priceLine(it, 4, null)).toEqual({ paidCents: 1400, freeHint: 0 });
+  });
+
+  it('buyXgetY with maxUses caps the free groups per line', () => {
+    const it = item('Nuggets', 1049, { kind: 'buyXgetY', buy: 1, get: 1, label: 'x', memberOnly: null, maxUses: 1 });
+    expect(priceLine(it, 4, null).paidCents).toBe(3 * 1049);
+    expect(priceLine(it, 2, null).paidCents).toBe(1049);
+    expect(priceLine(it, 3, null)).toEqual({ paidCents: 2 * 1049, freeHint: 0 });
+    expect(priceLine(it, 1, null)).toEqual({ paidCents: 1049, freeHint: 1 });
+    const unlimited = item('Nuggets', 1049, bogo());
+    expect(priceLine(unlimited, 4, null).paidCents).toBe(2 * 1049);
+  });
+
+  it('percent line uses the price now', () => {
+    const it = item('Baba Teller', 1920, { kind: 'percent', percent: 20, label: '20%', memberOnly: null }, 2400);
+    expect(priceLine(it, 1, null)).toEqual({ paidCents: 1920, freeHint: 0 });
+  });
+
+  it('skips member-only deals without membership', () => {
+    const it = item('Falafel Sandwich', 700, bogo('wolt_plus'));
+    expect(priceLine(it, 2, null)).toEqual({ paidCents: 1400, freeHint: 0 });
+    expect(priceLine(it, 2, true)).toEqual({ paidCents: 700, freeHint: 0 });
+    const pct = item('Baba Teller', 1920, { kind: 'percent', percent: 20, label: '20%', memberOnly: 'uber_one' }, 2400);
+    expect(priceLine(pct, 1, false).paidCents).toBe(2400);
+  });
+});
+
+describe('cartDealStatus', () => {
+  const d: CartDeal = { label: '20% Rabatt ab 25€ Warenkorb', percent: 20, amountOffCents: null, minTotalCents: 2500, memberOnly: 'wolt_plus' };
+
+  it('says how much is missing, or that it is reached', () => {
+    expect(cartDealStatus(1920, [d], true)).toEqual([{ deal: d, addCents: 580 }]);
+    expect(cartDealStatus(2620, [d], true)).toEqual([{ deal: d, addCents: 0 }]);
+  });
+
+  it('leaves out member-only deals without membership', () => {
+    expect(cartDealStatus(3000, [d], null)).toEqual([]);
+  });
+});
+
+describe('priceCart', () => {
+  it('lists every cart line with its regular price on both apps', () => {
+    const c = compare(
+      [item('Big Mac', 799, undefined, 899), item('Nur Wolt', 300)],
+      [item('Big Mac', 699)],
+    );
+    const p = priceCart([{ name: 'Big Mac', qty: 2 }, { name: 'Nur Wolt', qty: 1 }, { name: 'Ghost', qty: 1 }], c);
+    expect(p.rows).toEqual([
+      { name: 'Big Mac', qty: 2, woltCents: 1798, uberCents: 1398 },
+      { name: 'Nur Wolt', qty: 1, woltCents: 300, uberCents: null },
+      { name: 'Ghost', qty: 1, woltCents: null, uberCents: null },
+    ]);
+    expect(p.wolt.regularCents).toBe(1798);
+  });
+
+  it('notes a free extra when totals are the same', () => {
+    const c = compare([item('Big Mac®', 999)], [item('Big Mac', 999, bogo())]);
+    expect(priceCart([{ name: 'Big Mac®', qty: 1 }], c)).toMatchObject({
+      verdict: 'same',
+      diffCents: 0,
+      wolt: { itemsCents: 999, hints: [] },
+      uber: { itemsCents: 999, hints: [{ name: 'Big Mac®', free: 1 }] },
+      missing: [],
+      lines: 1,
+    });
+  });
+
+  it('picks the cheaper total', () => {
+    const c = compare([item('Big Mac®', 999)], [item('Big Mac', 999, bogo())]);
+    expect(priceCart([{ name: 'Big Mac®', qty: 2 }], c)).toMatchObject({ verdict: 'uber', diffCents: -999 });
+  });
+
+  it('reports cart-level progress and subtracts the deal', () => {
+    const wd: CartDeal = { label: '20% ab 25€', percent: 20, amountOffCents: null, minTotalCents: 2500, memberOnly: 'wolt_plus' };
+    const c = compare([item('Baba Teller', 1500)], [item('Baba Teller', 1400)], { cartDeals: [wd] });
+    const p = priceCart([{ name: 'Baba Teller', qty: 2 }], c);
+    expect(p.wolt).toMatchObject({ itemsCents: 3000, cartDealCents: 600, cartDeals: [{ deal: wd, addCents: 0 }] });
+    expect(p).toMatchObject({ verdict: 'uber', diffCents: -200, basis: 'items' });
+  });
+
+  it('marks missing items incomplete', () => {
+    const c = compare([item('Big Mac', 999), item('Ayran', 300)], [item('Big Mac', 949)]);
+    expect(priceCart([{ name: 'Big Mac', qty: 1 }, { name: 'Ayran', qty: 2 }], c)).toMatchObject({
+      verdict: 'incomplete',
+      missing: ['Ayran'],
+      wolt: { itemsCents: 999 },
+      uber: { itemsCents: 949 },
+      diffCents: -50,
+    });
+  });
+
+  it('does not use possible matches', () => {
+    const c = compare([item('Hamburger Royal TS', 1019)], [item('Hamburger Royal Käse', 900)]);
+    expect(priceCart([{ name: 'Hamburger Royal TS', qty: 1 }], c)).toMatchObject({ verdict: 'incomplete', missing: ['Hamburger Royal TS'] });
+  });
+
+  it('empty cart', () => {
+    expect(priceCart([], compare([], [])).verdict).toBe('empty');
+  });
+
+  const cd = (o: Partial<CartDeal>): CartDeal => ({ label: 'deal', percent: null, amountOffCents: null, minTotalCents: 0, memberOnly: null, ...o });
+  const fee = (label: string) => ({ feeCents: null, minOrderCents: null, label });
+  const one = (name: string) => [{ name, qty: 1 }];
+
+  it('subtracts the best reached cart deal only', () => {
+    const deals = [cd({ percent: 20, minTotalCents: 2000 }), cd({ amountOffCents: 500, minTotalCents: 2000 })];
+    const c = compare([item('Pizza', 3000)], [item('Pizza', 3000)], { cartDeals: deals });
+    expect(priceCart(one('Pizza'), c).wolt.cartDealCents).toBe(600);
+  });
+
+  it('measures cart-deal thresholds after item deals', () => {
+    const d = cd({ percent: 10, minTotalCents: 2500 });
+    const c = compare([item('Falafel', 1300, bogo())], [item('Falafel', 1300)], { cartDeals: [d] });
+    const p = priceCart([{ name: 'Falafel', qty: 2 }], c);
+    expect(p.wolt).toMatchObject({ itemsCents: 1300, cartDealCents: 0, cartDeals: [{ deal: d, addCents: 1200 }] });
+  });
+
+  it('member-only cart deal needs membership', () => {
+    const d = cd({ percent: 20, minTotalCents: 1000, memberOnly: 'wolt_plus' });
+    const c = compare([item('Pizza', 2000)], [item('Pizza', 2000)], { cartDeals: [d], hasMembership: false });
+    expect(priceCart(one('Pizza'), c).wolt.cartDealCents).toBe(0);
+    const c2 = compare([item('Pizza', 2000)], [item('Pizza', 2000)], { cartDeals: [d], hasMembership: true });
+    expect(priceCart(one('Pizza'), c2).wolt.cartDealCents).toBe(400);
+  });
+
+  it('adds a fixed delivery fee and drops it at the free threshold', () => {
+    const c = compare(
+      [item('Pizza', 1000)],
+      [item('Pizza', 1000)],
+      { deliveryFee: fee('€1.99') },
+      { deliveryFee: fee('€0 delivery fee on orders over €10') },
+    );
+    const p = priceCart(one('Pizza'), c);
+    expect(p.wolt).toMatchObject({ delivery: { minCents: 199, maxCents: 199 }, pay: { minCents: 1199, maxCents: 1199 } });
+    expect(p.uber).toMatchObject({ delivery: { minCents: 0, maxCents: 0 }, pay: { minCents: 1000, maxCents: 1000 } });
+    expect(p).toMatchObject({ basis: 'all-in', verdict: 'uber', diffCents: -199, exact: true });
+  });
+
+  it('falls back to items-only basis when a fee is unknown', () => {
+    const c = compare([item('Pizza', 1000)], [item('Pizza', 900)], { deliveryFee: fee('€1.99') }, { deliveryFee: fee('€0 delivery fee on orders over €15') });
+    const p = priceCart(one('Pizza'), c);
+    expect(p.uber.pay).toBeNull();
+    expect(p).toMatchObject({ basis: 'items', diffCents: -100, exact: true });
+  });
+
+  it('all-in with a range when the winner holds at both ends, reporting the minimum difference, exact false', () => {
+    const c = compare([item('Pizza', 1500)], [item('Pizza', 1000)], { deliveryFee: fee('€1.99') }, { deliveryFee: fee('€0.99 - €2.99') });
+    const p = priceCart(one('Pizza'), c);
+    expect(p).toMatchObject({ basis: 'all-in', verdict: 'uber', diffCents: 1000 + 299 - (1500 + 199), exact: false });
+  });
+
+  it('items basis when a fee range could flip the winner', () => {
+    const c = compare([item('Pizza', 1000)], [item('Pizza', 900)], { deliveryFee: fee('€1.99') }, { deliveryFee: fee('€0.99 - €3.99') });
+    const p = priceCart(one('Pizza'), c);
+    expect(p).toMatchObject({ basis: 'items', verdict: 'uber', diffCents: -100, exact: true });
+  });
+
+  it('regular + itemDeal reconstruct items', () => {
+    const pct = item('Baba', 1920, { kind: 'percent', percent: 20, label: '20%', memberOnly: null }, 2400);
+    const c = compare([pct, item('Falafel', 700, bogo())], [item('Baba', 2400), item('Falafel', 700)]);
+    const p = priceCart([{ name: 'Baba', qty: 2 }, { name: 'Falafel', qty: 2 }], c);
+    expect(p.wolt).toMatchObject({ regularCents: 4800 + 1400, itemDealCents: 960 + 700, itemsCents: 4800 + 1400 - 1660 });
+    expect(p.wolt.regularCents - p.wolt.itemDealCents).toBe(p.wolt.itemsCents);
+  });
+
+  it('all-in Wolt win with ranges reports the minimum difference, exact false', () => {
+    const c = compare([item('Pizza', 1000)], [item('Pizza', 1500)], { deliveryFee: fee('€0.99 - €1.99') }, { deliveryFee: fee('€0.99 - €1.99') });
+    const p = priceCart(one('Pizza'), c);
+    expect(p).toMatchObject({ basis: 'all-in', verdict: 'wolt', exact: false });
+    expect(p.diffCents).toBe(p.uber.pay!.minCents - p.wolt.pay!.maxCents);
+    expect(p.diffCents).toBe(400);
+  });
+
+  it('all-in same when all four pay values are equal', () => {
+    const c = compare([item('Pizza', 1000)], [item('Pizza', 1000)], { deliveryFee: fee('€1.99') }, { deliveryFee: fee('€1.99') });
+    expect(priceCart(one('Pizza'), c)).toMatchObject({ basis: 'all-in', verdict: 'same', diffCents: 0, exact: true });
+  });
+
+  it('touching ranges fall back to the items basis', () => {
+    const c = compare([item('Pizza', 1000)], [item('Pizza', 800)], { deliveryFee: fee('€1.00 - €2.00') }, { deliveryFee: fee('€1.00 - €3.00') });
+    const p = priceCart(one('Pizza'), c);
+    expect(p.uber.pay!.maxCents).toBe(p.wolt.pay!.minCents);
+    expect(p).toMatchObject({ basis: 'items', verdict: 'uber', diffCents: -200, exact: true });
+  });
+
+  it('never saves more than the items total', () => {
+    const d = cd({ amountOffCents: 5000, minTotalCents: 1000 });
+    const c = compare([item('Pizza', 3000)], [item('Pizza', 3000)], { cartDeals: [d], deliveryFee: fee('€1.99') });
+    const p = priceCart(one('Pizza'), c);
+    expect(p.wolt.cartDealCents).toBe(3000);
+    expect(p.wolt.pay).toEqual({ minCents: 199, maxCents: 199 });
+  });
+
+  describe('deal labels', () => {
+    const pct: Deal = { kind: 'percent', percent: 20, label: '20% auf alles', memberOnly: null };
+    it('lists item deals that saved money, deduped, and the cart deal that was subtracted', () => {
+      const d = cd({ percent: 10, minTotalCents: 1000 });
+      const c = compare(
+        [item('A', 1000, bogo()), item('B', 1000, bogo()), item('C', 800, pct, 1000), item('D', 500, { kind: 'other', label: 'x', memberOnly: null })],
+        [item('A', 1000), item('B', 1000), item('C', 1000), item('D', 500)],
+        { cartDeals: [d] },
+      );
+      const p = priceCart([{ name: 'A', qty: 2 }, { name: 'B', qty: 2 }, { name: 'C', qty: 1 }, { name: 'D', qty: 1 }], c);
+      expect(p.wolt.appliedItemDeals).toEqual([bogo(), pct]);
+      expect(p.wolt.bestCartDeal).toBe(d);
+      expect(p.uber.appliedItemDeals).toEqual([]);
+      expect(p.uber.bestCartDeal).toBeNull();
+    });
+    it('skips deals that saved nothing (one unit of a 2-for-1) and unreached cart deals', () => {
+      const c = compare([item('A', 1000, bogo())], [item('A', 1000)], { cartDeals: [cd({ percent: 10, minTotalCents: 9000 })] });
+      const p = priceCart(one('A'), c);
+      expect(p.wolt.appliedItemDeals).toEqual([]);
+      expect(p.wolt.bestCartDeal).toBeNull();
+    });
+    it('picks the cart deal that saves the most', () => {
+      const a = cd({ percent: 20, minTotalCents: 2000 });
+      const b = cd({ amountOffCents: 500, minTotalCents: 2000 });
+      const c = compare([item('Pizza', 3000)], [item('Pizza', 3000)], { cartDeals: [a, b] });
+      expect(priceCart(one('Pizza'), c).wolt.bestCartDeal).toBe(a);
+    });
+  });
+
+  describe('deposit fallback', () => {
+    it('prices a page-only deposit item at the Uber Eats price in the Wolt cart', () => {
+      const w = { ...item('McFlurry Mehrweg', 559), depositCents: 200 };
+      const c = compare([w], [item('McFlurry Mehrweg', 759)]);
+      const p = priceCart([{ name: 'McFlurry Mehrweg', qty: 1 }], c);
+      expect(p.wolt.itemsCents).toBe(759);
+      expect(p.rows[0]!.woltCents).toBe(759);
+    });
+  });
+});

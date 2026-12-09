@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { S, langFromUrl, money, moneyShort } from '../../src/panel/strings';
+
+describe('langFromUrl', () => {
+  it('reads the language prefix of a wolt url', () => {
+    expect(langFromUrl('https://wolt.com/de/deu/berlin/restaurant/x')).toBe('de');
+    expect(langFromUrl('https://wolt.com/en/deu/berlin/restaurant/x')).toBe('en');
+    expect(langFromUrl('https://wolt.com/deu/berlin/restaurant/x')).toBe('en');
+    expect(langFromUrl('not a url')).toBe('en');
+  });
+});
+
+describe('money', () => {
+  it('formats per language', () => {
+    expect(money(210, 'de')).toBe('2,10 €');
+    expect(money(210, 'en')).toBe('€2.10');
+    expect(money(0, 'de')).toBe('0,00 €');
+  });
+  it('uses U+2212 for negatives and no sign for positives', () => {
+    expect(money(-40, 'de')).toBe('−0,40 €');
+    expect(money(-40, 'en')).toBe('−€0.40');
+    expect(money(40, 'de')).not.toMatch(/[+−-]/);
+  });
+});
+
+describe('S labels', () => {
+  it('has the radiogroup and table names', () => {
+    expect([S.en.segLabel, S.en.tableLabel]).toEqual(['Filter menu items', 'Price breakdown']);
+    expect([S.de.segLabel, S.de.tableLabel]).toEqual(['Menüartikel filtern', 'Preisaufschlüsselung']);
+  });
+});
+
+describe('S', () => {
+  it('has identical keys in both languages', () => {
+    expect(Object.keys(S.de).sort()).toEqual(Object.keys(S.en).sort());
+    for (const k of Object.keys(S.en) as (keyof typeof S.en)[]) {
+      expect(typeof S.de[k]).toBe(typeof S.en[k]);
+    }
+  });
+  it('builds parametrised strings', () => {
+    expect(S.en.someMissing(1)).toBe("1 item isn't on Uber Eats, left out");
+    expect(S.en.someMissing(3)).toBe("3 items aren't on Uber Eats, left out");
+    expect(S.en.distance('0.4')).toBe('0.4 km from this Wolt branch');
+    expect(S.de.distance('0,4')).toBe('0,4 km von dieser Wolt-Filiale');
+    expect(S.en.bogo(1, 1)).toBe('2-for-1');
+    expect(S.de.bogo(1, 1)).toBe('2 für 1');
+    expect(S.de.percentOff(20)).toBe('20 % Rabatt');
+    expect(S.en.footnote).toBe('Item prices, delivery and deals — service & small-order fees not included.');
+    expect(S.de.footnote).toBe('Artikelpreise, Lieferung und Deals — Service- und Mindestbestellgebühren nicht enthalten.');
+  });
+
+  it('emptyCart is singular for one item', () => {
+    expect(S.en.emptyCart(1, 2, 3)).toBe('1 item cheaper on Uber Eats, 2 on Wolt');
+    expect(S.en.emptyCart(30, 12, 3)).toBe('30 items cheaper on Uber Eats, 12 on Wolt');
+  });
+
+  it('emptyCart omits a zero clause', () => {
+    expect(S.en.emptyCart(0, 29, 3)).toBe('29 items cheaper on Wolt');
+    expect(S.en.emptyCart(1, 0, 3)).toBe('1 item cheaper on Uber Eats');
+    expect(S.en.emptyCart(0, 1, 3)).toBe('1 item cheaper on Wolt');
+    expect(S.en.emptyCart(0, 0, 3)).toBe('Same prices on both apps');
+    expect(S.en.emptyCart(0, 0, 0)).toBe('No item is cheaper on either app');
+    expect(S.de.emptyCart(0, 0, 0)).toBe('Kein Artikel ist bei einer App günstiger');
+    expect(S.de.emptyCart(0, 29, 3)).toBe('29 Artikel günstiger bei Wolt');
+    expect(S.de.emptyCart(5, 0, 3)).toBe('5 Artikel günstiger bei Uber Eats');
+    expect(S.de.emptyCart(5, 29, 3)).toBe('5 Artikel günstiger bei Uber Eats, 29 bei Wolt');
+    expect(S.de.emptyCart(0, 0, 3)).toBe('Gleiche Preise bei beiden Apps');
+  });
+
+  it('freeFrom words a free-delivery threshold', () => {
+    expect(S.en.freeFrom('€15')).toBe('€0 from €15');
+    expect(S.de.freeFrom('15 €')).toBe('0 € ab 15 €');
+  });
+});
+
+describe('moneyShort', () => {
+  it('drops the decimals of whole euros only', () => {
+    expect(moneyShort(1500, 'en')).toBe('€15');
+    expect(moneyShort(1500, 'de')).toBe('15 €');
+    expect(moneyShort(1550, 'en')).toBe('€15.50');
+    expect(moneyShort(1550, 'de')).toBe('15,50 €');
+    expect(moneyShort(0, 'en')).toBe('€0');
+  });
+});
+
+describe('new copy', () => {
+  it('amountOff', () => {
+    expect(S.en.amountOff('€5.00')).toBe('€5.00 off');
+    expect(S.de.amountOff('5,00 €')).toBe('5,00 € Rabatt');
+  });
+});

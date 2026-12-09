@@ -1,0 +1,454 @@
+{
+ "items": [
+  {
+   "id": "107a54e60620e11c695ac21b",
+   "name": "Baklava 250g",
+   "price": 650,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "11c025e6e6cf5af071d82f7f",
+   "name": "Combi Meal",
+   "price": 1400,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "15b45219b085ee28fe9e341d",
+   "name": "Besteck",
+   "price": 0,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "3086036fe974b68918ea37c0",
+   "name": "Tabuli Hummus Sandwich",
+   "price": 700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5c124820d825c31a7c8b73de",
+   "name": "Tabuli Salat Klein",
+   "price": 350,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "5fd94defc866575af9d7679e",
+   "name": "Baba Ghanousch Klein",
+   "price": 350,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6294806b5949967c5e7b3b27",
+   "name": "Falafel Teller",
+   "price": 1500,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629480acb43a992573c708ed",
+   "name": "Kafta Teller",
+   "price": 1700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629480f4ebc324dc60a2d768",
+   "name": "Schawarma Teller",
+   "price": 1700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6294810a25e279e5d2d4a39f",
+   "name": "Schawarma Reisteller",
+   "price": 1700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948150109214b9c32a0efa",
+   "name": "Halloumi Teller",
+   "price": 1400,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629481829b823fc19f77b7f6",
+   "name": "Makali Teller",
+   "price": 1500,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629481cc2303dfa93477be57",
+   "name": "Baba Teller",
+   "price": 2400,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948204629c10d912993dc0",
+   "name": "Kafta Reisteller",
+   "price": 1700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6294856f4763119e85dbee0d",
+   "name": "Falafel Sandwich",
+   "price": 700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629485b027b1eabca924f4f5",
+   "name": "Kafta Sandwich",
+   "price": 800,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629485e4221b231ae0f949f7",
+   "name": "Schawarma Sandwich",
+   "price": 800,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6294863a5421e7de52d2b0ca",
+   "name": "Halloumi Sandwich",
+   "price": 700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948674f4ada7346a696fdf",
+   "name": "Makali Sandwich",
+   "price": 750,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629486a9e0f53d66bbba076b",
+   "name": "Tabuli Hummus Sandwich",
+   "price": 700,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948704e0f53d66bbba0837",
+   "name": "Hummus",
+   "price": 750,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6294872d01c2536a26d1bdc3",
+   "name": "Tabuli Salat",
+   "price": 750,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "6294874d4434caa26d522d3e",
+   "name": "Pommes Frites-Teller",
+   "price": 600,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948790221b231ae0f94c7d",
+   "name": "Falafel",
+   "price": 100,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629487c7750df69d5828725d",
+   "name": "Sesamsoße",
+   "price": 150,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629487e915a1fbf39424f8d5",
+   "name": "Scharfe Soße",
+   "price": 150,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948827be5de365b6dbf72a",
+   "name": "Knoblauchsoße",
+   "price": 150,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629489bc6c4c39467d2ba85d",
+   "name": "Sprite, 330 ml",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629489bd64f84705bd57e3af",
+   "name": "Fanta, 330 ml",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629489be02107ab05c6c62cc",
+   "name": "Coca-Cola® Zero 0,33l Large Can",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629489c012f525d7e257e217",
+   "name": "Coca-Cola, 330 ml",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629489c1e8d09a9446e24d90",
+   "name": "Coca-Cola® Light 0,33l Thin Can",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "629489c240a489b41fc49d4f",
+   "name": "Mezzo Mix, 330 ml",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948a600bc820e1141cf8ed",
+   "name": "Fuze Tea Zitrone, 400 ml",
+   "price": 400,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948a61a784b521f6e24fce",
+   "name": "Fuze Tea Pfirsich, 400 ml",
+   "price": 400,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948a89b59640ef04f75f43",
+   "name": "Fuze Tea Schwarzer Tee Pfirsich-Hibiskus 0,4l",
+   "price": 400,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948ca3dad76a092d8794e8",
+   "name": "Frisch gepresster Orangensaft 0,3l",
+   "price": 500,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62948d1587546550bfbc6c10",
+   "name": "Frisch gepresster Möhrensaft 0,3l",
+   "price": 500,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62986b215fab58f403937486",
+   "name": "X-TRA Guava 0,25l",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "62986e500da4799bbca19b61",
+   "name": "X-TRA Mango 0,25l",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "7186545eb26d29d5b629cda4",
+   "name": "Ayran",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "7e34f4d3c29d4911388203dc",
+   "name": "Hummus Klein",
+   "price": 350,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "7fb38dbd704cbb5b87ef1e7a",
+   "name": "Arabisches Brot",
+   "price": 300,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "bc20fa216d952819b0f19cfb",
+   "name": "Baba Ghanousch",
+   "price": 800,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  },
+  {
+   "id": "ca7c64f0f95c6e2081dfc45d",
+   "name": "Duo Shawarma Deal",
+   "price": 2800,
+   "original_price": null,
+   "lowest_price": null,
+   "disabled_info": null,
+   "is_wolt_plus_only": false,
+   "item_price_discount_validity_period": null
+  }
+ ]
+}
