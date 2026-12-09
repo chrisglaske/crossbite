@@ -1,0 +1,33 @@
+name: Bug report
+description: A wrong price, a missing tag, or something that breaks
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Please **don't include personal data**: no home address, cookies, tokens or screenshots that show your account or address.
+  - type: input
+    id: restaurant
+    attributes:
+      label: Wolt restaurant link
+      placeholder: https://wolt.com/en/deu/berlin/restaurant/...
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a price, name the item and what each app actually charges.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Crossbite version
+      description: Shown on the extension's card in chrome://extensions
+      placeholder: 0.1.0
+  - type: dropdown
+    id: lang
+    attributes:
+      label: Wolt language
+      options: [English, Deutsch, Other]
