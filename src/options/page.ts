@@ -3,7 +3,8 @@ import { h } from '../panel/dom';
 import { TOKENS } from '../panel/theme';
 import { pageLang, pageTheme, type LangSetting, type Settings, type ThemeSetting } from '../settings';
 import { tryUrl, UBER_URL, type SetupStatus } from './setup';
-import { O, type OptionsStrings } from './strings';
+import { fill, O, type OptionsStrings } from './strings';
+import { isNewer, type UpdateState } from '../updates';
 
 export interface OptionsDeps {
   doc: Document;
@@ -14,6 +15,13 @@ export interface OptionsDeps {
   uiLang: string;
   prefersDark: boolean;
   openTab(url: string): void;
+  updates: {
+    running: string;
+    updatedTo: string | null;
+    load(): Promise<UpdateState | null>;
+    checkNow(): Promise<UpdateState | null>;
+    reload(): void;
+  };
 }
 
 const STYLE = `
@@ -49,6 +57,20 @@ fieldset { border: 0; margin: 0; padding: 6px 0; display: flex; flex-wrap: wrap;
 legend { float: left; width: 6.5em; padding: 0; color: var(--wuc-muted); }
 .note { font-size: 13px; color: var(--wuc-muted); padding: 0 4px; }
 footer { font-size: 13px; color: var(--wuc-muted); padding: 0 4px; }
+.card.upd { border-color: rgba(255,210,63,.55); }
+.card.updated { border-color: var(--wuc-uber); }
+.big { font-size: 17px; font-weight: 700; }
+.updated .big { color: var(--wuc-uber-ink); }
+.muted { color: var(--wuc-muted); }
+.steps { margin: 12px 0 0; padding: 0 0 0 20px; }
+.steps li { margin: 3px 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btns .try { margin-top: 0; }
+.plain { border: 0; border-radius: 11px; padding: 10px 16px; font-weight: 680; cursor: pointer; background: var(--wuc-rule); }
+.link { border: 0; background: none; padding: 0; color: var(--wuc-wolt-ink); font-weight: 600; cursor: pointer; }
+.link:hover { text-decoration: underline; }
+.uptodate { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--wuc-muted); padding: 0 4px; }
+.uptodate .link { margin-left: auto; }
 `;
 
 export async function mountOptions(deps: OptionsDeps): Promise<void> {
@@ -56,6 +78,9 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
   let settings = await deps.settings.load();
   let status = await deps.setup.check().catch((): SetupStatus => ({ address: false, signedIn: null }));
   const lastWolt = await deps.lastWoltLang().catch(() => undefined);
+  const { updates } = deps;
+  let upd: UpdateState | null = null;
+  let checking = false;
 
   doc.head.append(h(doc, 'style', {}, STYLE));
 
@@ -93,6 +118,64 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
     return h(doc, 'div', { class: 'row', 'data-row': '' }, mark, h(doc, 'span', {}, label), a);
   }
 
+  function linkButton(text: string, focus: string, onClick: () => void) {
+    const b = h(doc, 'button', { type: 'button', class: 'link', 'data-focus': focus }, text);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function updateCard(t: OptionsStrings) {
+    const newer = isNewer(upd, updates.running);
+    if (!newer) return null;
+    const download = h(doc, 'button', { type: 'button', class: 'try', 'data-focus': 'download' }, fill(t.download, newer.version));
+    download.addEventListener('click', () => deps.openTab(newer.downloadUrl));
+    const reload = h(doc, 'button', { type: 'button', class: 'plain', 'data-focus': 'reload' }, t.reload);
+    reload.addEventListener('click', () => updates.reload());
+    return h(
+      doc,
+      'section',
+      { class: 'card upd', 'data-update': '' },
+      h(doc, 'h2', {}, t.update),
+      h(doc, 'p', { class: 'big' }, fill(t.isOut, newer.version)),
+      h(doc, 'p', { class: 'muted' }, `${fill(t.youHave, updates.running)} · `, linkButton(t.whatsNew, 'news', () => deps.openTab(newer.pageUrl))),
+      h(doc, 'ol', { class: 'steps' }, h(doc, 'li', {}, t.step1), h(doc, 'li', {}, t.step2), h(doc, 'li', {}, t.step3)),
+      h(doc, 'div', { class: 'btns' }, download, reload),
+    );
+  }
+
+  function updatedCard(t: OptionsStrings) {
+    if (!updates.updatedTo || isNewer(upd, updates.running)) return null;
+    const page = upd?.latest && upd.latest.version === updates.updatedTo ? upd.latest.pageUrl : null;
+    return h(
+      doc,
+      'section',
+      { class: 'card updated', 'data-updated': '' },
+      h(doc, 'p', { class: 'big' }, `✓ ${fill(t.updatedTo, updates.updatedTo)}`),
+      h(doc, 'p', { class: 'muted' }, t.reloadTabs, page && ' ', page && linkButton(t.whatsNew, 'news', () => deps.openTab(page))),
+    );
+  }
+
+  function upToDateLine(t: OptionsStrings) {
+    if (isNewer(upd, updates.running)) return null;
+    const check = linkButton(checking ? t.checking : t.checkNow, 'check', () => {
+      if (checking) return;
+      checking = true;
+      render();
+      updates.checkNow().then(
+        (s) => {
+          upd = s ?? upd;
+          checking = false;
+          render();
+        },
+        () => {
+          checking = false;
+          render();
+        },
+      );
+    });
+    return h(doc, 'p', { class: 'uptodate', 'data-uptodate': '' }, h(doc, 'span', {}, fill(t.upToDate, updates.running)), check);
+  }
+
   /** Re-renders in place, keeping keyboard focus on the same control. */
   function render() {
     const focused = doc.activeElement?.getAttribute('data-focus');
@@ -115,6 +198,8 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
       {},
       h(doc, 'header', {}, h(doc, 'img', { src: 'icons/icon-32.png', alt: '', width: '32', height: '32' }), h(doc, 'h1', {}, t.title)),
       deps.welcome && h(doc, 'div', { class: 'welcome', 'data-welcome': '' }, h(doc, 'b', {}, t.welcome), h(doc, 'p', {}, t.welcomeBody)),
+      updateCard(t),
+      updatedCard(t),
       h(
         doc,
         'section',
@@ -134,6 +219,7 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
         radios<ThemeSetting>('theme', t.theme, settings.theme, [['auto', t.followWolt], ['light', t.light], ['dark', t.dark]], (theme) => ({ ...settings, theme })),
       ),
       h(doc, 'p', { class: 'note' }, t.saved),
+      upToDateLine(t),
       h(doc, 'footer', {}, t.unofficial),
     );
     doc.body.replaceChildren(main);
@@ -141,6 +227,13 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
   }
 
   render();
+  updates.load().then(
+    (s) => {
+      upd = s;
+      render();
+    },
+    () => {},
+  );
   let checkSeq = 0;
   deps.setup.onChange(() => {
     const mine = ++checkSeq;

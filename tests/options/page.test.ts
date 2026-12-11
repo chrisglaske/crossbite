@@ -4,6 +4,7 @@ import { mountOptions, type OptionsDeps } from '../../src/options/page';
 import { O } from '../../src/options/strings';
 import { tryUrl, UBER_URL, type SetupStatus } from '../../src/options/setup';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/settings';
+import type { UpdateState } from '../../src/updates';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -30,6 +31,7 @@ function setup(over: Partial<OptionsDeps> = {}, status: SetupStatus = { address:
     uiLang: 'en-US',
     prefersDark: false,
     openTab: (url) => opened.push(url),
+    updates: { running: '0.2.0', updatedTo: null, load: async () => null, checkNow: async () => null, reload: () => {} },
     ...over,
   };
   return { deps, listeners, saved, opened };
@@ -190,5 +192,91 @@ describe('mountOptions', () => {
     }
     const box = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     expect(box.closest('label')!.textContent!.trim()).toBe("Show the other app's price on every item");
+  });
+});
+
+const PAGE = 'https://github.com/chrisglaske/crossbite/releases/tag/v0.3.0';
+const ZIP = 'https://github.com/chrisglaske/crossbite/releases/download/v0.3.0/crossbite-v0.3.0.zip';
+const has = (v: string): UpdateState => ({ checkedAt: 1, latest: { version: v, pageUrl: PAGE, downloadUrl: v === '0.3.0' ? ZIP : PAGE } });
+const updates = (over: Partial<OptionsDeps['updates']> = {}): OptionsDeps['updates'] => ({
+  running: '0.2.0', updatedTo: null, load: async () => null, checkNow: async () => null, reload: () => {}, ...over,
+});
+const button = (text: RegExp) => [...document.querySelectorAll<HTMLElement>('button, a')].find((b) => text.test(b.textContent ?? ''))!;
+const click = (el: HTMLElement) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+describe('update notice', () => {
+  it('shows the update card first when a newer release exists', async () => {
+    const t = setup({ updates: updates({ load: async () => has('0.3.0') }) });
+    await mountOptions(t.deps);
+    await flush();
+    const card = document.querySelector('[data-update]')!;
+    expect(card).not.toBeNull();
+    expect(document.querySelector('main section')).toBe(card);
+    expect(card.textContent).toContain('Crossbite v0.3.0 is out');
+    expect(card.textContent).toContain('You have v0.2.0');
+    expect(document.querySelector('[data-uptodate]')).toBeNull();
+  });
+
+  it('Download opens the zip and Reload calls reload', async () => {
+    const reload = vi.fn();
+    const t = setup({ updates: updates({ load: async () => has('0.3.0'), reload }) });
+    await mountOptions(t.deps);
+    await flush();
+    click(button(/Download v0\.3\.0/));
+    expect(t.opened).toEqual([ZIP]);
+    click(button(/Reload Crossbite/));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("What's new opens the release page", async () => {
+    const t = setup({ updates: updates({ load: async () => has('0.3.0') }) });
+    await mountOptions(t.deps);
+    await flush();
+    click(button(/What's new/));
+    expect(t.opened).toEqual([PAGE]);
+  });
+
+  it('shows the up-to-date line otherwise', async () => {
+    const t = setup({ updates: updates({ load: async () => has('0.2.0') }) });
+    await mountOptions(t.deps);
+    await flush();
+    expect(document.querySelector('[data-update]')).toBeNull();
+    expect(document.querySelector('[data-uptodate]')!.textContent).toContain("You're up to date (v0.2.0)");
+  });
+
+  it('Check now forces a check and shows a found update', async () => {
+    const checkNow = vi.fn(async () => has('0.3.0'));
+    const t = setup({ updates: updates({ checkNow }) });
+    await mountOptions(t.deps);
+    await flush();
+    click(button(/Check now/));
+    expect(document.querySelector('[data-uptodate]')!.textContent).toContain('Checking…');
+    await flush();
+    expect(checkNow).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-update]')).not.toBeNull();
+  });
+
+  it('shows Updated to vX after an update', async () => {
+    const t = setup({ updates: updates({ running: '0.3.0', updatedTo: '0.3.0', load: async () => has('0.3.0') }) });
+    await mountOptions(t.deps);
+    await flush();
+    const done = document.querySelector('[data-updated]')!;
+    expect(done.textContent).toContain('Updated to v0.3.0');
+    expect(done.textContent).toContain('Reload any open Wolt or Uber Eats tab');
+    expect(document.querySelector('[data-update]')).toBeNull();
+  });
+
+  it('German strings', async () => {
+    const t = setup({ lastWoltLang: async () => 'de', updates: updates({ load: async () => has('0.3.0') }) });
+    await mountOptions(t.deps);
+    await flush();
+    expect(document.querySelector('[data-update]')!.textContent).toContain('Crossbite v0.3.0 ist da');
+  });
+
+  it('load failing shows the up-to-date line', async () => {
+    const t = setup({ updates: updates({ load: async () => { throw new Error('x'); } }) });
+    await mountOptions(t.deps);
+    await flush();
+    expect(document.querySelector('[data-uptodate]')).not.toBeNull();
   });
 });

@@ -2,6 +2,14 @@
 import { LAST_LANG_KEY, loadSettings, saveSettings } from '../settings';
 import { mountOptions } from './page';
 import { checkSetup, SETUP_COOKIES, UBER_URL } from './setup';
+import { applyBadge, badgeFor, refreshUpdate } from '../updates';
+
+const running = chrome.runtime.getManifest().version;
+const refresh = async (force: boolean) => {
+  const s = await refreshUpdate({ store: chrome.storage.local, fetch: fetch.bind(globalThis), now: () => Date.now() }, { force });
+  applyBadge(chrome.action, badgeFor(s, running));
+  return s;
+};
 
 const getCookie = async (name: string) => (await chrome.cookies.get({ url: UBER_URL, name }))?.value ?? null;
 
@@ -24,4 +32,11 @@ void mountOptions({
   uiLang: chrome.i18n.getUILanguage(),
   prefersDark: matchMedia('(prefers-color-scheme: dark)').matches,
   openTab: (url) => void chrome.tabs.create({ url }),
+  updates: {
+    running,
+    updatedTo: new URLSearchParams(location.search).get('updated'),
+    load: () => refresh(false),
+    checkNow: () => refresh(true),
+    reload: () => chrome.runtime.reload(),
+  },
 });
