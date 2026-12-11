@@ -1,7 +1,9 @@
 // Content script on wolt.com: detects venue pages (incl. SPA navigation), marks Wolt item cards with the
 // cheaper app, and drives the floating order widget.
-import type { CompareRequest, CompareResponse, OpenSettingsRequest, RememberRequest } from './background';
-import type { HeadsUpEntry } from './headsUp';
+import type { CompareRequest, CompareResponse, DismissRequest, OpenSettingsRequest, RecallRequest, RememberRequest } from './background';
+import { headsUpFor, type HeadsUpEntry } from './headsUp';
+import { mountHeadsUpNote } from './panel/headsUpNote';
+import { checkoutSlugFromUrl, readCheckoutCart } from './wolt/checkout';
 import { applyFilter, clearFilter, effectiveFilter, type Filter } from './panel/filters';
 import { DEFAULT_PREFS, loadPrefs, newVisit, onCart, savePrefs, type PrefStore, type Prefs, type Visit } from './panel/prefs';
 import type { PanelState } from './panel/state';
@@ -90,6 +92,12 @@ export function startContentScript(deps: {
   openSettings?: () => void;
   /** hands the priced cart to the checkout heads-up (stored by the background worker) */
   remember?: (entry: Omit<HeadsUpEntry, 'dismissed'>) => void;
+  /** the entry remembered for this restaurant's checkout (stored by the background worker) */
+  recall?: (slug: string) => Promise<HeadsUpEntry | null>;
+  /** the user closed the checkout note */
+  dismiss?: (slug: string) => void;
+  /** the cart lines on Wolt's checkout page; null while unreadable */
+  readCheckoutCart?: () => { name: string; qty: number }[] | null;
   /** clock for the remembered entry; defaults to Date.now */
   now?: () => number;
 }): void {
@@ -115,6 +123,40 @@ export function startContentScript(deps: {
   let lastLangWritten: string | null = null;
   /** the last cart sent to remember(), so re-renders don't resend it */
   let rememberedKey: string | null = null;
+
+  /** the checkout visit in progress: the recalled entry, the shown note and whether the user closed it */
+  type CheckoutVisit = { slug: string; entry: HeadsUpEntry | null; dismissed: boolean; note: ReturnType<typeof mountHeadsUpNote> | null; noteKey: string | null };
+  let checkout = null as CheckoutVisit | null;
+  let pageKey: string | null = null;
+
+  const hideNote = () => {
+    checkout?.note?.destroy();
+    if (checkout) checkout.note = checkout.noteKey = null;
+  };
+  /** Show the note while the checkout cart matches the recalled entry; hide it otherwise. */
+  const syncNote = () => {
+    const c = checkout;
+    if (!c) return;
+    const view = c.dismissed ? null : headsUpFor(c.entry, deps.readCheckoutCart?.() ?? null, (deps.now ?? Date.now)());
+    if (!view) return hideNote();
+    const lang = woltLang(settings, currentUrl);
+    const theme = woltTheme(settings, deps.doc);
+    const key = JSON.stringify([view, lang, theme]);
+    if (c.note && c.noteKey === key) return;
+    c.note?.destroy();
+    c.noteKey = key;
+    c.note = mountHeadsUpNote(deps.doc, view, lang, theme, () => {
+      c.dismissed = true;
+      c.note = c.noteKey = null;
+      deps.dismiss?.(c.slug);
+    });
+  };
+
+  /** Poll for the checkout cart (it renders late), as the venue read does: every 250 ms, up to 5 s. */
+  async function waitForCheckoutCart(current: () => boolean) {
+    const deadline = Date.now() + 5000;
+    while (current() && deps.readCheckoutCart?.() == null && Date.now() <= deadline) await new Promise((r) => setTimeout(r, 250));
+  }
 
   const savePrefsNow = () => void savePrefs(store, { ...prefs });
 
@@ -204,6 +246,7 @@ export function startContentScript(deps: {
     settings = next;
     if (comparison) showResult(true);
     else renderState(message);
+    syncNote();
   };
   void deps.settings?.load().then(
     (loaded) => {
@@ -228,7 +271,10 @@ export function startContentScript(deps: {
         .catch(() => {});
     }
     const slug = venueSlugFromUrl(url);
-    if (slug === currentSlug) return;
+    const checkoutSlug = checkoutSlugFromUrl(url);
+    const key = slug ? `venue:${slug}` : checkoutSlug ? `checkout:${checkoutSlug}` : null;
+    if (key === pageKey) return;
+    pageKey = key;
     currentSlug = slug;
     rememberedKey = null;
     comparison = null;
@@ -238,12 +284,22 @@ export function startContentScript(deps: {
     collapsed = prefs.collapsed;
     clearFilter(deps.doc);
     clearMarkers(deps.doc);
+    hideNote();
+    checkout = null;
     const mine = ++generation;
     const current = () => mine === generation;
 
     if (!slug) {
       widget?.destroy();
       widget = null;
+      if (checkoutSlug && deps.recall) {
+        const c: CheckoutVisit = (checkout = { slug: checkoutSlug, entry: null, dismissed: false, note: null, noteKey: null });
+        void Promise.all([Promise.resolve().then(() => deps.recall!(checkoutSlug)).catch(() => null), waitForCheckoutCart(current)]).then(([entry]) => {
+          if (!current()) return;
+          c.entry = entry;
+          syncNote();
+        });
+      }
       return;
     }
     widget ??= mountWidget(deps.doc, handlers);
@@ -265,7 +321,10 @@ export function startContentScript(deps: {
   }
 
   deps.onUrlChange(handle);
-  deps.onPageChange(() => showResult(false));
+  deps.onPageChange(() => {
+    showResult(false);
+    if (checkout?.entry) syncNote();
+  });
   handle(deps.initialUrl);
 }
 
@@ -326,6 +385,21 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
         // orphaned tab after an extension reload: nothing to remember
       }
     },
+    recall: async (slug) => {
+      try {
+        return (await chrome.runtime.sendMessage<RecallRequest, HeadsUpEntry | null>({ type: 'heads-up-recall', slug })) ?? null;
+      } catch {
+        return null; // orphaned tab after an extension reload
+      }
+    },
+    dismiss: (slug) => {
+      try {
+        chrome.runtime.sendMessage<DismissRequest>({ type: 'heads-up-dismiss', slug }).catch(() => {});
+      } catch {
+        // orphaned tab after an extension reload: nothing to dismiss
+      }
+    },
+    readCheckoutCart: () => readCheckoutCart(document),
     readPage: realReadPage(seen),
     send: (req) => chrome.runtime.sendMessage<CompareRequest, CompareResponse>(req),
     // showResult calls readCart then readCartTotal: one pass over the cards serves both.

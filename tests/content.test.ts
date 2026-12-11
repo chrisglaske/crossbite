@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isOwnMutation, startContentScript, venueSlugFromUrl, woltAddrFromResources } from '../src/content';
 import { MARKER_ATTR as TAG_ATTR } from '../src/panel/markers';
 import type { CompareRequest, CompareResponse } from '../src/background';
@@ -8,6 +8,7 @@ import { buildComparison } from '../src/compare';
 import { DEFAULT_SETTINGS, type Settings } from '../src/settings';
 import type { SettingsSource } from '../src/content';
 import { S } from '../src/panel/strings';
+import type { HeadsUpEntry } from '../src/headsUp';
 
 const EMPTY_MENU = { items: [], cart: [], cartTotalCents: null, cartDeals: [] };
 const A = 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr';
@@ -224,6 +225,135 @@ describe('startContentScript', () => {
     await flush();
     expect(widgetText()).toContain('Artikel bei Uber Eats günstiger um');
     expect(root()!.querySelector('.big')!.textContent).toBe('0,50 €');
+  });
+
+  describe('checkout heads-up note', () => {
+    const CHECKOUT = `${A}/checkout`;
+    const SLUG = 'mcdonalds-berlin-schlossstr';
+    const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
+      slug: SLUG, at: 1000, lines: [{ name: 'Big Mac', qty: 2 }], verdict: 'uber', savingsCents: 340, exact: true,
+      uberUrl: 'https://www.ubereats.com/store/x/abc', dismissed: false, ...over,
+    });
+    let checkoutCart: { name: string; qty: number }[] | null;
+    let dismissed: string[];
+    let recalls: string[];
+    const noteEl = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
+    const begin = async (url: string, recalled: HeadsUpEntry | null, extra: Partial<Parameters<typeof startContentScript>[0]> = {}) => {
+      dismissed = [];
+      recalls = [];
+      start(url, undefined, source(), undefined, {
+        now: () => 2000,
+        recall: async (slug) => (recalls.push(slug), recalled),
+        dismiss: (slug) => dismissed.push(slug),
+        readCheckoutCart: () => checkoutCart,
+        ...extra,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    beforeEach(() => {
+      vi.useFakeTimers();
+      checkoutCart = [{ name: 'Big Mac', qty: 2 }];
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('shows the note on a checkout page with a matching cheaper-on-Uber entry, and no widget', async () => {
+      await begin(CHECKOUT, entry());
+      expect(recalls).toEqual([SLUG]);
+      expect(noteEl()!.shadowRoot!.textContent).toContain('3,40 € günstiger bei Uber Eats');
+      expect(widgetEl()).toBeNull();
+      expect(requests).toHaveLength(0);
+    });
+
+    it('shows nothing when the checkout cart differs', async () => {
+      checkoutCart = [{ name: 'Big Mac', qty: 3 }];
+      await begin(CHECKOUT, entry());
+      expect(noteEl()).toBeNull();
+    });
+
+    it('shows nothing when nothing was remembered', async () => {
+      await begin(CHECKOUT, null);
+      expect(noteEl()).toBeNull();
+      expect(widgetEl()).toBeNull();
+    });
+
+    it('waits for the cart to render, and gives up after 5 s', async () => {
+      checkoutCart = null;
+      await begin(CHECKOUT, entry());
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(noteEl()).toBeNull();
+      checkoutCart = [{ name: 'Big Mac', qty: 2 }];
+      await vi.advanceTimersByTimeAsync(500);
+      expect(noteEl()).not.toBeNull();
+    });
+
+    it('stops polling after 5 s', async () => {
+      checkoutCart = null;
+      const reads = vi.fn(() => checkoutCart);
+      await begin(CHECKOUT, entry(), { readCheckoutCart: reads });
+      await vi.advanceTimersByTimeAsync(6000);
+      const n = reads.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(reads.mock.calls.length).toBe(n);
+      expect(noteEl()).toBeNull();
+    });
+
+    it('dismiss tells the store, removes the note and keeps it away this visit', async () => {
+      await begin(CHECKOUT, entry());
+      noteEl()!.shadowRoot!.querySelector('button')!.click();
+      expect(dismissed).toEqual([SLUG]);
+      expect(noteEl()).toBeNull();
+      cartChanged();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(noteEl()).toBeNull();
+    });
+
+    it('removes the note when the cart changes at checkout, and brings it back when it matches again', async () => {
+      await begin(CHECKOUT, entry());
+      checkoutCart = [{ name: 'Big Mac', qty: 1 }];
+      cartChanged();
+      expect(noteEl()).toBeNull();
+      checkoutCart = [{ name: 'Big Mac', qty: 2 }];
+      cartChanged();
+      expect(noteEl()).not.toBeNull();
+      expect(recalls).toEqual([SLUG]);
+    });
+
+    it('re-mounts with the new language when settings change', async () => {
+      await begin(CHECKOUT, entry());
+      emit({ ...DEFAULT_SETTINGS, lang: 'en' });
+      expect(noteEl()!.shadowRoot!.textContent).toContain('€3.40 cheaper on Uber Eats');
+      expect(document.querySelectorAll('[data-wuc="heads-up"]')).toHaveLength(1);
+    });
+
+    it('leaving checkout for the venue page removes the note and mounts the widget', async () => {
+      const c = card('Mystery');
+      await begin(A, null);
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await vi.advanceTimersByTimeAsync(0);
+      radios()[1]!.click();
+      expect(c.hasAttribute('data-wuc-fade')).toBe(true);
+      navigate(CHECKOUT);
+      expect(widgetEl()).toBeNull();
+      expect(c.hasAttribute('data-wuc-fade')).toBe(false);
+      await vi.advanceTimersByTimeAsync(0);
+      navigate(A);
+      expect(noteEl()).toBeNull();
+      expect(widgetEl()).not.toBeNull();
+    });
+
+    it('a recall that lands after leaving checkout shows nothing', async () => {
+      const d = deferred<HeadsUpEntry | null>();
+      await begin(CHECKOUT, null, { recall: () => d.promise });
+      navigate('https://wolt.com/de/deu/berlin');
+      d.resolve(entry());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(noteEl()).toBeNull();
+    });
+
+    it('a failing recall shows nothing', async () => {
+      await begin(CHECKOUT, null, { recall: () => Promise.reject(new Error('gone')) });
+      expect(noteEl()).toBeNull();
+    });
   });
 
   describe('remembering the priced cart', () => {

@@ -89,3 +89,14 @@ describe('new copy', () => {
     expect(S.de.amountOff('5,00 €')).toBe('5,00 € Rabatt');
   });
 });
+
+describe('heads-up strings', () => {
+  it('words the checkout note per language and exactness', () => {
+    expect(S.en.headsUp('€3.40', true)).toBe('€3.40 cheaper on Uber Eats');
+    expect(S.en.headsUp('€3.40', false)).toBe('At least €3.40 cheaper on Uber Eats');
+    expect(S.de.headsUp('3,40 €', true)).toBe('3,40 € günstiger bei Uber Eats');
+    expect(S.de.headsUp('3,40 €', false)).toBe('Mindestens 3,40 € günstiger bei Uber Eats');
+    expect(S.en.dismiss).toBe('Dismiss');
+    expect(S.de.dismiss).toBe('Ausblenden');
+  });
+});

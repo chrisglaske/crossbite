@@ -53,6 +53,8 @@ export interface Strings {
   delivery: string;
   deals: string;
   openUber: string;
+  headsUp(amount: string, exact: boolean): string;
+  dismiss: string;
   distance(km: string): string;
   freeExtra(name: string, n: number): string;
   cartDealAdd(amount: string, label: string): string;
@@ -139,6 +141,8 @@ const en: Strings = {
   delivery: 'Delivery',
   deals: 'Deals',
   openUber: 'Open on Uber Eats ↗',
+  headsUp: (a, exact) => `${exact ? '' : 'At least '}${a} cheaper on Uber Eats`,
+  dismiss: 'Dismiss',
   distance: (km) => `${km} km from this Wolt branch`,
   freeExtra: (name, n) => `Add ${n} more ${name}, it's free`,
   cartDealAdd: (a, label) => `Add ${a} more for ${label}`,
@@ -224,6 +228,8 @@ const de: Strings = {
   delivery: 'Lieferung',
   deals: 'Deals',
   openUber: 'Bei Uber Eats öffnen ↗',
+  headsUp: (a, exact) => `${exact ? '' : 'Mindestens '}${a} günstiger bei Uber Eats`,
+  dismiss: 'Ausblenden',
   distance: (km) => `${km} km von dieser Wolt-Filiale`,
   freeExtra: (name, n) => `Noch ${n} × ${name} hinzufügen, dann gratis`,
   cartDealAdd: (a, label) => `Noch ${a} hinzufügen für ${label}`,
