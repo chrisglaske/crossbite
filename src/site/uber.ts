@@ -1,8 +1,8 @@
-// Uber Eats as a site: store URLs, item cards, dialogs, and the store's cart read from Uber's own draft orders.
+// Uber Eats as a site: store and checkout URLs, item cards, dialogs, and the carts read from Uber's own draft orders.
 import type { UberCompareRequest } from '../background';
 import { langFromUrl } from '../panel/strings';
 import { uberLang, uberTheme } from '../settings';
-import { cartFromDraftOrders, type UberCart } from '../ubereats/cart';
+import { cartFromDraftOrders, latestDraft, type UberCart } from '../ubereats/cart';
 import { hasUberCards, readUberCards } from '../ubereats/dom';
 import type { SiteAdapter } from './types';
 
@@ -27,6 +27,32 @@ export function uberStoreIdFromUrl(url: string): string | null {
   if (bin.length !== 16) return null;
   const hex = [...bin].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Uber's checkout page (/<lang>/checkout; the query, e.g. the upsell modal, doesn't matter). */
+export function isUberCheckout(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.hostname === 'www.ubereats.com' && /^(?:\/[^/]+)?\/checkout\/?$/.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
+const PLACE_ORDER = '[data-testid="place-order-btn"]';
+const SUMMARY = '[data-testid="cart-summary-panel"]';
+
+/**
+ * The summary card's place-order button, which the note goes right after. The page has two; the summary card's one
+ * shares its card with the cart summary panel, so its nearest ancestor holding the panel holds no other button.
+ */
+export function uberCheckoutAnchor(doc: Document): Element | null {
+  for (const btn of doc.querySelectorAll(PLACE_ORDER)) {
+    let box = btn.parentElement;
+    while (box && !box.querySelector(SUMMARY)) box = box.parentElement;
+    if (box && box.querySelectorAll(PLACE_ORDER).length === 1) return btn;
+  }
+  return null;
 }
 
 /** Any Uber dialog that is shown (item dialog, cart drawer); jsdom has no layout, so only the element's own flags count. */
@@ -60,6 +86,10 @@ export function uberSite(opts: {
   const listeners: (() => void)[] = [];
   /** the last cart read, with the store it belongs to */
   let cache: { store: string; cart: UberCart } | null = null;
+  /** at checkout: the latest draft read this visit (its store and cart); null until read */
+  let checkoutDraft: { store: string; cart: UberCart } | null = null;
+  /** whether the last checkoutId() call was for the checkout page (entering it reads at once) */
+  let wasCheckout = false;
   let inFlight = false;
   /** a store entry arrived during a read: read again right after it */
   let entryAfter = false;
@@ -79,11 +109,16 @@ export function uberSite(opts: {
     return store && cache?.store === store ? cache.cart : null;
   };
 
-  /** Read the cart of the store on screen now; one read at a time. */
+  const changed = (before: string, now: unknown) => {
+    if (JSON.stringify(now) !== before) for (const cb of listeners) cb();
+  };
+
+  /** Read the cart of the store on screen now (at checkout: the latest draft); one read at a time. */
   async function read(): Promise<void> {
     const url = pageUrl();
     const store = uberStoreIdFromUrl(url);
-    if (!store) return;
+    const atCheckout = !store && isUberCheckout(url);
+    if (!store && !atCheckout) return;
     inFlight = true;
     lastReadAt = Date.now();
     readBadge = badgeText();
@@ -96,12 +131,22 @@ export function uberSite(opts: {
         body: JSON.stringify({ removeAdapters: true }),
       });
       if (res.ok) {
-        const cart = cartFromDraftOrders(await res.json(), store);
-        if (cart) {
-          ok = true;
-          const before = JSON.stringify(cache);
-          cache = { store, cart };
-          if (JSON.stringify(cache) !== before) for (const cb of listeners) cb();
+        const json: unknown = await res.json();
+        if (store) {
+          const cart = cartFromDraftOrders(json, store);
+          if (cart) {
+            ok = true;
+            const before = JSON.stringify(cache);
+            cache = { store, cart };
+            changed(before, cache);
+          }
+        } else {
+          // Never guess: no clear latest draft means no store (and no note).
+          const draft = latestDraft(json);
+          ok = draft != null;
+          const before = JSON.stringify(checkoutDraft);
+          checkoutDraft = draft;
+          changed(before, checkoutDraft);
         }
       }
     } catch {
@@ -146,14 +191,21 @@ export function uberSite(opts: {
     const dialogNow = dialogOpen(doc);
     const closed = dialogWas && !dialogNow;
     dialogWas = dialogNow;
-    if (uberStoreIdFromUrl(pageUrl()) && (closed || badgeText() !== readBadge)) schedule();
+    const url = pageUrl();
+    if ((uberStoreIdFromUrl(url) || isUberCheckout(url)) && (closed || badgeText() !== readBadge)) schedule();
     for (const cb of listeners) cb();
   });
 
   return {
     app: 'uber',
     storeId: uberStoreIdFromUrl,
-    checkoutId: () => null,
+    checkoutId(url) {
+      const at = isUberCheckout(url);
+      if (at !== wasCheckout) checkoutDraft = null; // a new visit starts unknown
+      if (at && !wasCheckout) readNow(); // entering checkout counts as an entry
+      wasCheckout = at;
+      return at ? (checkoutDraft?.store ?? null) : null;
+    },
     lang: uberLang,
     theme: uberTheme,
     async compareRequest(storeId, url, pick) {
@@ -170,8 +222,9 @@ export function uberSite(opts: {
     cards: readUberCards,
     widgetAnchor: () => null,
     dialogOpen,
-    readCheckoutCart: () => null,
-    checkoutAnchor: () => null,
+    readCheckoutCart: () => (isUberCheckout(pageUrl()) ? (checkoutDraft?.cart.lines ?? null) : null),
+    checkoutAnchor: uberCheckoutAnchor,
+    checkoutPlace: 'after',
     onPageChange: (cb) => void listeners.push(cb),
   };
 }

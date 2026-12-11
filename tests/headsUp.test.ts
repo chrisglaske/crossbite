@@ -6,14 +6,15 @@ const lines = [
   { name: 'Fries', qty: 1 },
 ];
 const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
-  slug: 'mcd',
+  key: 'wolt:mcd',
+  home: 'wolt',
   at: 1_000,
   lines,
   verdict: 'uber',
   savingsCents: 150,
   exact: true,
   basis: 'all-in',
-  uberUrl: 'https://www.ubereats.com/store/x',
+  awayUrl: 'https://www.ubereats.com/store/x',
   dismissed: false,
   ...over,
 });
@@ -32,7 +33,7 @@ describe('cartsMatch', () => {
 describe('headsUpFor', () => {
   const now = 1_000 + 5 * 60_000;
   it('returns the view when fresh, cheaper on Uber and the carts match', () =>
-    expect(headsUpFor(entry(), lines, now)).toEqual({ verdict: 'uber', savingsCents: 150, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
+    expect(headsUpFor(entry(), lines, now)).toEqual({ verdict: 'uber', savingsCents: 150, exact: true, basis: 'all-in', home: 'wolt', awayUrl: 'https://www.ubereats.com/store/x' }));
   it('passes the basis through', () => expect(headsUpFor(entry({ basis: 'items' }), lines, now)).toMatchObject({ basis: 'items' }));
   it('is null without an entry or checkout cart', () => {
     expect(headsUpFor(null, lines, now)).toBeNull();
@@ -46,7 +47,7 @@ describe('headsUpFor', () => {
   it.each(['incomplete', 'empty'] as const)('is null for verdict %s', (verdict) =>
     expect(headsUpFor(entry({ verdict }), lines, now)).toBeNull());
   it('passes a same verdict through with zero savings', () =>
-    expect(headsUpFor(entry({ verdict: 'same', savingsCents: 0 }), lines, now)).toEqual({ verdict: 'same', savingsCents: 0, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
+    expect(headsUpFor(entry({ verdict: 'same', savingsCents: 0 }), lines, now)).toEqual({ verdict: 'same', savingsCents: 0, exact: true, basis: 'all-in', home: 'wolt', awayUrl: 'https://www.ubereats.com/store/x' }));
   it('shows a wolt verdict with the absolute saving', () =>
     expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: -150 }), lines, now)).toMatchObject({ verdict: 'wolt', savingsCents: 150 }));
   it('is null for a wolt verdict with savings of zero or more', () => {
@@ -60,6 +61,9 @@ describe('headsUpFor', () => {
   it('falls back to all-in for an old entry without basis', () =>
     expect(headsUpFor(entry({ basis: undefined as never }), lines, now)).toMatchObject({ basis: 'all-in' }));
   it('is null when the carts differ', () => expect(headsUpFor(entry(), [lines[0]], now)).toBeNull());
+  it('passes the home through', () =>
+    expect(headsUpFor(entry({ key: 'uber:u1', home: 'uber', awayUrl: 'https://wolt.com/x' }), lines, now)).toMatchObject({ home: 'uber', awayUrl: 'https://wolt.com/x' }));
+  it('is null for an entry without a known home', () => expect(headsUpFor(entry({ home: undefined as never }), lines, now)).toBeNull());
   it('is null once dismissed', () => expect(headsUpFor(entry({ dismissed: true }), lines, now)).toBeNull());
 });
 
@@ -77,16 +81,16 @@ describe('headsUpStore', () => {
   it('remembers and recalls with dismissed false', async () => {
     const store = headsUpStore(fakeArea());
     await store.remember(fresh);
-    expect(await store.recall('mcd')).toEqual(entry());
+    expect(await store.recall('wolt:mcd')).toEqual(entry());
   });
-  it('recalls null for an unknown slug', async () => expect(await headsUpStore(fakeArea()).recall('nope')).toBeNull());
+  it('recalls null for an unknown key', async () => expect(await headsUpStore(fakeArea()).recall('nope')).toBeNull());
   it('dismiss marks the entry dismissed', async () => {
     const store = headsUpStore(fakeArea());
     await store.remember(fresh);
-    await store.dismiss('mcd');
-    expect((await store.recall('mcd'))?.dismissed).toBe(true);
+    await store.dismiss('wolt:mcd');
+    expect((await store.recall('wolt:mcd'))?.dismissed).toBe(true);
   });
-  it('dismiss on a missing slug is a no-op', async () => {
+  it('dismiss on a missing key is a no-op', async () => {
     const area = fakeArea();
     await headsUpStore(area).dismiss('nope');
     expect(area.data).toEqual({});
@@ -94,35 +98,49 @@ describe('headsUpStore', () => {
   it('remember with different lines resets dismissed', async () => {
     const store = headsUpStore(fakeArea());
     await store.remember(fresh);
-    await store.dismiss('mcd');
+    await store.dismiss('wolt:mcd');
     await store.remember({ ...fresh, lines: [lines[0]] });
-    expect((await store.recall('mcd'))?.dismissed).toBe(false);
+    expect((await store.recall('wolt:mcd'))?.dismissed).toBe(false);
   });
   it('remember with the same lines keeps dismissed', async () => {
     const store = headsUpStore(fakeArea());
     await store.remember(fresh);
-    await store.dismiss('mcd');
+    await store.dismiss('wolt:mcd');
     await store.remember({ ...fresh, at: 9_999, lines: [...lines].reverse() });
-    const got = await store.recall('mcd');
+    const got = await store.recall('wolt:mcd');
     expect(got?.dismissed).toBe(true);
     expect(got?.at).toBe(9_999);
   });
   it('survives a worker restart', async () => {
     const area = fakeArea();
     await headsUpStore(area).remember(fresh);
-    expect(await headsUpStore(area).recall('mcd')).toEqual(entry());
+    expect(await headsUpStore(area).recall('wolt:mcd')).toEqual(entry());
   });
-  it('keeps other slugs', async () => {
+  it('keeps other keys', async () => {
     const store = headsUpStore(fakeArea());
     await store.remember(fresh);
-    await store.remember({ ...fresh, slug: 'other' });
-    expect(await store.recall('mcd')).not.toBeNull();
+    await store.remember({ ...fresh, key: 'wolt:other' });
+    expect(await store.recall('wolt:mcd')).not.toBeNull();
+  });
+  it('uses the v2 storage key', () => expect(HEADS_UP_KEY).toBe('headsUp.v2'));
+  it("entries keyed by home don't collide", async () => {
+    const store = headsUpStore(fakeArea());
+    await store.remember({ ...fresh, key: 'wolt:x' });
+    await store.remember({ ...fresh, key: 'uber:x', home: 'uber', awayUrl: 'https://wolt.com/x', verdict: 'wolt', savingsCents: -90 });
+    await store.dismiss('uber:x');
+    expect(await store.recall('wolt:x')).toMatchObject({ home: 'wolt', verdict: 'uber', dismissed: false });
+    expect(await store.recall('uber:x')).toMatchObject({ home: 'uber', verdict: 'wolt', awayUrl: 'https://wolt.com/x', dismissed: true });
+  });
+  it('ignores v1 entries', async () => {
+    const area = fakeArea({ 'headsUp.v1': { mcd: { ...entry(), slug: 'mcd' } } });
+    expect(await headsUpStore(area).recall('mcd')).toBeNull();
+    expect(await headsUpStore(area).recall('wolt:mcd')).toBeNull();
   });
   it.each([null, 'junk', 42, [1]])('treats a malformed stored value (%j) as empty', async (bad) => {
     const area = fakeArea({ [HEADS_UP_KEY]: bad });
     const store = headsUpStore(area);
-    expect(await store.recall('mcd')).toBeNull();
+    expect(await store.recall('wolt:mcd')).toBeNull();
     await store.remember(fresh);
-    expect(await store.recall('mcd')).toEqual(entry());
+    expect(await store.recall('wolt:mcd')).toEqual(entry());
   });
 });

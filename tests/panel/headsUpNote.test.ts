@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountHeadsUpNote } from '../../src/panel/headsUpNote';
 import { TOKENS } from '../../src/panel/theme';
 
-const view = { verdict: 'uber' as const, savingsCents: 340, exact: true, basis: 'all-in' as const, uberUrl: 'https://www.ubereats.com/store/x/abc' };
+const view = { verdict: 'uber' as const, savingsCents: 340, exact: true, basis: 'all-in' as const, home: 'wolt' as const, awayUrl: 'https://www.ubereats.com/store/x/abc' };
 const host = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
 
 describe('mountHeadsUpNote', () => {
@@ -20,7 +20,7 @@ describe('mountHeadsUpNote', () => {
     expect(text('.amount')).toBe('€3.40 cheaper');
     expect(text('.basis')).toBe('Items & delivery compared');
     const a = root.querySelector('a')!;
-    expect(a.href).toBe(view.uberUrl);
+    expect(a.href).toBe(view.awayUrl);
     expect(a.getAttribute('target')).toBe('_blank');
     expect(a.getAttribute('rel')).toBe('noopener');
     expect(a.getAttribute('aria-label')).toBe('Open on Uber Eats');
@@ -194,6 +194,70 @@ describe('mountHeadsUpNote', () => {
       document.body.innerHTML = '<div id="pay"></div>';
       mountHeadsUpNote(document, same, 'en', 'dark', () => {}, document.querySelector('#pay'));
       expect(host()!.shadowRoot!.querySelector('style')!.textContent).toContain('.note { margin: 16px 0 4px; }');
+    });
+  });
+  describe('Uber Eats home', () => {
+    const WOLT_URL = 'https://wolt.com/de/deu/berlin/restaurant/mcd';
+    const base = { ...view, home: 'uber' as const, awayUrl: WOLT_URL };
+    const woltCheaper = { ...base, verdict: 'wolt' as const, savingsCents: 240 };
+    const uberCheaper = { ...base, verdict: 'uber' as const, savingsCents: 60 };
+    const same = { ...base, verdict: 'same' as const, savingsCents: 0 };
+    const css = () => host()!.shadowRoot!.querySelector('style')!.textContent!;
+
+    it('Uber home, Wolt cheaper: blue strip with Open on Wolt', () => {
+      const onDismiss = vi.fn();
+      mountHeadsUpNote(document, woltCheaper, 'en', 'light', onDismiss);
+      const root = host()!.shadowRoot!;
+      expect(text('.title')).toBe('Wolt');
+      expect(text('.amount')).toBe('€2.40 cheaper');
+      expect(text('.basis')).toBe('Items & delivery compared');
+      const a = root.querySelector('a')!;
+      expect(a.href).toBe(WOLT_URL);
+      expect(a.textContent).toBe('Open on Wolt ↗');
+      expect(a.getAttribute('target')).toBe('_blank');
+      expect(a.getAttribute('rel')).toBe('noopener');
+      expect(css()).toContain('var(--wuc-wolt-soft)');
+      expect(css()).toContain('a { color: var(--wuc-wolt-ink)');
+      root.querySelector('button')!.click();
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('Uber home, Wolt cheaper: German, items-only and "at least"', () => {
+      mountHeadsUpNote(document, { ...woltCheaper, exact: false, basis: 'items' }, 'de', 'light', () => {});
+      expect(text('.amount')).toBe('mindestens 2,40 € günstiger');
+      expect(text('.basis')).toBe('Nur Artikel verglichen');
+      expect(text('a')).toBe('Bei Wolt öffnen ↗');
+    });
+
+    it('Uber home, Uber cheaper: green reassurance, no link', () => {
+      mountHeadsUpNote(document, uberCheaper, 'en', 'light', () => {});
+      expect(text('.title')).toBe('Uber Eats');
+      expect(text('.amount')).toBe('€0.60 cheaper');
+      expect(text('.basis')).toBe('Than Wolt · good to order here');
+      expect(host()!.shadowRoot!.querySelector('a')).toBeNull();
+      expect(css()).not.toContain('var(--wuc-wolt-soft)');
+      expect(css()).toContain('var(--wuc-uber-soft)');
+      document.body.innerHTML = '';
+      mountHeadsUpNote(document, uberCheaper, 'de', 'light', () => {});
+      expect(text('.amount')).toBe('0,60 € günstiger');
+      expect(text('.basis')).toBe('Als bei Wolt · hier gut bestellen');
+    });
+
+    it('Uber home, same price: green, names Wolt, no link', () => {
+      mountHeadsUpNote(document, same, 'de', 'light', () => {});
+      expect(text('.title')).toBe('Wolt');
+      expect(text('.amount')).toBe('Gleicher Preis');
+      expect(text('.basis')).toBe('Hier gut bestellen · Artikel & Lieferung verglichen');
+      expect(host()!.shadowRoot!.querySelector('a')).toBeNull();
+      expect(css()).not.toContain('var(--wuc-wolt-soft)');
+    });
+
+    it('can sit right after its anchor', () => {
+      document.body.innerHTML = '<div id="col"><button id="pay"></button></div>';
+      const anchor = document.querySelector('#pay')!;
+      mountHeadsUpNote(document, uberCheaper, 'en', 'light', () => {}, anchor, 'after');
+      expect(anchor.nextElementSibling).toBe(host());
+      expect(css()).not.toContain('position: fixed');
     });
   });
 });

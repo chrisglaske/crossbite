@@ -44,8 +44,8 @@ export type CompareRequest = WoltCompareRequest | UberCompareRequest;
 export type OpenSettingsRequest = { type: 'open-settings' };
 
 export type RememberRequest = { type: 'heads-up-remember'; entry: Omit<HeadsUpEntry, 'dismissed'> };
-export type RecallRequest = { type: 'heads-up-recall'; slug: string };
-export type DismissRequest = { type: 'heads-up-dismiss'; slug: string };
+export type RecallRequest = { type: 'heads-up-recall'; key: string };
+export type DismissRequest = { type: 'heads-up-dismiss'; key: string };
 export type HeadsUpRequest = RememberRequest | RecallRequest | DismissRequest;
 
 /** Page to open after an install event; only a fresh install gets the welcome. */
@@ -235,9 +235,9 @@ function isOpenSettingsRequest(m: unknown): m is OpenSettingsRequest {
 
 export function isHeadsUpRequest(m: unknown): m is HeadsUpRequest {
   if (typeof m !== 'object' || m === null) return false;
-  const r = m as { type?: unknown; slug?: unknown; entry?: unknown };
+  const r = m as { type?: unknown; key?: unknown; entry?: unknown };
   if (r.type === 'heads-up-remember') return typeof r.entry === 'object' && r.entry !== null;
-  return (r.type === 'heads-up-recall' || r.type === 'heads-up-dismiss') && typeof r.slug === 'string';
+  return (r.type === 'heads-up-recall' || r.type === 'heads-up-dismiss') && typeof r.key === 'string';
 }
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
@@ -263,10 +263,10 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
     if (isHeadsUpRequest(msg)) {
       if (msg.type === 'heads-up-recall') {
-        void headsUp.recall(msg.slug).then(sendResponse, () => sendResponse(null));
+        void headsUp.recall(msg.key).then(sendResponse, () => sendResponse(null));
         return true; // async response
       }
-      void (msg.type === 'heads-up-remember' ? headsUp.remember(msg.entry) : headsUp.dismiss(msg.slug)).catch(() => {});
+      void (msg.type === 'heads-up-remember' ? headsUp.remember(msg.entry) : headsUp.dismiss(msg.key)).catch(() => {});
       return false;
     }
     if (isOpenSettingsRequest(msg)) {

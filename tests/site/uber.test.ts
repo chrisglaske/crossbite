@@ -65,13 +65,10 @@ describe('uberSite', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('is the uber app and has no checkout support yet', () => {
+  it('is the uber app', () => {
     const { site } = make();
     expect(site.app).toBe('uber');
     expect(site.storeId(A)).toBe(ID);
-    expect(site.checkoutId('https://www.ubereats.com/de/checkout')).toBeNull();
-    expect(site.readCheckoutCart(document)).toBeNull();
-    expect(site.checkoutAnchor(document)).toBeNull();
     expect(site.widgetAnchor(document)).toBeNull();
   });
 
@@ -316,7 +313,7 @@ describe('uberSite', () => {
     }
   });
 
-  it("shows another store's cart only for that store, and reads nothing off store pages", async () => {
+  it("shows another store's cart only for that store, and reads nothing off store and checkout pages", async () => {
     const { site } = await entered();
     url = B;
     expect(site.readCart()).toEqual([]); // the cache belongs to store A
@@ -327,11 +324,111 @@ describe('uberSite', () => {
     expect(site.readCart()).toEqual([]);
 
     calls = [];
-    url = 'https://www.ubereats.com/de/checkout';
+    url = 'https://www.ubereats.com/de/feed';
     badge('9');
     fire();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(calls).toHaveLength(0);
+  });
+
+  describe('checkout', () => {
+    const CHECKOUT = 'https://www.ubereats.com/de/checkout';
+    const CHECKOUT_PAGE = readFileSync('tests/fixtures/ubereats/checkout-page.html', 'utf8');
+    const OTHER = '11111111-1111-1111-1111-111111111111';
+    const otherDraft = (lastEditedAt: string, state = 'UNORDERED') => ({
+      restaurantUUID: OTHER, state, lastEditedAt,
+      shoppingCart: { items: [{ title: 'Falafel', quantity: 3 }] },
+    });
+    const withDrafts = (...extra: unknown[]) => ({ data: { draftOrders: [...DRAFTS.data.draftOrders, ...extra] } });
+    /** Enter checkout (content asks checkoutId on every URL) and let the read land. */
+    const atCheckout = async (u = CHECKOUT) => {
+      const m = make();
+      url = u;
+      const first = m.site.checkoutId(u);
+      await vi.advanceTimersByTimeAsync(0);
+      return { ...m, first };
+    };
+
+    it('knows no store until the draft orders are read, reads at once on entry and re-fires once', async () => {
+      const { site, changed, first } = await atCheckout();
+      expect(first).toBeNull();
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.url).toBe('/_p/api/getDraftOrdersByEaterUuidV1?localeCode=de');
+      expect(site.checkoutId(CHECKOUT)).toBe(ID);
+      expect(site.checkoutId(`${CHECKOUT}?mod=magicUpsell`)).toBe(ID);
+      expect(site.readCheckoutCart(document)).toEqual(FIXTURE_LINES);
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(calls).toHaveLength(1); // staying on checkout is not a new entry
+    });
+
+    it('is null off checkout pages', async () => {
+      const { site } = await atCheckout();
+      expect(site.checkoutId(A)).toBeNull();
+      expect(site.checkoutId('https://www.ubereats.com/de/feed')).toBeNull();
+      expect(site.checkoutId('https://www.ubereats.com/de/checkout/x')).toBeNull();
+      expect(site.checkoutId('https://wolt.com/de/checkout')).toBeNull();
+      url = A;
+      expect(site.readCheckoutCart(document)).toBeNull();
+    });
+
+    it("picks the most recently edited unordered draft's store and cart", async () => {
+      answer = ok(withDrafts(otherDraft('2026-02-01T12:00:00.000Z'), otherDraft('2027-01-01T00:00:00.000Z', 'ORDERED')));
+      const { site } = await atCheckout();
+      expect(site.checkoutId(CHECKOUT)).toBe(OTHER);
+      expect(site.readCheckoutCart(document)).toEqual([{ name: 'Falafel', qty: 3 }]);
+    });
+
+    it('never guesses: no drafts, an unreadable answer or undated drafts mean no store', async () => {
+      for (const json of [
+        { data: { draftOrders: [] } },
+        { status: 'failure' },
+        withDrafts({ ...otherDraft('x'), lastEditedAt: undefined }),
+      ]) {
+        answer = ok(json);
+        const { site } = await atCheckout();
+        expect(site.checkoutId(CHECKOUT)).toBeNull();
+        expect(site.readCheckoutCart(document)).toBeNull();
+      }
+    });
+
+    it('forgets the store on leaving and reads again on the next entry', async () => {
+      const { site } = await atCheckout();
+      url = A;
+      expect(site.checkoutId(A)).toBeNull();
+      calls = [];
+      answer = ok(withDrafts(otherDraft('2026-02-01T12:00:00.000Z')));
+      url = CHECKOUT;
+      expect(site.checkoutId(CHECKOUT)).toBeNull(); // not known again until read
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toHaveLength(1);
+      expect(site.checkoutId(CHECKOUT)).toBe(OTHER);
+    });
+
+    it('re-reads at checkout when a dialog closes', async () => {
+      await atCheckout();
+      calls = [];
+      await vi.advanceTimersByTimeAsync(5000);
+      const d = dialog();
+      fire();
+      d.remove();
+      fire();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toHaveLength(1);
+    });
+
+    it("anchors the note right after the summary card's place-order button", () => {
+      document.documentElement.innerHTML = new DOMParser().parseFromString(CHECKOUT_PAGE, 'text/html').documentElement.innerHTML;
+      const { site } = make();
+      const buttons = document.querySelectorAll('[data-testid="place-order-btn"]');
+      expect(buttons).toHaveLength(2);
+      expect(site.checkoutAnchor(document)).toBe(buttons[1]);
+      expect(site.checkoutPlace).toBe('after');
+    });
+
+    it('has no anchor without the summary card', () => {
+      document.body.innerHTML = '<button data-testid="place-order-btn"></button>';
+      expect(make().site.checkoutAnchor(document)).toBeNull();
+    });
   });
 
   it('reads the item cards', () => {

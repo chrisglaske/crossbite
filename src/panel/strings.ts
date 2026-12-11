@@ -72,6 +72,10 @@ export interface Strings {
   headsUpWoltTitle: string;
   headsUpWoltAmount(amount: string, exact: boolean): string;
   headsUpWoltBasis: string;
+  /** Uber Eats checkout, cheaper on Uber Eats */
+  headsUpUberBasis: string;
+  /** Uber Eats checkout, cheaper on Wolt: the link's accessible name (its text is openWolt) */
+  headsUpOpenWoltLabel: string;
   dismiss: string;
   distance(km: string): string;
   freeExtra(name: string, n: number): string;
@@ -182,6 +186,8 @@ const en: Strings = {
   headsUpWoltTitle: 'Wolt',
   headsUpWoltAmount: (a, exact) => `${exact ? '' : 'at least '}${a} cheaper`,
   headsUpWoltBasis: 'Than Uber Eats · good to order here',
+  headsUpUberBasis: 'Than Wolt · good to order here',
+  headsUpOpenWoltLabel: 'Open on Wolt',
   dismiss: 'Dismiss',
   distance: (km) => `${km} km from this Wolt branch`,
   freeExtra: (name, n) => `Add ${n} more ${name}, it's free`,
@@ -290,6 +296,8 @@ const de: Strings = {
   headsUpWoltTitle: 'Wolt',
   headsUpWoltAmount: (a, exact) => `${exact ? '' : 'mindestens '}${a} günstiger`,
   headsUpWoltBasis: 'Als bei Uber Eats · hier gut bestellen',
+  headsUpUberBasis: 'Als bei Wolt · hier gut bestellen',
+  headsUpOpenWoltLabel: 'Bei Wolt öffnen',
   dismiss: 'Ausblenden',
   distance: (km) => `${km} km von dieser Wolt-Filiale`,
   freeExtra: (name, n) => `Noch ${n} × ${name} hinzufügen, dann gratis`,

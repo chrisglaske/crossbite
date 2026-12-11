@@ -46,3 +46,34 @@ export function cartFromDraftOrders(json: unknown, storeUuid: string): UberCart 
   const lines = [...qty].map(([name, q]) => ({ name, qty: q }));
   return { lines, totalCents: lines.length ? (total == null ? null : Math.round(total)) : null };
 }
+
+const editedAt = (d: Record<string, unknown>): number => {
+  const v = d.lastEditedAt;
+  const t = typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(t) ? t : NaN;
+};
+
+/**
+ * The draft the checkout page is for: the most recently edited (`lastEditedAt`) unordered draft, with its store uuid
+ * and cart. Null when there is none, the answer can't be read, or the latest can't be told (missing dates, a tie).
+ */
+export function latestDraft(json: unknown): { store: string; cart: UberCart } | null {
+  const data = isObj(json) ? json.data : null;
+  const drafts = isObj(data) ? data.draftOrders : null;
+  if (!Array.isArray(drafts)) return null;
+  const open = drafts.filter((d): d is Record<string, unknown> => isObj(d) && typeof d.restaurantUUID === 'string' && (d.state === undefined || d.state === 'UNORDERED'));
+  if (!open.length) return null;
+  let best = open[0]!;
+  if (open.length > 1) {
+    const times = open.map(editedAt);
+    if (times.some((t) => Number.isNaN(t))) return null;
+    const max = Math.max(...times);
+    if (times.filter((t) => t === max).length > 1) return null;
+    best = open[times.indexOf(max)]!;
+  }
+  const store = best.restaurantUUID as string;
+  // Several drafts of one store can't be told apart by cartFromDraftOrders: keep to one draft per store.
+  if (open.filter((d) => d.restaurantUUID === store).length > 1) return null;
+  const cart = cartFromDraftOrders({ data: { draftOrders: [best] } }, store);
+  return cart && cart.lines.length ? { store, cart } : null;
+}

@@ -272,10 +272,10 @@ describe('startContentScript', () => {
 
   describe('checkout heads-up note', () => {
     const CHECKOUT = `${A}/checkout`;
-    const SLUG = 'mcdonalds-berlin-schlossstr';
+    const KEY = 'wolt:mcdonalds-berlin-schlossstr';
     const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
-      slug: SLUG, at: 1000, lines: [{ name: 'Big Mac', qty: 2 }], verdict: 'uber', savingsCents: 340, exact: true, basis: 'all-in',
-      uberUrl: 'https://www.ubereats.com/store/x/abc', dismissed: false, ...over,
+      key: KEY, home: 'wolt', at: 1000, lines: [{ name: 'Big Mac', qty: 2 }], verdict: 'uber', savingsCents: 340, exact: true, basis: 'all-in',
+      awayUrl: 'https://www.ubereats.com/store/x/abc', dismissed: false, ...over,
     });
     let checkoutCart: { name: string; qty: number }[] | null;
     let dismissed: string[];
@@ -286,8 +286,8 @@ describe('startContentScript', () => {
       recalls = [];
       start(url, undefined, source(), undefined, {
         now: () => 2000,
-        recall: async (slug) => (recalls.push(slug), recalled),
-        dismiss: (slug) => dismissed.push(slug),
+        recall: async (key) => (recalls.push(key), recalled),
+        dismiss: (key) => dismissed.push(key),
         ...extra,
       }, { readCheckoutCart: () => checkoutCart, ...siteOver });
       await vi.advanceTimersByTimeAsync(0);
@@ -300,7 +300,7 @@ describe('startContentScript', () => {
 
     it('shows the note on a checkout page with a matching cheaper-on-Uber entry, and no widget', async () => {
       await begin(CHECKOUT, entry());
-      expect(recalls).toEqual([SLUG]);
+      expect(recalls).toEqual([KEY]);
       expect(noteEl()!.shadowRoot!.textContent).toContain('3,40 € günstiger');
       expect(widgetEl()).toBeNull();
       expect(requests).toHaveLength(0);
@@ -388,7 +388,7 @@ describe('startContentScript', () => {
     it('dismiss tells the store, removes the note and keeps it away this visit', async () => {
       await begin(CHECKOUT, entry());
       noteEl()!.shadowRoot!.querySelector('button')!.click();
-      expect(dismissed).toEqual([SLUG]);
+      expect(dismissed).toEqual([KEY]);
       expect(noteEl()).toBeNull();
       cartChanged();
       await vi.advanceTimersByTimeAsync(0);
@@ -403,7 +403,7 @@ describe('startContentScript', () => {
       checkoutCart = [{ name: 'Big Mac', qty: 2 }];
       cartChanged();
       expect(noteEl()).not.toBeNull();
-      expect(recalls).toEqual([SLUG]);
+      expect(recalls).toEqual([KEY]);
     });
 
     describe('placement in the Summary card', () => {
@@ -518,11 +518,12 @@ describe('startContentScript', () => {
       await flush();
       expect(remembered).toHaveLength(1);
       expect(remembered[0]).toMatchObject({
-        slug: 'mcdonalds-berlin-schlossstr',
+        key: 'wolt:mcdonalds-berlin-schlossstr',
+        home: 'wolt',
         at: 1234,
         lines: [{ name: 'Big Mac', qty: 2 }],
         verdict: 'uber',
-        uberUrl: comparison.uber.url,
+        awayUrl: comparison.uber.url,
         exact: expect.any(Boolean),
       });
       expect(remembered[0]!.savingsCents).toBeGreaterThan(0);
@@ -1131,15 +1132,17 @@ describe('startContentScript on Uber Eats', () => {
     expect(tagsIn(document)).toBe(2);
     expect(widgetText()).not.toContain('Cheeseburger'); // store A's cart is not store B's
 
+    const before = fetches.length;
     navigate(CHECKOUT);
     expect(tagsIn(document)).toBe(0);
     expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
     expect(document.querySelectorAll(OURS)).toHaveLength(0);
-    const before = fetches.length;
+    await settle();
+    expect(fetches).toHaveLength(before + 1); // entering checkout reads the drafts once
     pageChanged();
     await new Promise((r) => setTimeout(r, 600));
-    expect(fetches).toHaveLength(before); // no cart reads off store pages
-    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+    expect(fetches).toHaveLength(before + 1); // the badge didn't change: no more reads
+    expect(document.querySelectorAll(OURS)).toHaveLength(0); // nothing remembered for this cart
 
     navigate(UA);
     await settle();
@@ -1149,7 +1152,75 @@ describe('startContentScript on Uber Eats', () => {
     await settle();
     expect(tagsIn(bigMac)).toBe(1);
     expect(widgetText()).toContain('Cheeseburger');
-    expect(remember).not.toHaveBeenCalled(); // the heads-up stays Wolt-only for now
+    expect(remember).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'uber:c8b15df2-20a5-51fe-bde0-9579301185f8',
+      home: 'uber',
+      lines: [{ name: 'McDouble® Chili Cheese', qty: 1 }, { name: 'Cheeseburger', qty: 2 }],
+      verdict: 'wolt',
+      awayUrl: A,
+    }));
+  });
+
+  describe('checkout note', () => {
+    const CHECKOUT_PAGE = readFileSync('tests/fixtures/ubereats/checkout-page.html', 'utf8');
+    const ID = 'c8b15df2-20a5-51fe-bde0-9579301185f8';
+    const noteEl = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
+    const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
+      key: `uber:${ID}`, home: 'uber', at: 1000, lines: [{ name: 'Cheeseburger', qty: 2 }, { name: 'McDouble® Chili Cheese', qty: 1 }],
+      verdict: 'wolt', savingsCents: -140, exact: true, basis: 'all-in', awayUrl: A, dismissed: false, ...over,
+    });
+    const run = async (recalled: HeadsUpEntry | null, drafts = DRAFTS) => {
+      document.documentElement.innerHTML = new DOMParser().parseFromString(CHECKOUT_PAGE, 'text/html').documentElement.innerHTML;
+      const recalls: string[] = [];
+      const dismissed: string[] = [];
+      const site = uberSite({
+        doc: document,
+        url: () => CHECKOUT,
+        fetch: async () => new Response(drafts, { status: 200 }),
+        pageChanges: () => {},
+      });
+      startContentScript({
+        site,
+        doc: document,
+        initialUrl: CHECKOUT,
+        now: () => 2000,
+        recall: async (key) => (recalls.push(key), recalled),
+        dismiss: (key) => dismissed.push(key),
+        onUrlChange: () => {},
+        onPageChange: site.onPageChange,
+        send: () => new Promise(() => {}),
+      });
+      await settle();
+      return { recalls, dismissed };
+    };
+
+    it('Uber checkout shows the note when the cart matches the remembered one', async () => {
+      const { recalls, dismissed } = await run(entry());
+      expect(recalls).toEqual([`uber:${ID}`]);
+      const note = noteEl()!;
+      const summaryBtn = document.querySelectorAll('[data-testid="place-order-btn"]')[1]!;
+      expect(summaryBtn.nextElementSibling).toBe(note);
+      const root = note.shadowRoot!;
+      expect(root.querySelector('.amount')!.textContent).toBe('1,40 € günstiger');
+      const a = root.querySelector('a')!;
+      expect(a.textContent).toBe('Bei Wolt öffnen ↗');
+      expect(a.getAttribute('href')).toBe(A);
+      expect(root.querySelector('style')!.textContent).toContain('var(--wuc-wolt-soft)');
+      expect(widgetEl()).toBeNull();
+      root.querySelector('button')!.click();
+      expect(dismissed).toEqual([`uber:${ID}`]);
+    });
+
+    it('shows nothing when the Uber cart differs from the remembered one', async () => {
+      await run(entry({ lines: [{ name: 'Cheeseburger', qty: 1 }] }));
+      expect(noteEl()).toBeNull();
+    });
+
+    it('asks for nothing and shows nothing when the store is unknown', async () => {
+      const { recalls } = await run(entry(), JSON.stringify({ data: { draftOrders: [] } }));
+      expect(recalls).toEqual([]);
+      expect(noteEl()).toBeNull();
+    });
   });
 });
 

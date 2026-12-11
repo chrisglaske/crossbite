@@ -1,4 +1,4 @@
-// What the content script needs from the delivery site it runs on (Wolt today; Uber Eats later).
+// What the content script needs from the delivery site it runs on (Wolt or Uber Eats).
 import type { CompareRequest } from '../background';
 import type { App } from '../compare';
 import type { Lang } from '../panel/strings';
@@ -24,5 +24,8 @@ export interface SiteAdapter {
   widgetAnchor(doc: Document): Element | null;
   dialogOpen(doc: Document): boolean;
   readCheckoutCart(doc: Document): { name: string; qty: number }[] | null;
+  /** element the checkout note sits next to; null = fixed under the header */
   checkoutAnchor(doc: Document): Element | null;
+  /** which side of the anchor the note goes (Wolt: before "Pay now"; Uber: after the summary's place-order button); default before */
+  checkoutPlace?: 'before' | 'after';
 }

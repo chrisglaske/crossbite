@@ -49,10 +49,10 @@ export function startContentScript(deps: {
   openSettings?: () => void;
   /** hands the priced cart to the checkout heads-up (stored by the background worker) */
   remember?: (entry: Omit<HeadsUpEntry, 'dismissed'>) => void;
-  /** the entry remembered for this restaurant's checkout (stored by the background worker) */
-  recall?: (slug: string) => Promise<HeadsUpEntry | null>;
-  /** the user closed the checkout note */
-  dismiss?: (slug: string) => void;
+  /** the entry remembered for this restaurant's checkout, by "<home>:<id>" (stored by the background worker) */
+  recall?: (key: string) => Promise<HeadsUpEntry | null>;
+  /** the user closed the checkout note ("<home>:<id>") */
+  dismiss?: (key: string) => void;
   /** clock for the remembered entry; defaults to Date.now */
   now?: () => number;
 }): void {
@@ -81,7 +81,7 @@ export function startContentScript(deps: {
   let rememberedKey: string | null = null;
 
   /** the checkout visit in progress: the recalled entry, the shown note and whether the user closed it */
-  type CheckoutVisit = { slug: string; entry: HeadsUpEntry | null; dismissed: boolean; note: ReturnType<typeof mountHeadsUpNote> | null; noteKey: string | null };
+  type CheckoutVisit = { key: string; entry: HeadsUpEntry | null; dismissed: boolean; note: ReturnType<typeof mountHeadsUpNote> | null; noteKey: string | null };
   let checkout = null as CheckoutVisit | null;
   let pageKey: string | null = null;
 
@@ -106,15 +106,17 @@ export function startContentScript(deps: {
     const key = JSON.stringify([view, lang, theme]);
     const anchor = site.checkoutAnchor(deps.doc);
     const host = c.note?.host;
-    const placed = host != null && host.isConnected && (anchor ? host.nextElementSibling === anchor : host.parentElement === deps.doc.body);
+    const after = site.checkoutPlace === 'after';
+    const placed = host != null && host.isConnected
+      && (anchor ? (after ? host.previousElementSibling === anchor : host.nextElementSibling === anchor) : host.parentElement === deps.doc.body);
     if (c.note && c.noteKey === key && placed) return;
     c.note?.destroy();
     c.noteKey = key;
     c.note = mountHeadsUpNote(deps.doc, view, lang, theme, () => {
       c.dismissed = true;
       c.note = c.noteKey = null;
-      deps.dismiss?.(c.slug);
-    }, anchor);
+      deps.dismiss?.(c.key);
+    }, anchor, site.checkoutPlace ?? 'before');
   };
 
   /** Poll for the checkout cart (it renders late), as the venue read does: every 250 ms, up to 5 s. */
@@ -180,21 +182,22 @@ export function startContentScript(deps: {
     const total = site.readCartTotal();
     ({ visit, collapsed } = onCart(visit, collapsed, lines.length === 0));
     const cart = priceCart(lines, comparison, total);
-    // The heads-up is keyed by Wolt slug: Uber pages don't remember until it is keyed by app and id.
-    if (lines.length > 0 && currentSlug && site.app === 'wolt') {
+    // The heads-up is keyed by home and id, so the same id on the other app never collides.
+    if (lines.length > 0 && currentSlug) {
       const saving = cartSaving(cart);
       const rKey = JSON.stringify([currentSlug, lines, saving.verdict, saving.savingsCents, saving.exact, saving.basis]);
       if (rKey !== rememberedKey) {
         rememberedKey = rKey;
         deps.remember?.({
-          slug: currentSlug,
+          key: `${site.app}:${currentSlug}`,
+          home: site.app,
           at: (deps.now ?? Date.now)(),
           lines: lines.map((l) => ({ name: l.name, qty: l.qty })),
           verdict: saving.verdict,
           savingsCents: saving.savingsCents,
           exact: saving.exact,
           basis: saving.basis,
-          uberUrl: comparison.uber.url,
+          awayUrl: site.app === 'wolt' ? comparison.uber.url : comparison.wolt.url,
         });
       }
     }
@@ -259,6 +262,10 @@ export function startContentScript(deps: {
       );
   }
 
+  /** What the page is: a menu page, a checkout (of a known store) or neither. */
+  const keyOf = (slug: string | null, checkoutSlug: string | null) => (slug ? `venue:${slug}` : checkoutSlug ? `checkout:${checkoutSlug}` : null);
+  const pageKeyOf = (url: string) => keyOf(site.storeId(url), site.checkoutId(url));
+
   function handle(url: string) {
     currentUrl = url;
     const urlLang = langFromUrl(url);
@@ -271,7 +278,7 @@ export function startContentScript(deps: {
     }
     const slug = site.storeId(url);
     const checkoutSlug = site.checkoutId(url);
-    const key = slug ? `venue:${slug}` : checkoutSlug ? `checkout:${checkoutSlug}` : null;
+    const key = keyOf(slug, checkoutSlug);
     if (key === pageKey) return;
     pageKey = key;
     currentSlug = slug;
@@ -292,8 +299,9 @@ export function startContentScript(deps: {
       widget?.destroy();
       widget = null;
       if (checkoutSlug && deps.recall) {
-        const c: CheckoutVisit = (checkout = { slug: checkoutSlug, entry: null, dismissed: false, note: null, noteKey: null });
-        void Promise.all([Promise.resolve().then(() => deps.recall!(checkoutSlug)).catch(() => null), waitForCheckoutCart(current)]).then(([entry]) => {
+        const hKey = `${site.app}:${checkoutSlug}`;
+        const c: CheckoutVisit = (checkout = { key: hKey, entry: null, dismissed: false, note: null, noteKey: null });
+        void Promise.all([Promise.resolve().then(() => deps.recall!(hKey)).catch(() => null), waitForCheckoutCart(current)]).then(([entry]) => {
           if (!current()) return;
           c.entry = entry;
           syncNote();
@@ -309,6 +317,8 @@ export function startContentScript(deps: {
 
   deps.onUrlChange(handle);
   deps.onPageChange(() => {
+    // Uber's checkout store is known only once its draft orders are read: then the page becomes that store's checkout.
+    if (pageKeyOf(currentUrl) !== pageKey) return handle(currentUrl);
     showResult(false);
     if (checkout?.entry) syncNote();
   });
@@ -383,16 +393,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
         // orphaned tab after an extension reload: nothing to remember
       }
     },
-    recall: async (slug) => {
+    recall: async (key) => {
       try {
-        return (await chrome.runtime.sendMessage<RecallRequest, HeadsUpEntry | null>({ type: 'heads-up-recall', slug })) ?? null;
+        return (await chrome.runtime.sendMessage<RecallRequest, HeadsUpEntry | null>({ type: 'heads-up-recall', key })) ?? null;
       } catch {
         return null; // orphaned tab after an extension reload
       }
     },
-    dismiss: (slug) => {
+    dismiss: (key) => {
       try {
-        chrome.runtime.sendMessage<DismissRequest>({ type: 'heads-up-dismiss', slug }).catch(() => {});
+        chrome.runtime.sendMessage<DismissRequest>({ type: 'heads-up-dismiss', key }).catch(() => {});
       } catch {
         // orphaned tab after an extension reload: nothing to dismiss
       }
