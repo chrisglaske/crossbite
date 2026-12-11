@@ -89,3 +89,37 @@ describe('new copy', () => {
     expect(S.de.amountOff('5,00 €')).toBe('5,00 € Rabatt');
   });
 });
+
+describe('heads-up strings', () => {
+  it('words the checkout note per language and exactness', () => {
+    expect(S.en.headsUpTitle).toBe('Uber Eats');
+    expect(S.en.headsUpAmount('€2.00', true)).toBe('€2.00 cheaper');
+    expect(S.en.headsUpAmount('€2.00', false)).toBe('at least €2.00 cheaper');
+    expect(S.de.headsUpAmount('2,00 €', true)).toBe('2,00 € günstiger');
+    expect(S.de.headsUpAmount('2,00 €', false)).toBe('mindestens 2,00 € günstiger');
+    expect(S.en.headsUpBasisAll).toBe('Items & delivery compared');
+    expect(S.en.headsUpBasisItems).toBe('Items only compared');
+    expect(S.de.headsUpBasisAll).toBe('Artikel & Lieferung verglichen');
+    expect(S.de.headsUpBasisItems).toBe('Nur Artikel verglichen');
+    expect(S.en.headsUpOpen).toBe('Open ↗');
+    expect(S.de.headsUpOpen).toBe('Öffnen ↗');
+    expect(S.en.headsUpOpenLabel).toBe('Open on Uber Eats');
+    expect(S.de.headsUpOpenLabel).toBe('Bei Uber Eats öffnen');
+    expect(S.en.headsUpSame).toBe('Same price');
+    expect(S.de.headsUpSame).toBe('Gleicher Preis');
+    expect(S.en.headsUpSameBasisAll).toBe('Good to order here · items & delivery compared');
+    expect(S.en.headsUpSameBasisItems).toBe('Good to order here · items only compared');
+    expect(S.de.headsUpSameBasisAll).toBe('Hier gut bestellen · Artikel & Lieferung verglichen');
+    expect(S.de.headsUpSameBasisItems).toBe('Hier gut bestellen · nur Artikel verglichen');
+    expect(S.en.headsUpWoltTitle).toBe('Wolt');
+    expect(S.de.headsUpWoltTitle).toBe('Wolt');
+    expect(S.en.headsUpWoltAmount('€1.50', true)).toBe('€1.50 cheaper');
+    expect(S.en.headsUpWoltAmount('€1.50', false)).toBe('at least €1.50 cheaper');
+    expect(S.de.headsUpWoltAmount('1,50 €', true)).toBe('1,50 € günstiger');
+    expect(S.de.headsUpWoltAmount('1,50 €', false)).toBe('mindestens 1,50 € günstiger');
+    expect(S.en.headsUpWoltBasis).toBe('Than Uber Eats · good to order here');
+    expect(S.de.headsUpWoltBasis).toBe('Als bei Uber Eats · hier gut bestellen');
+    expect(S.en.dismiss).toBe('Dismiss');
+    expect(S.de.dismiss).toBe('Ausblenden');
+  });
+});

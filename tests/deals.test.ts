@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cartDealStatus, priceCart, priceLine } from '../src/deals';
+import { cartDealStatus, cartSaving, priceCart, priceLine } from '../src/deals';
 import { buildComparison } from '../src/compare';
 import type { CartDeal, Deal, MenuItem, Venue } from '../src/model';
 
@@ -120,6 +120,36 @@ describe('priceCart', () => {
     const p = priceCart([{ name: 'Baba Teller', qty: 2 }], c);
     expect(p.wolt).toMatchObject({ itemsCents: 3000, cartDealCents: 600, cartDeals: [{ deal: wd, addCents: 0 }] });
     expect(p).toMatchObject({ verdict: 'uber', diffCents: -200, basis: 'items' });
+  });
+
+  describe('cartSaving', () => {
+    it('uses the widget figure (after Wolt cart deals) for the items-only basis', () => {
+      const wd: CartDeal = { label: '20% ab 25€', percent: 20, amountOffCents: null, minTotalCents: 2500, memberOnly: 'wolt_plus' };
+      const c = compare([item('Baba Teller', 1500)], [item('Baba Teller', 1400)], { cartDeals: [wd] });
+      const p = priceCart([{ name: 'Baba Teller', qty: 2 }], c);
+      expect(p.verdict).toBe('uber');
+      expect(cartSaving(p)).toEqual({ verdict: 'wolt', savingsCents: -400, exact: true, basis: 'items' });
+    });
+
+    it('reports an items-only Uber win as a positive saving, and a tie as same', () => {
+      const c = compare([item('Big Mac', 999)], [item('Big Mac', 949)]);
+      expect(cartSaving(priceCart(one('Big Mac'), c))).toEqual({ verdict: 'uber', savingsCents: 50, exact: true, basis: 'items' });
+      const t = compare([item('Big Mac', 999)], [item('Big Mac', 999)]);
+      expect(cartSaving(priceCart(one('Big Mac'), t))).toMatchObject({ verdict: 'same', savingsCents: 0, basis: 'items' });
+    });
+
+    it('keeps the all-in verdict, difference and exactness unchanged', () => {
+      const c = compare([item('Pizza', 1500)], [item('Pizza', 1000)], { deliveryFee: fee('€1.99') }, { deliveryFee: fee('€0.99 - €2.99') });
+      const p = priceCart(one('Pizza'), c);
+      expect(p.basis).toBe('all-in');
+      expect(cartSaving(p)).toEqual({ verdict: 'uber', savingsCents: 400, exact: false, basis: 'all-in' });
+    });
+
+    it('passes incomplete and empty carts through', () => {
+      const c = compare([item('Big Mac', 999), item('Ayran', 300)], [item('Big Mac', 949)]);
+      expect(cartSaving(priceCart([{ name: 'Big Mac', qty: 1 }, { name: 'Ayran', qty: 2 }], c))).toMatchObject({ verdict: 'incomplete', savingsCents: 0 });
+      expect(cartSaving(priceCart([], compare([], [])))).toMatchObject({ verdict: 'empty', savingsCents: 0 });
+    });
   });
 
   it('marks missing items incomplete', () => {

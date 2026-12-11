@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { HEADS_UP_KEY, HEADS_UP_MAX_AGE_MS, cartsMatch, headsUpFor, headsUpStore, type HeadsUpEntry } from '../src/headsUp';
+
+const lines = [
+  { name: 'Big Mac', qty: 2 },
+  { name: 'Fries', qty: 1 },
+];
+const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
+  slug: 'mcd',
+  at: 1_000,
+  lines,
+  verdict: 'uber',
+  savingsCents: 150,
+  exact: true,
+  basis: 'all-in',
+  uberUrl: 'https://www.ubereats.com/store/x',
+  dismissed: false,
+  ...over,
+});
+
+describe('cartsMatch', () => {
+  it('ignores order', () => expect(cartsMatch(lines, [...lines].reverse())).toBe(true));
+  it('normalizes names', () =>
+    expect(cartsMatch([{ name: 'Big Mac', qty: 1 }], [{ name: 'BIG MAC ', qty: 1 }])).toBe(true));
+  it('sums duplicate names', () =>
+    expect(cartsMatch([{ name: 'Fries', qty: 2 }], [{ name: 'Fries', qty: 1 }, { name: 'fries', qty: 1 }])).toBe(true));
+  it('detects a qty change', () => expect(cartsMatch(lines, [{ name: 'Big Mac', qty: 1 }, lines[1]])).toBe(false));
+  it('detects an extra line', () => expect(cartsMatch(lines, [...lines, { name: 'Cola', qty: 1 }])).toBe(false));
+  it('matches empty carts', () => expect(cartsMatch([], [])).toBe(true));
+});
+
+describe('headsUpFor', () => {
+  const now = 1_000 + 5 * 60_000;
+  it('returns the view when fresh, cheaper on Uber and the carts match', () =>
+    expect(headsUpFor(entry(), lines, now)).toEqual({ verdict: 'uber', savingsCents: 150, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
+  it('passes the basis through', () => expect(headsUpFor(entry({ basis: 'items' }), lines, now)).toMatchObject({ basis: 'items' }));
+  it('is null without an entry or checkout cart', () => {
+    expect(headsUpFor(null, lines, now)).toBeNull();
+    expect(headsUpFor(entry(), null, now)).toBeNull();
+  });
+  it('expires at exactly the max age', () => {
+    expect(headsUpFor(entry(), lines, 1_000 + HEADS_UP_MAX_AGE_MS - 1)).not.toBeNull();
+    expect(headsUpFor(entry(), lines, 1_000 + HEADS_UP_MAX_AGE_MS)).toBeNull();
+  });
+  it('treats a future timestamp as fresh', () => expect(headsUpFor(entry({ at: now + 5000 }), lines, now)).not.toBeNull());
+  it.each(['incomplete', 'empty'] as const)('is null for verdict %s', (verdict) =>
+    expect(headsUpFor(entry({ verdict }), lines, now)).toBeNull());
+  it('passes a same verdict through with zero savings', () =>
+    expect(headsUpFor(entry({ verdict: 'same', savingsCents: 0 }), lines, now)).toEqual({ verdict: 'same', savingsCents: 0, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
+  it('shows a wolt verdict with the absolute saving', () =>
+    expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: -150 }), lines, now)).toMatchObject({ verdict: 'wolt', savingsCents: 150 }));
+  it('is null for a wolt verdict with savings of zero or more', () => {
+    expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: 0 }), lines, now)).toBeNull();
+    expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: 150 }), lines, now)).toBeNull();
+  });
+  it('is null for an uber verdict without positive savings', () => {
+    expect(headsUpFor(entry({ savingsCents: 0 }), lines, now)).toBeNull();
+    expect(headsUpFor(entry({ savingsCents: -5 }), lines, now)).toBeNull();
+  });
+  it('falls back to all-in for an old entry without basis', () =>
+    expect(headsUpFor(entry({ basis: undefined as never }), lines, now)).toMatchObject({ basis: 'all-in' }));
+  it('is null when the carts differ', () => expect(headsUpFor(entry(), [lines[0]], now)).toBeNull());
+  it('is null once dismissed', () => expect(headsUpFor(entry({ dismissed: true }), lines, now)).toBeNull());
+});
+
+function fakeArea(initial: Record<string, unknown> = {}) {
+  const data = { ...initial };
+  const area = {
+    get: async (key: string) => (key in data ? { [key]: data[key] } : {}),
+    set: async (obj: Record<string, unknown>) => void Object.assign(data, obj),
+  };
+  return { data, ...(area as unknown as Pick<chrome.storage.StorageArea, 'get' | 'set'>) };
+}
+const { dismissed: _d, ...fresh } = entry();
+
+describe('headsUpStore', () => {
+  it('remembers and recalls with dismissed false', async () => {
+    const store = headsUpStore(fakeArea());
+    await store.remember(fresh);
+    expect(await store.recall('mcd')).toEqual(entry());
+  });
+  it('recalls null for an unknown slug', async () => expect(await headsUpStore(fakeArea()).recall('nope')).toBeNull());
+  it('dismiss marks the entry dismissed', async () => {
+    const store = headsUpStore(fakeArea());
+    await store.remember(fresh);
+    await store.dismiss('mcd');
+    expect((await store.recall('mcd'))?.dismissed).toBe(true);
+  });
+  it('dismiss on a missing slug is a no-op', async () => {
+    const area = fakeArea();
+    await headsUpStore(area).dismiss('nope');
+    expect(area.data).toEqual({});
+  });
+  it('remember with different lines resets dismissed', async () => {
+    const store = headsUpStore(fakeArea());
+    await store.remember(fresh);
+    await store.dismiss('mcd');
+    await store.remember({ ...fresh, lines: [lines[0]] });
+    expect((await store.recall('mcd'))?.dismissed).toBe(false);
+  });
+  it('remember with the same lines keeps dismissed', async () => {
+    const store = headsUpStore(fakeArea());
+    await store.remember(fresh);
+    await store.dismiss('mcd');
+    await store.remember({ ...fresh, at: 9_999, lines: [...lines].reverse() });
+    const got = await store.recall('mcd');
+    expect(got?.dismissed).toBe(true);
+    expect(got?.at).toBe(9_999);
+  });
+  it('survives a worker restart', async () => {
+    const area = fakeArea();
+    await headsUpStore(area).remember(fresh);
+    expect(await headsUpStore(area).recall('mcd')).toEqual(entry());
+  });
+  it('keeps other slugs', async () => {
+    const store = headsUpStore(fakeArea());
+    await store.remember(fresh);
+    await store.remember({ ...fresh, slug: 'other' });
+    expect(await store.recall('mcd')).not.toBeNull();
+  });
+  it.each([null, 'junk', 42, [1]])('treats a malformed stored value (%j) as empty', async (bad) => {
+    const area = fakeArea({ [HEADS_UP_KEY]: bad });
+    const store = headsUpStore(area);
+    expect(await store.recall('mcd')).toBeNull();
+    await store.remember(fresh);
+    expect(await store.recall('mcd')).toEqual(entry());
+  });
+});

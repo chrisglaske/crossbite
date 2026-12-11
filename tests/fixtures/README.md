@@ -11,6 +11,8 @@ Test pair: Wolt `mcdonalds-berlin-schlossstr` and Uber Eats "McDonald's Titania 
 | `wolt/dynamic-<slug>-anon.json` | `GET https://consumer-api.wolt.com/order-xp/web/v1/venue/slug/{slug}/dynamic/?lat=&lon=&selected_delivery_method=homedelivery` (trailing slash required, otherwise 404) |
 | `wolt/assortment-<slug>.json` | `GET https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/{slug}/assortment` (trimmed to the item fields below) |
 | `wolt/venue-header-member.html` | Venue page header DOM, signed in with Wolt+ |
+| `wolt/checkout.html` | Checkout page order list (`OrderItemsList`), signed in, captured 2026-12-11; classes, images and most attributes stripped; keeps data-test-id (incl. public menu item ids); no address or personal data |
+| `wolt/checkout-summary.html` | Checkout page Summary card (fees, `PricePickerTotalRow`, `SendOrderButton`), captured 2026-12-11; classes, images and most attributes stripped; no address or payment details |
 
 Where `Venue` fields live:
 - id, name, brand, address: static `venue.id`, `venue.name`, `venue.brand_name` (null for non-chains such as Falafel Baba; then fall back to the name), `venue.address`
