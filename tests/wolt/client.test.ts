@@ -47,4 +47,23 @@ describe('createWoltClient', () => {
     const { fn } = stubFetch(429);
     await expect(createWoltClient(fn).venue('x', URL_, at, page)).rejects.toThrow(/429/);
   });
+
+  it('search POSTs brand and coords', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fn = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(raw('search.json'));
+    }) as unknown as typeof fetch;
+    const res = await createWoltClient(fn).search("McDonald's", { lat: 1, lon: 2 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('https://consumer-api.wolt.com/v1/pages/search');
+    expect(calls[0]!.init.method).toBe('POST');
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ q: "McDonald's", target: null, lat: 1, lon: 2 });
+    expect(res.length).toBeGreaterThan(0);
+    expect(res.every((c) => c.brand === "McDonald's")).toBe(true);
+  });
+  it('search rejects with the status on a non-2xx response', async () => {
+    const { fn } = stubFetch(429);
+    await expect(createWoltClient(fn).search('x', at)).rejects.toThrow(/429/);
+  });
 });

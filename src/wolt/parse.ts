@@ -1,7 +1,9 @@
-import { ParseError, type Deal, type MenuItem, type Promotion, type Venue } from '../model';
+import { ParseError, type BranchCandidate, type Deal, type MenuItem, type Promotion, type Venue } from '../model';
 import { guards, isObj, type Obj } from '../json';
 import { singlePriceCents } from '../fees';
 import { percentOff, reducesPrice } from './price';
+import { normalizeName } from '../match/normalize';
+import type { Lang } from '../panel/strings';
 
 /** What the Wolt venue page shows the signed-in user (read from the DOM by the content script). */
 export interface WoltPageInfo {
@@ -179,4 +181,40 @@ export function parseWoltHeader(root: ParentNode): WoltPageInfo {
   const button = [...header.querySelectorAll('button')].find((b) => /€/.test(b.textContent ?? ''));
   const feeText = button?.textContent?.replace(/\s+/g, ' ').trim() || null;
   return { hasMembership: header.querySelector('img[alt="Wolt+"]') != null, feeText };
+}
+
+/**
+ * Venues from Wolt's search that deliver to the searched address and are open.
+ * Search results carry no brand, so it is the searched `brand` when the venue name starts with it,
+ * else the name up to the city word ("McDonald's Berlin Schloßstraße" in berlin -> "McDonald's").
+ */
+export function parseWoltSearch(json: unknown, lang: Lang = 'de', brand?: string): BranchCandidate[] {
+  const root = obj(json, 'search');
+  const city = str(root.city, 'search.city');
+  const out: BranchCandidate[] = [];
+  arr(root.sections, 'search.sections').forEach((sec, i) => {
+    const s = obj(sec, `sections[${i}]`);
+    arr(s.items ?? [], `sections[${i}].items`).forEach((it, j) => {
+      const item = obj(it, `sections[${i}].items[${j}]`);
+      if (item.venue == null) return;
+      const v = obj(item.venue, `sections[${i}].items[${j}].venue`);
+      if (v.delivers !== true || v.online !== true) return;
+      const name = str(v.name, 'venue.name');
+      const slug = str(v.slug, 'venue.slug');
+      const loc = arr(v.location, 'venue.location');
+      const nb = brand ? normalizeName(brand) : '';
+      const nn = normalizeName(name);
+      const cut = name.search(new RegExp(`\\s${city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i'));
+      const candBrand = brand && nb && (nn === nb || nn.startsWith(`${nb} `)) ? brand : cut > 0 ? name.slice(0, cut).trim() : brandFromName(name);
+      out.push({
+        id: slug,
+        name,
+        brand: candBrand,
+        lat: Number(loc[1]),
+        lon: Number(loc[0]),
+        url: `https://wolt.com/${lang}/deu/${city}/restaurant/${slug}`,
+      });
+    });
+  });
+  return out.filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon));
 }

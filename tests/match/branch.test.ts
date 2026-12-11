@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceKm, pickBranch } from '../../src/match/branch';
+import { distanceKm, pickBranch, rankBranches } from '../../src/match/branch';
 import type { BranchCandidate, Venue } from '../../src/model';
 
 const venue = (brand: string, lat: number, lon: number): Venue => ({
@@ -72,5 +72,17 @@ describe('pickBranch', () => {
     const a = cand("McDonald's", W.lat + 0.005, W.lon);
     const b = cand("McDonald's", W.lat + 0.007, W.lon); // 0.22 km further
     expect(pickBranch(venue("McDonald's", W.lat, W.lon), [a, b])).toMatchObject({ branch: a, ambiguous: true });
+  });
+});
+
+describe('rankBranches', () => {
+  it('orders by distance and drops other brands and > 3 km', () => {
+    const bk = cand('Burger King', W.lat, W.lon);
+    const far = cand("McDonald's", W.lat + 0.015, W.lon);
+    const tooFar = cand("McDonald's", W.lat + 0.05, W.lon);
+    const near = cand("McDonald's", W.lat + 0.005, W.lon);
+    const res = rankBranches({ brand: "McDonald's", ...W }, [bk, tooFar, far, near]);
+    expect(res.map((r) => r.branch)).toEqual([near, far]);
+    expect(res[0]!.distanceKm).toBeCloseTo(0.556, 2);
   });
 });

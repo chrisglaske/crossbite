@@ -61,6 +61,7 @@ beforeEach(() => {
         if (woltError) throw woltError;
         return { ...woltVenue, url };
       },
+      search: async () => [],
     },
     uber: {
       location: async () => (calls.push('uber.location'), location),

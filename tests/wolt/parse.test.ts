@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const FIX = resolve(process.cwd(), 'tests/fixtures/wolt');
-import { parseWoltHeader, parseWoltVenue } from '../../src/wolt/parse';
+import { parseWoltHeader, parseWoltSearch, parseWoltVenue } from '../../src/wolt/parse';
 import { ParseError } from '../../src/model';
 import { priceLine } from '../../src/deals';
 
@@ -273,5 +273,26 @@ describe('parseWoltVenue item deals from venue_raw.discounts', () => {
       expect(fri.itemDeals!['3086036fe974b68918ea37c0']).toBeUndefined(); // Mon-Thu BOGO
       expect(venueOf(baba.dyn, wed12).itemDeals!['3086036fe974b68918ea37c0']).toBeDefined();
     });
+  });
+});
+
+describe('parseWoltSearch', () => {
+  it('reads Wolt search venues', () => {
+    const res = parseWoltSearch(fx('search.json'));
+    expect(res).toContainEqual(
+      expect.objectContaining({ id: 'mcdonalds-berlin-schlossstr', lat: 52.4638306, lon: 13.3270528, brand: "McDonald's" }),
+    );
+    expect(res.find((c) => c.id === 'mcdonalds-clayallee')?.url).toBe('https://wolt.com/de/deu/berlin/restaurant/mcdonalds-clayallee');
+  });
+  it('drops venues that do not deliver to the address', () => {
+    expect(parseWoltSearch(fx('search.json')).map((c) => c.id)).not.toContain('mcdonalds-grossbeerenstr');
+  });
+  it('uses the searched brand and the requested language', () => {
+    const res = parseWoltSearch(fx('search.json'), 'en', "McDonald's");
+    expect(res.every((c) => c.brand === "McDonald's")).toBe(true);
+    expect(res[0]!.url.startsWith('https://wolt.com/en/deu/berlin/restaurant/')).toBe(true);
+  });
+  it('throws ParseError on a malformed response', () => {
+    expect(() => parseWoltSearch({})).toThrow(ParseError);
   });
 });

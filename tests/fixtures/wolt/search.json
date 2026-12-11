@@ -1,0 +1,78 @@
+{
+ "city": "berlin",
+ "sections": [
+  {
+   "name": "venues",
+   "items": [
+    {
+     "venue": {
+      "name": "McDonald's Berlin Schloßstraße",
+      "slug": "mcdonalds-berlin-schlossstr",
+      "location": [
+       13.3270528,
+       52.4638306
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 35,
+      "address": "Schloßstraße 4-5",
+      "city": "",
+      "short_description": "I'm lovin' it"
+     }
+    },
+    {
+     "venue": {
+      "name": "McDonald's Mecklenburgische Str.",
+      "slug": "mcdonalds-mecklenburgische-str",
+      "location": [
+       13.3078838,
+       52.4773301
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 55,
+      "address": "Mecklenburgische Straße 65",
+      "city": "",
+      "short_description": "I'm lovin' it"
+     }
+    },
+    {
+     "venue": {
+      "name": "McDonald's Clayallee",
+      "slug": "mcdonalds-clayallee",
+      "location": [
+       13.2735582,
+       52.459016
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 55,
+      "address": "Clayallee 121",
+      "city": "",
+      "short_description": "I'm lovin' it"
+     }
+    },
+    {
+     "venue": {
+      "name": "McDonald's Grossbeerenstr.",
+      "slug": "mcdonalds-grossbeerenstr",
+      "location": [
+       13.3796994,
+       52.4373591
+      ],
+      "online": true,
+      "delivers": false,
+      "estimate": 55,
+      "address": "Großbeerenstr. 22",
+      "city": "",
+      "short_description": "I'm lovin' it"
+     }
+    }
+   ]
+  },
+  {
+   "name": "items",
+   "items": []
+  }
+ ]
+}
