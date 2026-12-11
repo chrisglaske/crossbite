@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountHeadsUpNote } from '../../src/panel/headsUpNote';
 import { TOKENS } from '../../src/panel/theme';
 
-const view = { savingsCents: 340, exact: true, uberUrl: 'https://www.ubereats.com/store/x/abc' };
+const view = { savingsCents: 340, exact: true, basis: 'all-in' as const, uberUrl: 'https://www.ubereats.com/store/x/abc' };
 const host = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
 
 describe('mountHeadsUpNote', () => {
@@ -28,6 +28,21 @@ describe('mountHeadsUpNote', () => {
   it('says "At least" when the saving is not exact, in German too', () => {
     mountHeadsUpNote(document, { ...view, exact: false }, 'de', 'light', () => {});
     expect(host()!.shadowRoot!.textContent).toContain('Mindestens 3,40 € günstiger bei Uber Eats');
+  });
+
+  it('uses the widget wording for an items-only saving, in both languages', () => {
+    mountHeadsUpNote(document, { ...view, basis: 'items' }, 'en', 'light', () => {});
+    expect(host()!.shadowRoot!.textContent).toContain('Items €3.40 cheaper on Uber Eats');
+    document.body.innerHTML = '';
+    mountHeadsUpNote(document, { ...view, basis: 'items' }, 'de', 'light', () => {});
+    expect(host()!.shadowRoot!.textContent).toContain('Artikel 3,40 € günstiger bei Uber Eats');
+  });
+
+  it('is a polite live region for screen readers', () => {
+    mountHeadsUpNote(document, view, 'en', 'light', () => {});
+    const note = host()!.shadowRoot!.querySelector('.note')!;
+    expect(note.getAttribute('role')).toBe('status');
+    expect(note.getAttribute('aria-live')).toBe('polite');
   });
 
   it('dismiss calls back and removes the host', () => {

@@ -12,6 +12,7 @@ const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
   verdict: 'uber',
   savingsCents: 150,
   exact: true,
+  basis: 'all-in',
   uberUrl: 'https://www.ubereats.com/store/x',
   dismissed: false,
   ...over,
@@ -31,7 +32,8 @@ describe('cartsMatch', () => {
 describe('headsUpFor', () => {
   const now = 1_000 + 5 * 60_000;
   it('returns the view when fresh, cheaper on Uber and the carts match', () =>
-    expect(headsUpFor(entry(), lines, now)).toEqual({ savingsCents: 150, exact: true, uberUrl: 'https://www.ubereats.com/store/x' }));
+    expect(headsUpFor(entry(), lines, now)).toEqual({ savingsCents: 150, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
+  it('passes the basis through', () => expect(headsUpFor(entry({ basis: 'items' }), lines, now)).toMatchObject({ basis: 'items' }));
   it('is null without an entry or checkout cart', () => {
     expect(headsUpFor(null, lines, now)).toBeNull();
     expect(headsUpFor(entry(), null, now)).toBeNull();

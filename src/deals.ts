@@ -95,6 +95,22 @@ export interface CartPrice {
   rows: CartRow[];
 }
 
+/** Items after every deal, before delivery: the figure the items-only form compares, so its table adds up. */
+export const itemsTotal = (s: CartSide) => s.itemsCents - s.cartDealCents;
+
+/** uber − wolt on items after every deal (item and cart deals). */
+export const itemsDiffCents = (cart: CartPrice) => itemsTotal(cart.uber) - itemsTotal(cart.wolt);
+
+/** The one saving figure the widget and the checkout note both show. */
+export function cartSaving(cart: CartPrice): { verdict: CartPrice['verdict']; savingsCents: number; exact: boolean; basis: 'all-in' | 'items' } {
+  if (cart.verdict === 'empty' || cart.verdict === 'incomplete') return { verdict: cart.verdict, savingsCents: 0, exact: cart.exact, basis: cart.basis };
+  if (cart.basis === 'items') {
+    const d = itemsDiffCents(cart);
+    return { verdict: d < 0 ? 'uber' : d > 0 ? 'wolt' : 'same', savingsCents: d === 0 ? 0 : -d, exact: true, basis: 'items' };
+  }
+  return { verdict: cart.verdict, savingsCents: -cart.diffCents, exact: cart.exact, basis: 'all-in' };
+}
+
 export function priceCart(
   cart: { name: string; qty: number }[],
   comparison: Comparison,

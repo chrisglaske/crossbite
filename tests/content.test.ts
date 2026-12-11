@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../src/settings';
 import type { SettingsSource } from '../src/content';
 import { S } from '../src/panel/strings';
 import type { HeadsUpEntry } from '../src/headsUp';
+import type { Venue } from '../src/model';
 
 const EMPTY_MENU = { items: [], cart: [], cartTotalCents: null, cartDeals: [] };
 const A = 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr';
@@ -78,10 +79,10 @@ function memoryStore(initial: Record<string, unknown> = {}) {
   };
 }
 
-const cmp = (names: [string, number, number][]) =>
+const cmp = (names: [string, number, number][], woltExtra: Partial<Venue> = {}) =>
   buildComparison(
     { platform: 'wolt', id: 'w', name: 'McD', brand: "McDonald's", url: A, address: '', lat: 52.46, lon: 13.32,
-      items: names.map(([n, w], i) => ({ id: `w${i}`, name: n, priceCents: w, available: true })), promotions: [], deliveryFee: null, hasMembership: true },
+      items: names.map(([n, w], i) => ({ id: `w${i}`, name: n, priceCents: w, available: true })), promotions: [], deliveryFee: null, hasMembership: true, ...woltExtra },
     { platform: 'ubereats', id: 'u', name: 'McD U', brand: "McDonald's", url: 'https://www.ubereats.com/x', address: '', lat: 52.46, lon: 13.32,
       items: names.map(([n, , u], i) => ({ id: `u${i}`, name: n, priceCents: u, available: true })), promotions: [], deliveryFee: null, hasMembership: true },
     { distanceKm: 0, ambiguous: false }, null, { lat: 52.46, lon: 13.32 },
@@ -231,7 +232,7 @@ describe('startContentScript', () => {
     const CHECKOUT = `${A}/checkout`;
     const SLUG = 'mcdonalds-berlin-schlossstr';
     const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
-      slug: SLUG, at: 1000, lines: [{ name: 'Big Mac', qty: 2 }], verdict: 'uber', savingsCents: 340, exact: true,
+      slug: SLUG, at: 1000, lines: [{ name: 'Big Mac', qty: 2 }], verdict: 'uber', savingsCents: 340, exact: true, basis: 'all-in',
       uberUrl: 'https://www.ubereats.com/store/x/abc', dismissed: false, ...over,
     });
     let checkoutCart: { name: string; qty: number }[] | null;
@@ -262,6 +263,26 @@ describe('startContentScript', () => {
       expect(noteEl()!.shadowRoot!.textContent).toContain('3,40 € günstiger bei Uber Eats');
       expect(widgetEl()).toBeNull();
       expect(requests).toHaveLength(0);
+    });
+
+    it('shows nothing and raises no unhandled rejection when reading the checkout cart throws', async () => {
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        await begin(CHECKOUT, entry(), { readCheckoutCart: () => { throw new Error('boom'); } });
+        await vi.advanceTimersByTimeAsync(6000);
+        vi.useRealTimers();
+        await flush();
+        expect(noteEl()).toBeNull();
+        expect(unhandled.mock.calls.map((c) => String((c[0] as Error)?.stack))).toEqual([]);
+      } finally {
+        process.off('unhandledRejection', unhandled);
+      }
+    });
+
+    it('shows the items-only wording for an items-basis entry', async () => {
+      await begin(CHECKOUT, entry({ basis: 'items' }));
+      expect(noteEl()!.shadowRoot!.textContent).toContain('Artikel 3,40 € günstiger bei Uber Eats');
     });
 
     it('shows nothing when the checkout cart differs', async () => {
@@ -381,6 +402,17 @@ describe('startContentScript', () => {
         exact: expect.any(Boolean),
       });
       expect(remembered[0]!.savingsCents).toBeGreaterThan(0);
+    });
+
+    it('remembers the widget figure when Wolt cart deals flip an items-only result', async () => {
+      const deal = { label: '20% ab 25€', percent: 20, amountOffCents: null, minTotalCents: 2500, memberOnly: null };
+      const dealt = cmp([['Big Mac', 1500, 1400]], { cartDeals: [deal] });
+      await begin();
+      cart = [{ name: 'Big Mac', qty: 2 }];
+      requests[0]!.d.resolve({ kind: 'result', comparison: dealt });
+      await flush();
+      expect(remembered).toHaveLength(1);
+      expect(remembered[0]).toMatchObject({ verdict: 'wolt', savingsCents: -400, exact: true, basis: 'items' });
     });
 
     it('does not send again when only the render changes', async () => {

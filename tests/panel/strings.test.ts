@@ -96,6 +96,8 @@ describe('heads-up strings', () => {
     expect(S.en.headsUp('€3.40', false)).toBe('At least €3.40 cheaper on Uber Eats');
     expect(S.de.headsUp('3,40 €', true)).toBe('3,40 € günstiger bei Uber Eats');
     expect(S.de.headsUp('3,40 €', false)).toBe('Mindestens 3,40 € günstiger bei Uber Eats');
+    expect(S.en.headsUpItems('€3.40')).toBe('Items €3.40 cheaper on Uber Eats');
+    expect(S.de.headsUpItems('3,40 €')).toBe('Artikel 3,40 € günstiger bei Uber Eats');
     expect(S.en.dismiss).toBe('Dismiss');
     expect(S.de.dismiss).toBe('Ausblenden');
   });

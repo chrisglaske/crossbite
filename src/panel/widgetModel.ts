@@ -1,6 +1,6 @@
 // Pure view model for the order widget: every text, row and flag it shows, from a PanelState. No DOM here.
 import type { Comparison } from '../compare';
-import type { CartPrice, CartSide } from '../deals';
+import { itemsDiffCents, itemsTotal, type CartPrice, type CartSide } from '../deals';
 import { deliveryRange, freeDeliveryFromCents, type FeeRange } from '../fees';
 import type { CartDeal, Deal, Venue } from '../model';
 import { effectiveFilter, segments, type Filter } from './filters';
@@ -53,9 +53,6 @@ function fee(v: Venue, r: FeeRange | null, lang: Lang): string {
 const itemDealLabel = (t: Strings, d: Deal) => (d.kind === 'buyXgetY' ? t.bogo(d.buy, d.get) : d.kind === 'percent' ? t.percentOff(d.percent) : null);
 const cartDealLabel = (t: Strings, d: CartDeal, lang: Lang) =>
   d.percent != null ? t.percentOff(d.percent) : d.amountOffCents != null ? t.amountOff(money(d.amountOffCents, lang)) : null;
-
-/** Items after every deal, before delivery: the figure the items form compares, so its table adds up. */
-const itemsTotal = (s: CartSide) => s.itemsCents - s.cartDealCents;
 
 function cartRows(cart: CartPrice, lang: Lang, form: 'items' | 'all-in', winner: App | null): Row[] {
   const t = S[lang];
@@ -135,7 +132,7 @@ function cartHead(cart: CartPrice, lang: Lang): Head {
     return { pill: pill('same', '', t.noneMatched), tint: null, kicker: t.noneMatched, big: null, rows: null, fees: null, uberButton: true, cart: null };
   }
   if (cart.basis === 'items' || cart.verdict === 'incomplete') {
-    const d = itemsTotal(cart.uber) - itemsTotal(cart.wolt);
+    const d = itemsDiffCents(cart);
     const rows = cartRows(cart, lang, 'items', null);
     if (d === 0) return { pill: pill('same', t.samePrice, t.itemsSuffix), tint: null, kicker: t.items, big: t.samePrice, rows, fees: null, uberButton: true, cart };
     const app: App = d < 0 ? 'uber' : 'wolt';

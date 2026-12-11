@@ -15,6 +15,7 @@ export interface HeadsUpEntry {
   verdict: CartPrice['verdict'];
   savingsCents: number;
   exact: boolean;
+  basis: 'all-in' | 'items';
   uberUrl: string;
   dismissed: boolean;
 }
@@ -22,6 +23,7 @@ export interface HeadsUpEntry {
 export interface HeadsUpView {
   savingsCents: number;
   exact: boolean;
+  basis: 'all-in' | 'items';
   uberUrl: string;
 }
 
@@ -47,7 +49,7 @@ export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, 
   if (entry.dismissed || entry.verdict !== 'uber' || !(entry.savingsCents > 0)) return null;
   if (!(entry.at > now || now - entry.at < HEADS_UP_MAX_AGE_MS)) return null;
   if (!cartsMatch(entry.lines, checkout)) return null;
-  return { savingsCents: entry.savingsCents, exact: entry.exact, uberUrl: entry.uberUrl };
+  return { savingsCents: entry.savingsCents, exact: entry.exact, basis: entry.basis ?? 'all-in', uberUrl: entry.uberUrl };
 }
 
 export interface HeadsUpStore {

@@ -10,7 +10,7 @@ import type { PanelState } from './panel/state';
 import { mountWidget } from './panel/widget';
 import { widgetView } from './panel/widgetModel';
 import type { Comparison } from './compare';
-import { priceCart } from './deals';
+import { cartSaving, priceCart } from './deals';
 import { applyMarkers, clearMarkers, MARKER_ATTR } from './panel/markers';
 import { langFromUrl } from './panel/strings';
 import { DEFAULT_SETTINGS, LAST_LANG_KEY, loadSettings, parseSettings, SETTINGS_KEY, woltLang, woltTheme, type Settings } from './settings';
@@ -137,7 +137,13 @@ export function startContentScript(deps: {
   const syncNote = () => {
     const c = checkout;
     if (!c) return;
-    const view = c.dismissed ? null : headsUpFor(c.entry, deps.readCheckoutCart?.() ?? null, (deps.now ?? Date.now)());
+    let cartNow: { name: string; qty: number }[] | null = null;
+    try {
+      cartNow = deps.readCheckoutCart?.() ?? null;
+    } catch {
+      // an unreadable checkout page just means no note
+    }
+    const view = c.dismissed ? null : headsUpFor(c.entry, cartNow, (deps.now ?? Date.now)());
     if (!view) return hideNote();
     const lang = woltLang(settings, currentUrl);
     const theme = woltTheme(settings, deps.doc);
@@ -212,16 +218,18 @@ export function startContentScript(deps: {
     ({ visit, collapsed } = onCart(visit, collapsed, lines.length === 0));
     const cart = priceCart(lines, comparison, total);
     if (lines.length > 0 && currentSlug) {
-      const rKey = JSON.stringify([currentSlug, lines, cart.verdict, cart.diffCents, cart.exact]);
+      const saving = cartSaving(cart);
+      const rKey = JSON.stringify([currentSlug, lines, saving.verdict, saving.savingsCents, saving.exact, saving.basis]);
       if (rKey !== rememberedKey) {
         rememberedKey = rKey;
         deps.remember?.({
           slug: currentSlug,
           at: (deps.now ?? Date.now)(),
           lines: lines.map((l) => ({ name: l.name, qty: l.qty })),
-          verdict: cart.verdict,
-          savingsCents: -cart.diffCents,
-          exact: cart.exact,
+          verdict: saving.verdict,
+          savingsCents: saving.savingsCents,
+          exact: saving.exact,
+          basis: saving.basis,
           uberUrl: comparison.uber.url,
         });
       }
@@ -298,7 +306,7 @@ export function startContentScript(deps: {
           if (!current()) return;
           c.entry = entry;
           syncNote();
-        });
+        }).catch(() => {});
       }
       return;
     }

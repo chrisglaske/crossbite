@@ -32,7 +32,9 @@ export function mountHeadsUpNote(doc: Document, view: HeadsUpView, lang: Lang, t
     destroy();
     onDismiss();
   });
-  root.append(style, h(doc, 'div', { class: 'note' }, h(doc, 'span', { class: 'txt' }, t.headsUp(money(view.savingsCents, lang), view.exact), ' '), link, close));
+  const amount = money(view.savingsCents, lang);
+  const text = view.basis === 'items' ? t.headsUpItems(amount) : t.headsUp(amount, view.exact);
+  root.append(style, h(doc, 'div', { class: 'note', role: 'status', 'aria-live': 'polite' }, h(doc, 'span', { class: 'txt' }, text, ' '), link, close));
   doc.body.append(host);
   return { destroy };
 }
