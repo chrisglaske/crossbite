@@ -1,6 +1,7 @@
 // Content script on wolt.com: detects venue pages (incl. SPA navigation), marks Wolt item cards with the
 // cheaper app, and drives the floating order widget.
-import type { CompareRequest, CompareResponse, OpenSettingsRequest } from './background';
+import type { CompareRequest, CompareResponse, OpenSettingsRequest, RememberRequest } from './background';
+import type { HeadsUpEntry } from './headsUp';
 import { applyFilter, clearFilter, effectiveFilter, type Filter } from './panel/filters';
 import { DEFAULT_PREFS, loadPrefs, newVisit, onCart, savePrefs, type PrefStore, type Prefs, type Visit } from './panel/prefs';
 import type { PanelState } from './panel/state';
@@ -87,6 +88,10 @@ export function startContentScript(deps: {
   settings?: SettingsSource | null;
   /** opens the extension's settings page */
   openSettings?: () => void;
+  /** hands the priced cart to the checkout heads-up (stored by the background worker) */
+  remember?: (entry: Omit<HeadsUpEntry, 'dismissed'>) => void;
+  /** clock for the remembered entry; defaults to Date.now */
+  now?: () => number;
 }): void {
   const store = deps.prefs ?? null;
   let widget: ReturnType<typeof mountWidget> | null = null;
@@ -108,6 +113,8 @@ export function startContentScript(deps: {
   /** the last panel state that wasn't a result, so a settings change can redraw it */
   let message: PanelState = { kind: 'loading' };
   let lastLangWritten: string | null = null;
+  /** the last cart sent to remember(), so re-renders don't resend it */
+  let rememberedKey: string | null = null;
 
   const savePrefsNow = () => void savePrefs(store, { ...prefs });
 
@@ -161,13 +168,29 @@ export function startContentScript(deps: {
     const lines = deps.readCart();
     const total = deps.readCartTotal?.() ?? null;
     ({ visit, collapsed } = onCart(visit, collapsed, lines.length === 0));
+    const cart = priceCart(lines, comparison, total);
+    if (lines.length > 0 && currentSlug) {
+      const rKey = JSON.stringify([currentSlug, lines, cart.verdict, cart.diffCents, cart.exact]);
+      if (rKey !== rememberedKey) {
+        rememberedKey = rKey;
+        deps.remember?.({
+          slug: currentSlug,
+          at: (deps.now ?? Date.now)(),
+          lines: lines.map((l) => ({ name: l.name, qty: l.qty })),
+          verdict: cart.verdict,
+          savingsCents: -cart.diffCents,
+          exact: cart.exact,
+          uberUrl: comparison.uber.url,
+        });
+      }
+    }
     const key = JSON.stringify([lines, total, theme, lang, filter, collapsed, prefs.hintSeen, settings.tags]);
     if (!force && key === shownKey) {
       widget.place();
       return;
     }
     shownKey = key;
-    renderState({ kind: 'result', comparison, cart: priceCart(lines, comparison, total) });
+    renderState({ kind: 'result', comparison, cart });
   }
 
   void loadPrefs(store).then((loaded) => {
@@ -207,6 +230,7 @@ export function startContentScript(deps: {
     const slug = venueSlugFromUrl(url);
     if (slug === currentSlug) return;
     currentSlug = slug;
+    rememberedKey = null;
     comparison = null;
     shownKey = null;
     filter = 'all';
@@ -293,6 +317,13 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
         chrome.runtime.sendMessage<OpenSettingsRequest>({ type: 'open-settings' }).catch(() => {});
       } catch {
         // orphaned tab after an extension reload: nothing to open
+      }
+    },
+    remember: (entry) => {
+      try {
+        chrome.runtime.sendMessage<RememberRequest>({ type: 'heads-up-remember', entry }).catch(() => {});
+      } catch {
+        // orphaned tab after an extension reload: nothing to remember
       }
     },
     readPage: realReadPage(seen),

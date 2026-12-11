@@ -116,13 +116,14 @@ describe('startContentScript', () => {
   /** a settings source that answers with `initial` and lets the test push changes */
   const source = (initial: Settings = DEFAULT_SETTINGS): SettingsSource => ({ load: async () => initial, onChange: (cb) => (emit = cb) });
 
-  function start(initialUrl: string, prefs?: PrefStore | null, settings?: SettingsSource | null, openSettings?: () => void) {
+  function start(initialUrl: string, prefs?: PrefStore | null, settings?: SettingsSource | null, openSettings?: () => void, extra: Partial<Parameters<typeof startContentScript>[0]> = {}) {
     startContentScript({
       doc: document,
       initialUrl,
       prefs,
       settings,
       openSettings,
+      ...extra,
       onUrlChange: (cb) => (navigate = cb),
       onPageChange: (cb) => (cartChanged = cb),
       readCart: () => cart,
@@ -223,6 +224,98 @@ describe('startContentScript', () => {
     await flush();
     expect(widgetText()).toContain('Artikel bei Uber Eats günstiger um');
     expect(root()!.querySelector('.big')!.textContent).toBe('0,50 €');
+  });
+
+  describe('remembering the priced cart', () => {
+    type Entry = Parameters<NonNullable<Parameters<typeof startContentScript>[0]['remember']>>[0];
+    let remembered: Entry[];
+    const begin = async () => {
+      remembered = [];
+      start(A, undefined, source(), undefined, { remember: (e) => remembered.push(e), now: () => 1234 });
+      await flush();
+    };
+
+    it('remembers a non-empty cart priced cheaper on Uber Eats', async () => {
+      await begin();
+      cart = [{ name: 'Big Mac', qty: 2 }];
+      cartChanged();
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+      expect(remembered).toHaveLength(1);
+      expect(remembered[0]).toMatchObject({
+        slug: 'mcdonalds-berlin-schlossstr',
+        at: 1234,
+        lines: [{ name: 'Big Mac', qty: 2 }],
+        verdict: 'uber',
+        uberUrl: comparison.uber.url,
+        exact: expect.any(Boolean),
+      });
+      expect(remembered[0]!.savingsCents).toBeGreaterThan(0);
+    });
+
+    it('does not send again when only the render changes', async () => {
+      await begin();
+      cart = [{ name: 'Big Mac', qty: 1 }];
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+      emit({ ...DEFAULT_SETTINGS, theme: 'light' });
+      await flush();
+      cartChanged();
+      await flush();
+      expect(remembered).toHaveLength(1);
+    });
+
+    const mixed = cmp([['Big Mac', 999, 949], ['Fries', 300, 400]]);
+
+    it('sends again when the cart changes on the same venue', async () => {
+      await begin();
+      cart = [{ name: 'Big Mac', qty: 1 }];
+      requests[0]!.d.resolve({ kind: 'result', comparison: mixed });
+      await flush();
+      expect(remembered).toHaveLength(1);
+      cart = [{ name: 'Big Mac', qty: 3 }];
+      cartChanged();
+      await flush();
+      expect(remembered).toHaveLength(2);
+      expect(remembered[1]!.lines).toEqual([{ name: 'Big Mac', qty: 3 }]);
+      expect(remembered[1]!.savingsCents).toBeGreaterThan(remembered[0]!.savingsCents);
+    });
+
+    it('overwrites an uber verdict with wolt when the cart flips, without navigating', async () => {
+      await begin();
+      cart = [{ name: 'Big Mac', qty: 1 }];
+      requests[0]!.d.resolve({ kind: 'result', comparison: mixed });
+      await flush();
+      expect(remembered.map((e) => e.verdict)).toEqual(['uber']);
+      cart = [{ name: 'Fries', qty: 1 }];
+      cartChanged();
+      await flush();
+      expect(remembered.map((e) => e.verdict)).toEqual(['uber', 'wolt']);
+      expect(remembered[1]!.savingsCents).toBeLessThanOrEqual(0);
+    });
+
+    it('sends an identical cart again after leaving and returning to the venue', async () => {
+      await begin();
+      cart = [{ name: 'Big Mac', qty: 1 }];
+      requests[0]!.d.resolve({ kind: 'result', comparison: mixed });
+      await flush();
+      navigate(B);
+      await flush();
+      navigate(A);
+      await flush();
+      requests.at(-1)!.d.resolve({ kind: 'result', comparison: mixed });
+      await flush();
+      expect(remembered).toHaveLength(2);
+    });
+
+    it('does not send for an empty cart', async () => {
+      await begin();
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+      cartChanged();
+      await flush();
+      expect(remembered).toHaveLength(0);
+    });
   });
 
   it('re-prices on cart change without a new request', async () => {
