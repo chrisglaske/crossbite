@@ -77,6 +77,10 @@ A small widget at the bottom right opens into a card:
 
 Collapse it into a pill and it stays collapsed on the next restaurant.
 
+**At checkout**: if your cart was cheaper on Uber Eats when you left the menu, a small note says by how much,
+with a link to the same restaurant there. It only shows while the checkout cart still matches, and ✕ hides it
+for that cart.
+
 <br clear="right">
 
 ### Settings
