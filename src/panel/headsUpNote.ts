@@ -1,40 +1,52 @@
-// Checkout note: a small fixed card telling the user the cart they just priced is cheaper on Uber Eats.
+// Checkout note: a small card (inside Wolt's Summary card when an anchor is given, else fixed below the header) telling the user the cart they just priced is cheaper on Uber Eats.
 import type { HeadsUpView } from '../headsUp';
 import { h } from './dom';
 import { money, S, type Lang } from './strings';
 import { TOKENS, type Theme } from './theme';
 
+const FIXED = `:host { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483000; max-width: min(480px, calc(100vw - 32px)); }
+.note { background: var(--wuc-raised); border: 1px solid var(--wuc-rule); box-shadow: 0 10px 30px rgba(0,0,0,.25); }`;
+const INLINE = `:host { position: static; margin: 0 0 12px; width: 100%; }`;
+
 const STYLE = `
-:host { all: initial; position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483000; display: block;
-  max-width: min(480px, calc(100vw - 32px)); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+:host { all: initial; display: block; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   color: var(--wuc-ink); }
 * { box-sizing: border-box; }
-.note { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px;
-  background: var(--wuc-raised); border: 1px solid var(--wuc-rule); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-.txt { min-width: 0; overflow-wrap: anywhere; }
-.txt b { font-weight: 700; color: var(--wuc-uber-ink); }
-a { color: var(--wuc-wolt-ink); white-space: nowrap; font-weight: 600; }
-button { font: inherit; color: var(--wuc-muted); cursor: pointer; flex: none; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; }
-button:hover { background: var(--wuc-page); }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--wuc-wolt); outline-offset: 2px; }
+.note { padding: 10px 14px; border-radius: 14px; background: var(--wuc-uber-soft); }
+.line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.title { font-weight: 700; color: var(--wuc-uber-ink); }
+.amount { font-weight: 700; font-size: 18px; color: var(--wuc-uber-ink); font-variant-numeric: tabular-nums; text-align: right; }
+.meta { margin-top: 2px; align-items: center; color: var(--wuc-muted); font-size: 12px; }
+.acts { display: flex; align-items: center; gap: 6px; flex: none; }
+a { color: var(--wuc-uber-ink); white-space: nowrap; font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; color: var(--wuc-muted); cursor: pointer; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: transparent; }
+button:hover { background: rgba(127,127,127,.18); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--wuc-uber-ink); outline-offset: 2px; }
 `;
 
-export function mountHeadsUpNote(doc: Document, view: HeadsUpView, lang: Lang, theme: Theme, onDismiss: () => void): { destroy(): void } {
+export function mountHeadsUpNote(doc: Document, view: HeadsUpView, lang: Lang, theme: Theme, onDismiss: () => void, anchor: Element | null = null): { destroy(): void; host: HTMLElement } {
   const t = S[lang];
   const host = h(doc, 'div', { 'data-wuc': 'heads-up', 'data-theme': theme });
   const root = host.attachShadow({ mode: 'open' });
   const style = h(doc, 'style');
-  style.textContent = `:host { ${TOKENS[theme]} }${STYLE}`;
-  const link = h(doc, 'a', { href: view.uberUrl, target: '_blank', rel: 'noopener' }, t.openUber);
+  style.textContent = `:host { ${TOKENS[theme]} }${STYLE}${anchor ? INLINE : FIXED}`;
+  const link = h(doc, 'a', { href: view.uberUrl, target: '_blank', rel: 'noopener', 'aria-label': t.headsUpOpenLabel }, t.headsUpOpen);
   const close = h(doc, 'button', { type: 'button', 'aria-label': t.dismiss }, '✕');
   const destroy = () => host.remove();
   close.addEventListener('click', () => {
     destroy();
     onDismiss();
   });
-  const amount = money(view.savingsCents, lang);
-  const text = view.basis === 'items' ? t.headsUpItems(amount) : t.headsUp(amount, view.exact);
-  root.append(style, h(doc, 'div', { class: 'note', role: 'status', 'aria-live': 'polite' }, h(doc, 'span', { class: 'txt' }, text, ' '), link, close));
-  doc.body.append(host);
-  return { destroy };
+  const amount = t.headsUpAmount(money(view.savingsCents, lang), view.exact);
+  const basis = view.basis === 'items' ? t.headsUpBasisItems : t.headsUpBasisAll;
+  root.append(
+    style,
+    h(doc, 'div', { class: 'note', role: 'status', 'aria-live': 'polite' },
+      h(doc, 'div', { class: 'line' }, h(doc, 'span', { class: 'title' }, t.headsUpTitle), h(doc, 'span', { class: 'amount' }, amount)),
+      h(doc, 'div', { class: 'line meta' }, h(doc, 'span', { class: 'basis' }, basis), h(doc, 'span', { class: 'acts' }, link, close))),
+  );
+  if (anchor) anchor.before(host);
+  else doc.body.append(host);
+  return { destroy, host };
 }

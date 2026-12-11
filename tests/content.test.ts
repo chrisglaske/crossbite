@@ -7,6 +7,7 @@ import type { PrefStore } from '../src/panel/prefs';
 import { buildComparison } from '../src/compare';
 import { DEFAULT_SETTINGS, type Settings } from '../src/settings';
 import type { SettingsSource } from '../src/content';
+import { readFileSync } from 'node:fs';
 import { S } from '../src/panel/strings';
 import type { HeadsUpEntry } from '../src/headsUp';
 import type { Venue } from '../src/model';
@@ -260,7 +261,7 @@ describe('startContentScript', () => {
     it('shows the note on a checkout page with a matching cheaper-on-Uber entry, and no widget', async () => {
       await begin(CHECKOUT, entry());
       expect(recalls).toEqual([SLUG]);
-      expect(noteEl()!.shadowRoot!.textContent).toContain('3,40 € günstiger bei Uber Eats');
+      expect(noteEl()!.shadowRoot!.textContent).toContain('3,40 € günstiger');
       expect(widgetEl()).toBeNull();
       expect(requests).toHaveLength(0);
     });
@@ -282,7 +283,7 @@ describe('startContentScript', () => {
 
     it('shows the items-only wording for an items-basis entry', async () => {
       await begin(CHECKOUT, entry({ basis: 'items' }));
-      expect(noteEl()!.shadowRoot!.textContent).toContain('Artikel 3,40 € günstiger bei Uber Eats');
+      expect(noteEl()!.shadowRoot!.textContent).toContain('Nur Artikel verglichen');
     });
 
     it('shows nothing when the checkout cart differs', async () => {
@@ -339,10 +340,67 @@ describe('startContentScript', () => {
       expect(recalls).toEqual([SLUG]);
     });
 
+    describe('placement in the Summary card', () => {
+      const summary = readFileSync('tests/fixtures/wolt/checkout-summary.html', 'utf8');
+      const payBlock = () => document.querySelector('[data-test-id="SendOrderButton"]')!.parentElement!.parentElement!.parentElement!.parentElement!;
+      const addSummary = () => document.body.insertAdjacentHTML('beforeend', summary);
+
+      it('mounts directly before the pay block', async () => {
+        addSummary();
+        await begin(CHECKOUT, entry());
+        expect(payBlock().previousElementSibling).toBe(noteEl());
+        expect(noteEl()!.shadowRoot!.querySelector('style')!.textContent).not.toContain('position: fixed');
+      });
+
+      it('falls back to the fixed position when there is no summary', async () => {
+        await begin(CHECKOUT, entry());
+        expect(noteEl()!.parentElement).toBe(document.body);
+        expect(noteEl()!.shadowRoot!.querySelector('style')!.textContent).toContain('top: 80px');
+      });
+
+      it('moves into the card once the summary renders after the note', async () => {
+        await begin(CHECKOUT, entry());
+        expect(noteEl()!.parentElement).toBe(document.body);
+        addSummary();
+        cartChanged();
+        expect(document.querySelectorAll('[data-wuc="heads-up"]')).toHaveLength(1);
+        expect(payBlock().previousElementSibling).toBe(noteEl());
+      });
+
+      it('re-inserts the note when Wolt re-renders the summary and drops it', async () => {
+        addSummary();
+        await begin(CHECKOUT, entry());
+        payBlock().parentElement!.remove(); // Wolt drops the whole summary, our node with it
+        addSummary();
+        cartChanged();
+        expect(document.querySelectorAll('[data-wuc="heads-up"]')).toHaveLength(1);
+        expect(payBlock().previousElementSibling).toBe(noteEl());
+      });
+
+      it('falls back to the fixed position when the summary disappears', async () => {
+        addSummary();
+        await begin(CHECKOUT, entry());
+        payBlock().parentElement!.remove();
+        cartChanged();
+        expect(document.querySelectorAll('[data-wuc="heads-up"]')).toHaveLength(1);
+        expect(noteEl()!.parentElement).toBe(document.body);
+      });
+
+      it('does not remount on repeated page changes of a stable page', async () => {
+        addSummary();
+        await begin(CHECKOUT, entry());
+        const first = noteEl();
+        cartChanged();
+        cartChanged();
+        expect(noteEl()).toBe(first);
+        expect(payBlock().previousElementSibling).toBe(first);
+      });
+    });
+
     it('re-mounts with the new language when settings change', async () => {
       await begin(CHECKOUT, entry());
       emit({ ...DEFAULT_SETTINGS, lang: 'en' });
-      expect(noteEl()!.shadowRoot!.textContent).toContain('€3.40 cheaper on Uber Eats');
+      expect(noteEl()!.shadowRoot!.textContent).toContain('€3.40 cheaper');
       expect(document.querySelectorAll('[data-wuc="heads-up"]')).toHaveLength(1);
     });
 
@@ -946,6 +1004,16 @@ describe('isOwnMutation', () => {
     expect(isOwnMutation(rec(document.body, [host]))).toBe(true);
     expect(isOwnMutation(rec(document.body, [], [host]))).toBe(true);
     expect(isOwnMutation(rec(document.body, [host, document.createElement('b')]))).toBe(false);
+  });
+
+  it('treats inserting our host into a Wolt container as our own mutation', () => {
+    document.body.innerHTML = '<div id="card"><div id="pay"></div></div>';
+    const card = document.querySelector('#card')!;
+    const host = document.createElement('div');
+    host.setAttribute('data-wuc', 'heads-up');
+    card.insertBefore(host, card.firstChild);
+    expect(isOwnMutation(rec(card, [host]))).toBe(true);
+    expect(isOwnMutation(rec(card, [], [host]))).toBe(true);
   });
 
   it('ignores mutations from its own markers', () => {

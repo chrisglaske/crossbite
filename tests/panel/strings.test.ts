@@ -92,12 +92,19 @@ describe('new copy', () => {
 
 describe('heads-up strings', () => {
   it('words the checkout note per language and exactness', () => {
-    expect(S.en.headsUp('€3.40', true)).toBe('€3.40 cheaper on Uber Eats');
-    expect(S.en.headsUp('€3.40', false)).toBe('At least €3.40 cheaper on Uber Eats');
-    expect(S.de.headsUp('3,40 €', true)).toBe('3,40 € günstiger bei Uber Eats');
-    expect(S.de.headsUp('3,40 €', false)).toBe('Mindestens 3,40 € günstiger bei Uber Eats');
-    expect(S.en.headsUpItems('€3.40')).toBe('Items €3.40 cheaper on Uber Eats');
-    expect(S.de.headsUpItems('3,40 €')).toBe('Artikel 3,40 € günstiger bei Uber Eats');
+    expect(S.en.headsUpTitle).toBe('Uber Eats');
+    expect(S.en.headsUpAmount('€2.00', true)).toBe('€2.00 cheaper');
+    expect(S.en.headsUpAmount('€2.00', false)).toBe('at least €2.00 cheaper');
+    expect(S.de.headsUpAmount('2,00 €', true)).toBe('2,00 € günstiger');
+    expect(S.de.headsUpAmount('2,00 €', false)).toBe('mindestens 2,00 € günstiger');
+    expect(S.en.headsUpBasisAll).toBe('Items & delivery compared');
+    expect(S.en.headsUpBasisItems).toBe('Items only compared');
+    expect(S.de.headsUpBasisAll).toBe('Artikel & Lieferung verglichen');
+    expect(S.de.headsUpBasisItems).toBe('Nur Artikel verglichen');
+    expect(S.en.headsUpOpen).toBe('Open ↗');
+    expect(S.de.headsUpOpen).toBe('Öffnen ↗');
+    expect(S.en.headsUpOpenLabel).toBe('Open on Uber Eats');
+    expect(S.de.headsUpOpenLabel).toBe('Bei Uber Eats öffnen');
     expect(S.en.dismiss).toBe('Dismiss');
     expect(S.de.dismiss).toBe('Ausblenden');
   });

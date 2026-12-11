@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { checkoutSlugFromUrl, readCheckoutCart } from '../../src/wolt/checkout';
+import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart } from '../../src/wolt/checkout';
 
 const html = readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt/checkout.html'), 'utf8');
 
@@ -67,5 +67,32 @@ describe('readCheckoutCart', () => {
     }
     document.body.innerHTML = list(item('Big Mac', '1') + '<div data-test-id="CartItem"></div>');
     expect(readCheckoutCart(document)).toBeNull();
+  });
+});
+
+describe('findSummaryAnchor', () => {
+  const summary = readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt/checkout-summary.html'), 'utf8');
+  beforeEach(() => {
+    document.body.innerHTML = summary;
+  });
+
+  it('returns the pay block, right after the Total row block', () => {
+    const anchor = findSummaryAnchor(document)!;
+    expect(anchor.querySelector('[data-test-id="SendOrderButton"]')).not.toBeNull();
+    expect(anchor.previousElementSibling!.querySelector('[data-test-id="PricePickerTotalRow"]')).not.toBeNull();
+    expect(anchor.querySelector('[data-test-id="PricePickerTotalRow"]')).toBeNull();
+  });
+
+  it('is null without the Total row or without the Pay now button', () => {
+    document.querySelector('[data-test-id="PricePickerTotalRow"]')!.remove();
+    expect(findSummaryAnchor(document)).toBeNull();
+    document.body.innerHTML = summary;
+    document.querySelector('[data-test-id="SendOrderButton"]')!.remove();
+    expect(findSummaryAnchor(document)).toBeNull();
+  });
+
+  it('is null on a page without a summary', () => {
+    document.body.innerHTML = '<div></div>';
+    expect(findSummaryAnchor(document)).toBeNull();
   });
 });

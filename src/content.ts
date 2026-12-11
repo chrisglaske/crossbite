@@ -3,7 +3,7 @@
 import type { CompareRequest, CompareResponse, DismissRequest, OpenSettingsRequest, RecallRequest, RememberRequest } from './background';
 import { headsUpFor, type HeadsUpEntry } from './headsUp';
 import { mountHeadsUpNote } from './panel/headsUpNote';
-import { checkoutSlugFromUrl, readCheckoutCart } from './wolt/checkout';
+import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart } from './wolt/checkout';
 import { applyFilter, clearFilter, effectiveFilter, type Filter } from './panel/filters';
 import { DEFAULT_PREFS, loadPrefs, newVisit, onCart, savePrefs, type PrefStore, type Prefs, type Visit } from './panel/prefs';
 import type { PanelState } from './panel/state';
@@ -148,14 +148,17 @@ export function startContentScript(deps: {
     const lang = woltLang(settings, currentUrl);
     const theme = woltTheme(settings, deps.doc);
     const key = JSON.stringify([view, lang, theme]);
-    if (c.note && c.noteKey === key) return;
+    const anchor = findSummaryAnchor(deps.doc);
+    const host = c.note?.host;
+    const placed = host != null && host.isConnected && (anchor ? host.nextElementSibling === anchor : host.parentElement === deps.doc.body);
+    if (c.note && c.noteKey === key && placed) return;
     c.note?.destroy();
     c.noteKey = key;
     c.note = mountHeadsUpNote(deps.doc, view, lang, theme, () => {
       c.dismissed = true;
       c.note = c.noteKey = null;
       deps.dismiss?.(c.slug);
-    });
+    }, anchor);
   };
 
   /** Poll for the checkout cart (it renders late), as the venue read does: every 250 ms, up to 5 s. */

@@ -39,3 +39,16 @@ export function readCheckoutCart(doc: Document): CheckoutLine[] | null {
   }
   return [...byName].map(([name, qty]) => ({ name, qty }));
 }
+
+/**
+ * The "pay block" of Wolt's checkout Summary card: the child of the card that holds the Pay now button,
+ * found by walking up from the button until the parent also holds the Total row. Null if either is missing.
+ */
+export function findSummaryAnchor(doc: Document): Element | null {
+  const button = doc.querySelector('[data-test-id="SendOrderButton"]');
+  if (!button || !doc.querySelector('[data-test-id="PricePickerTotalRow"]')) return null;
+  for (let el: Element = button; el.parentElement; el = el.parentElement) {
+    if (el.parentElement.querySelector('[data-test-id="PricePickerTotalRow"]')) return el;
+  }
+  return null;
+}
