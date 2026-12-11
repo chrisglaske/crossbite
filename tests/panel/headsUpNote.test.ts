@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountHeadsUpNote } from '../../src/panel/headsUpNote';
 import { TOKENS } from '../../src/panel/theme';
 
-const view = { savingsCents: 340, exact: true, basis: 'all-in' as const, uberUrl: 'https://www.ubereats.com/store/x/abc' };
+const view = { verdict: 'uber' as const, savingsCents: 340, exact: true, basis: 'all-in' as const, uberUrl: 'https://www.ubereats.com/store/x/abc' };
 const host = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
 
 describe('mountHeadsUpNote', () => {
@@ -124,5 +124,76 @@ describe('mountHeadsUpNote', () => {
   it.each(['light', 'dark'] as const)('applies the %s theme tokens', (theme) => {
     mountHeadsUpNote(document, view, 'en', theme, () => {});
     expect(host()!.shadowRoot!.querySelector('style')!.textContent).toContain(TOKENS[theme]);
+  });
+
+  describe('same and wolt variants', () => {
+    const same = { ...view, verdict: 'same' as const, savingsCents: 0 };
+    const wolt = { ...view, verdict: 'wolt' as const, savingsCents: 150 };
+
+    it('same: texts in English for both bases', () => {
+      mountHeadsUpNote(document, same, 'en', 'light', () => {});
+      expect(text('.title')).toBe('Uber Eats');
+      expect(text('.amount')).toBe('Same price');
+      expect(text('.basis')).toBe('Good to order here · items & delivery compared');
+      document.body.innerHTML = '';
+      mountHeadsUpNote(document, { ...same, basis: 'items' }, 'en', 'light', () => {});
+      expect(text('.basis')).toBe('Good to order here · items only compared');
+    });
+
+    it('same: texts in German for both bases', () => {
+      mountHeadsUpNote(document, same, 'de', 'light', () => {});
+      expect(text('.title')).toBe('Uber Eats');
+      expect(text('.amount')).toBe('Gleicher Preis');
+      expect(text('.basis')).toBe('Hier gut bestellen · Artikel & Lieferung verglichen');
+      document.body.innerHTML = '';
+      mountHeadsUpNote(document, { ...same, basis: 'items' }, 'de', 'light', () => {});
+      expect(text('.basis')).toBe('Hier gut bestellen · nur Artikel verglichen');
+    });
+
+    it('wolt: exact and "at least" amounts, never negative', () => {
+      mountHeadsUpNote(document, wolt, 'en', 'light', () => {});
+      expect(text('.title')).toBe('Wolt');
+      expect(text('.amount')).toBe('€1.50 cheaper');
+      expect(text('.basis')).toBe('Than Uber Eats · good to order here');
+      document.body.innerHTML = '';
+      mountHeadsUpNote(document, { ...wolt, exact: false }, 'en', 'light', () => {});
+      expect(text('.amount')).toBe('at least €1.50 cheaper');
+    });
+
+    it('wolt: German', () => {
+      mountHeadsUpNote(document, wolt, 'de', 'light', () => {});
+      expect(text('.title')).toBe('Wolt');
+      expect(text('.amount')).toBe('1,50 € günstiger');
+      expect(text('.basis')).toBe('Als bei Uber Eats · hier gut bestellen');
+      document.body.innerHTML = '';
+      mountHeadsUpNote(document, { ...wolt, exact: false }, 'de', 'light', () => {});
+      expect(text('.amount')).toBe('mindestens 1,50 € günstiger');
+    });
+
+    it.each([['same', same], ['wolt', wolt]] as const)('%s: no link, dismiss works, blue tokens', (_n, v) => {
+      const onDismiss = vi.fn();
+      mountHeadsUpNote(document, v, 'en', 'light', onDismiss);
+      const root = host()!.shadowRoot!;
+      expect(root.querySelector('a')).toBeNull();
+      const css = root.querySelector('style')!.textContent!;
+      expect(css).toContain('var(--wuc-wolt-soft)');
+      expect(css).toContain('var(--wuc-wolt-ink)');
+      root.querySelector('button')!.click();
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(host()).toBeNull();
+    });
+
+    it('uber variant still uses the green tokens and has the link', () => {
+      mountHeadsUpNote(document, view, 'en', 'light', () => {});
+      const root = host()!.shadowRoot!;
+      expect(root.querySelector('a')).not.toBeNull();
+      expect(root.querySelector('style')!.textContent).not.toContain('var(--wuc-wolt-soft)');
+    });
+
+    it('keeps the inline spacing on .note for the blue variants', () => {
+      document.body.innerHTML = '<div id="pay"></div>';
+      mountHeadsUpNote(document, same, 'en', 'dark', () => {}, document.querySelector('#pay'));
+      expect(host()!.shadowRoot!.querySelector('style')!.textContent).toContain('.note { margin: 16px 0 4px; }');
+    });
   });
 });

@@ -32,7 +32,7 @@ describe('cartsMatch', () => {
 describe('headsUpFor', () => {
   const now = 1_000 + 5 * 60_000;
   it('returns the view when fresh, cheaper on Uber and the carts match', () =>
-    expect(headsUpFor(entry(), lines, now)).toEqual({ savingsCents: 150, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
+    expect(headsUpFor(entry(), lines, now)).toEqual({ verdict: 'uber', savingsCents: 150, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
   it('passes the basis through', () => expect(headsUpFor(entry({ basis: 'items' }), lines, now)).toMatchObject({ basis: 'items' }));
   it('is null without an entry or checkout cart', () => {
     expect(headsUpFor(null, lines, now)).toBeNull();
@@ -43,9 +43,22 @@ describe('headsUpFor', () => {
     expect(headsUpFor(entry(), lines, 1_000 + HEADS_UP_MAX_AGE_MS)).toBeNull();
   });
   it('treats a future timestamp as fresh', () => expect(headsUpFor(entry({ at: now + 5000 }), lines, now)).not.toBeNull());
-  it.each(['wolt', 'same', 'incomplete', 'empty'] as const)('is null for verdict %s', (verdict) =>
+  it.each(['incomplete', 'empty'] as const)('is null for verdict %s', (verdict) =>
     expect(headsUpFor(entry({ verdict }), lines, now)).toBeNull());
-  it('is null without positive savings', () => expect(headsUpFor(entry({ savingsCents: 0 }), lines, now)).toBeNull());
+  it('passes a same verdict through with zero savings', () =>
+    expect(headsUpFor(entry({ verdict: 'same', savingsCents: 0 }), lines, now)).toEqual({ verdict: 'same', savingsCents: 0, exact: true, basis: 'all-in', uberUrl: 'https://www.ubereats.com/store/x' }));
+  it('shows a wolt verdict with the absolute saving', () =>
+    expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: -150 }), lines, now)).toMatchObject({ verdict: 'wolt', savingsCents: 150 }));
+  it('is null for a wolt verdict with savings of zero or more', () => {
+    expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: 0 }), lines, now)).toBeNull();
+    expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: 150 }), lines, now)).toBeNull();
+  });
+  it('is null for an uber verdict without positive savings', () => {
+    expect(headsUpFor(entry({ savingsCents: 0 }), lines, now)).toBeNull();
+    expect(headsUpFor(entry({ savingsCents: -5 }), lines, now)).toBeNull();
+  });
+  it('falls back to all-in for an old entry without basis', () =>
+    expect(headsUpFor(entry({ basis: undefined as never }), lines, now)).toMatchObject({ basis: 'all-in' }));
   it('is null when the carts differ', () => expect(headsUpFor(entry(), [lines[0]], now)).toBeNull());
   it('is null once dismissed', () => expect(headsUpFor(entry({ dismissed: true }), lines, now)).toBeNull());
 });

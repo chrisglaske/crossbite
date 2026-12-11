@@ -266,6 +266,32 @@ describe('startContentScript', () => {
       expect(requests).toHaveLength(0);
     });
 
+    it('shows the Same price strip for a matching same entry', async () => {
+      await begin(CHECKOUT, entry({ verdict: 'same', savingsCents: 0 }));
+      expect(noteEl()!.shadowRoot!.textContent).toContain('Gleicher Preis');
+      expect(noteEl()!.shadowRoot!.querySelector('a')).toBeNull();
+    });
+
+    it('shows the Wolt cheaper strip with the absolute amount for a wolt entry', async () => {
+      await begin(CHECKOUT, entry({ verdict: 'wolt', savingsCents: -150 }));
+      const amount = noteEl()!.shadowRoot!.querySelector('.amount')!.textContent!;
+      expect(amount).toBe('1,50 € günstiger');
+      expect(amount).not.toMatch(/[-−]/);
+    });
+
+    it('remounts with the new variant when the verdict changes for the same cart', async () => {
+      const e = entry({ verdict: 'same', savingsCents: 0 });
+      await begin(CHECKOUT, e);
+      expect(noteEl()!.shadowRoot!.textContent).toContain('Gleicher Preis');
+      e.verdict = 'uber';
+      e.savingsCents = 340;
+      cartChanged();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelectorAll('[data-wuc="heads-up"]')).toHaveLength(1);
+      expect(noteEl()!.shadowRoot!.textContent).toContain('3,40 € günstiger');
+      expect(noteEl()!.shadowRoot!.querySelector('a')).not.toBeNull();
+    });
+
     it('shows nothing and raises no unhandled rejection when reading the checkout cart throws', async () => {
       const unhandled = vi.fn();
       process.on('unhandledRejection', unhandled);

@@ -59,6 +59,12 @@ export interface Strings {
   headsUpBasisItems: string;
   headsUpOpen: string;
   headsUpOpenLabel: string;
+  headsUpSame: string;
+  headsUpSameBasisAll: string;
+  headsUpSameBasisItems: string;
+  headsUpWoltTitle: string;
+  headsUpWoltAmount(amount: string, exact: boolean): string;
+  headsUpWoltBasis: string;
   dismiss: string;
   distance(km: string): string;
   freeExtra(name: string, n: number): string;
@@ -152,6 +158,12 @@ const en: Strings = {
   headsUpBasisItems: 'Items only compared',
   headsUpOpen: 'Open ↗',
   headsUpOpenLabel: 'Open on Uber Eats',
+  headsUpSame: 'Same price',
+  headsUpSameBasisAll: 'Good to order here · items & delivery compared',
+  headsUpSameBasisItems: 'Good to order here · items only compared',
+  headsUpWoltTitle: 'Wolt',
+  headsUpWoltAmount: (a, exact) => `${exact ? '' : 'at least '}${a} cheaper`,
+  headsUpWoltBasis: 'Than Uber Eats · good to order here',
   dismiss: 'Dismiss',
   distance: (km) => `${km} km from this Wolt branch`,
   freeExtra: (name, n) => `Add ${n} more ${name}, it's free`,
@@ -244,6 +256,12 @@ const de: Strings = {
   headsUpBasisItems: 'Nur Artikel verglichen',
   headsUpOpen: 'Öffnen ↗',
   headsUpOpenLabel: 'Bei Uber Eats öffnen',
+  headsUpSame: 'Gleicher Preis',
+  headsUpSameBasisAll: 'Hier gut bestellen · Artikel & Lieferung verglichen',
+  headsUpSameBasisItems: 'Hier gut bestellen · nur Artikel verglichen',
+  headsUpWoltTitle: 'Wolt',
+  headsUpWoltAmount: (a, exact) => `${exact ? '' : 'mindestens '}${a} günstiger`,
+  headsUpWoltBasis: 'Als bei Uber Eats · hier gut bestellen',
   dismiss: 'Ausblenden',
   distance: (km) => `${km} km von dieser Wolt-Filiale`,
   freeExtra: (name, n) => `Noch ${n} × ${name} hinzufügen, dann gratis`,

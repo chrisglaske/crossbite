@@ -1,5 +1,5 @@
 // Remembers, per restaurant, that the last priced cart was cheaper on Uber Eats,
-// so Wolt's checkout page can mention it.
+// so Wolt's checkout page can mention it (also when it was the same price or cheaper on Wolt).
 import type { CartPrice } from './deals';
 import { normalizeName } from './match/normalize';
 
@@ -21,6 +21,8 @@ export interface HeadsUpEntry {
 }
 
 export interface HeadsUpView {
+  verdict: 'uber' | 'wolt' | 'same';
+  /** absolute amount, never negative */
   savingsCents: number;
   exact: boolean;
   basis: 'all-in' | 'items';
@@ -46,10 +48,14 @@ export function cartsMatch(a: Line[], b: Line[]): boolean {
 
 export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number): HeadsUpView | null {
   if (!entry || !checkout) return null;
-  if (entry.dismissed || entry.verdict !== 'uber' || !(entry.savingsCents > 0)) return null;
+  if (entry.dismissed) return null;
+  const v = entry.verdict;
+  if (v !== 'uber' && v !== 'wolt' && v !== 'same') return null;
+  if (v === 'uber' && !(entry.savingsCents > 0)) return null;
+  if (v === 'wolt' && !(entry.savingsCents < 0)) return null;
   if (!(entry.at > now || now - entry.at < HEADS_UP_MAX_AGE_MS)) return null;
   if (!cartsMatch(entry.lines, checkout)) return null;
-  return { savingsCents: entry.savingsCents, exact: entry.exact, basis: entry.basis ?? 'all-in', uberUrl: entry.uberUrl };
+  return { verdict: v, savingsCents: v === 'same' ? 0 : Math.abs(entry.savingsCents), exact: entry.exact, basis: entry.basis ?? 'all-in', uberUrl: entry.uberUrl };
 }
 
 export interface HeadsUpStore {
