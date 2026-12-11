@@ -292,6 +292,27 @@ describe('parseWoltSearch', () => {
     expect(res.every((c) => c.brand === "McDonald's")).toBe(true);
     expect(res[0]!.url.startsWith('https://wolt.com/en/deu/berlin/restaurant/')).toBe(true);
   });
+  const withVenues = (...names: [string, string][]) => {
+    const json = fx('search.json');
+    json.sections[0].items.push(
+      ...names.map(([name, slug]) => ({ venue: { name, slug, delivers: true, online: true, location: [13.32, 52.46] } })),
+    );
+    return json;
+  };
+  it('matches an Uber store title by its part before the city word', () => {
+    const json = withVenues(["Domino's Pizza Berlin Steglitz", 'dominos-steglitz']);
+    const res = parseWoltSearch(json, 'de', "Domino's Berlin Steglitz").filter((c) => c.brand === "Domino's Berlin Steglitz");
+    expect(res.map((c) => c.id)).toEqual(['dominos-steglitz']);
+  });
+  it('an independent store title with no Wolt venue yields no candidates', () => {
+    const res = parseWoltSearch(fx('search.json'), 'de', 'Samakki Talad Thai').filter((c) => c.brand === 'Samakki Talad Thai');
+    expect(res).toEqual([]);
+  });
+  it('a store title without the city word matches only venues starting with it', () => {
+    const json = withVenues(['Burgermeister Schloßstraße', 'burgermeister-schlossstr'], ['Burgermeister Kreuzberg', 'burgermeister-xberg']);
+    const res = parseWoltSearch(json, 'de', 'Burgermeister Schloßstraße').filter((c) => c.brand === 'Burgermeister Schloßstraße');
+    expect(res.map((c) => c.id)).toEqual(['burgermeister-schlossstr']);
+  });
   it('throws ParseError on a malformed response', () => {
     expect(() => parseWoltSearch({})).toThrow(ParseError);
   });

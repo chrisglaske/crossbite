@@ -205,6 +205,23 @@ describe('Uber Eats home', () => {
     expect(await handleCompare(ureq, deps)).toEqual({ kind: 'no-branch', home: 'uber', venue: uberVenue });
   });
 
+  it('searches Wolt by the store title when the Uber chain name is an internal key', async () => {
+    const dominos: Venue = { ...uberVenue, name: "Domino's Berlin Steglitz", brand: 'germany_dominos' };
+    deps.uber.store = async (id) => (calls.push(`uber.store ${id}`), dominos);
+    woltCandidates = [{ ...branch('dominos-steglitz', 0.002), name: "Domino's Pizza Berlin Steglitz", brand: "Domino's Berlin Steglitz" }];
+    const res = await handleCompare(ureq, deps);
+    expect(calls).toContain("wolt.search Domino's Berlin Steglitz 52.4635");
+    expect(res.kind === 'result' && res.comparison.awayBranchId).toBe('dominos-steglitz');
+  });
+
+  it('an independent Uber store with no Wolt venue gives no-branch named after the store', async () => {
+    const indie: Venue = { ...uberVenue, name: 'Samakki Talad Thai', brand: '' };
+    deps.uber.store = async (id) => (calls.push(`uber.store ${id}`), indie);
+    woltCandidates = [];
+    expect(await handleCompare(ureq, deps)).toEqual({ kind: 'no-branch', home: 'uber', venue: { ...indie, brand: 'Samakki Talad Thai' } });
+    expect(calls).toContain('wolt.search Samakki Talad Thai 52.4635');
+  });
+
   it('stored pair wins over nearest', async () => {
     await pairs().save({ wolt: 'far', uber: 'u', chosen: true });
     const res = await handleCompare(ureq, deps);

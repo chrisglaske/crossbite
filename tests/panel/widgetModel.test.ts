@@ -269,7 +269,7 @@ describe('widgetView: result cases', () => {
 
   it('message states are pill-only', () => {
     const msg = (s: PanelState) => widgetView(s, 'en', 'uber', true);
-    expect(msg({ kind: 'loading' })).toEqual({
+    expect(msg({ kind: 'loading', home: 'wolt' })).toEqual({
       pill: { mark: 'info', lead: '', rest: 'Checking Uber Eats…', link: null, openable: false },
       card: null,
       activeFilter: null,
@@ -388,6 +388,33 @@ describe('direction and branch switcher', () => {
     expect(widgetView({ kind: 'no-branch', home: 'uber', venue: uber }, 'en', 'all', true).pill.rest).toBe("No McDonald's nearby on Wolt");
     expect(widgetView({ kind: 'no-branch', home: 'uber', venue: uber }, 'de', 'all', true).pill.rest).toBe("Kein McDonald's in der Nähe bei Wolt");
     expect(widgetView({ kind: 'no-branch', home: 'wolt', venue: wolt }, 'en', 'all', true).pill.rest).toBe(S.en.noBranch("McDonald's"));
+  });
+
+  it('Uber home no-branch pill: Not on Wolt, falling back to the store name without a brand', () => {
+    expect(widgetView({ kind: 'no-branch', home: 'uber', venue: uber }, 'en', 'all', true).pill).toMatchObject({ lead: 'Not on Wolt', rest: "No McDonald's nearby on Wolt" });
+    expect(widgetView({ kind: 'no-branch', home: 'uber', venue: uber }, 'de', 'all', true).pill).toMatchObject({ lead: 'Nicht bei Wolt', rest: "Kein McDonald's in der Nähe bei Wolt" });
+    const indie = { ...uber, name: 'Samakki Talad Thai', brand: '' };
+    expect(widgetView({ kind: 'no-branch', home: 'uber', venue: indie }, 'en', 'all', true).pill.rest).toBe('No Samakki Talad Thai nearby on Wolt');
+    expect(widgetView({ kind: 'no-branch', home: 'uber', venue: indie }, 'de', 'all', true).pill.rest).toBe('Kein Samakki Talad Thai in der Nähe bei Wolt');
+  });
+
+  it('Uber home: notes and empty-match text name Wolt as the away app', () => {
+    const uberCart = (lines: { name: string; qty: number }[], lang: 'en' | 'de') => {
+      const c = buildComparison(wolt, uber, { distanceKm: 0.4, ambiguous: false }, here, here, 'uber', wOpts);
+      return widgetView({ kind: 'result', comparison: c, cart: priceCart(lines, c) }, lang, 'all', true);
+    };
+    const some = [{ name: 'Big Mac', qty: 1 }, { name: 'Ghost', qty: 1 }];
+    expect(uberCart(some, 'en').card!.notes[0]).toBe("1 item isn't on Wolt, left out");
+    expect(uberCart(some, 'de').card!.notes[0]).toBe('1 Artikel ist nicht bei Wolt, ausgelassen');
+    expect(uberCart([...some, { name: 'Ghost 2', qty: 1 }], 'de').card!.notes[0]).toBe('2 Artikel sind nicht bei Wolt, ausgelassen');
+    expect(uberCart(one('Ghost'), 'en').pill.rest).toBe('None of your items are on Wolt');
+    expect(uberCart(one('Ghost'), 'de').card!.kicker).toBe('Keiner deiner Artikel ist bei Wolt');
+  });
+
+  it('loading names the app being checked', () => {
+    expect(widgetView({ kind: 'loading', home: 'uber' }, 'en', 'all', true).pill.rest).toBe('Checking Wolt…');
+    expect(widgetView({ kind: 'loading', home: 'uber' }, 'de', 'all', true).pill.rest).toBe('Wolt wird geprüft…');
+    expect(widgetView({ kind: 'loading', home: 'wolt' }, 'de', 'all', true).pill.rest).toBe('Uber Eats wird geprüft…');
   });
 
   it('Uber home: Uber winning hides the Wolt button', () => {

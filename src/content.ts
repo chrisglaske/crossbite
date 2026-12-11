@@ -75,7 +75,7 @@ export function startContentScript(deps: {
   let shownKey: string | null = null;
   let settings: Settings = { ...DEFAULT_SETTINGS };
   /** the last panel state that wasn't a result, so a settings change can redraw it */
-  let message: PanelState = { kind: 'loading' };
+  let message: PanelState = { kind: 'loading', home: site.app };
   let lastLangWritten: string | null = null;
   /** the last cart sent to remember(), so re-renders don't resend it */
   let rememberedKey: string | null = null;
@@ -246,7 +246,7 @@ export function startContentScript(deps: {
       comparison = null;
       shownKey = null;
     }
-    renderState({ kind: 'loading' });
+    renderState({ kind: 'loading', home: site.app });
     site
       .compareRequest(slug, url, pick)
       .then((req) => (current() ? deps.send(req) : undefined))
@@ -310,7 +310,7 @@ export function startContentScript(deps: {
       return;
     }
     widget ??= mountWidget(deps.doc, handlers, (d) => site.widgetAnchor(d));
-    renderState({ kind: 'loading' });
+    renderState({ kind: 'loading', home: site.app });
 
     request(url, undefined);
   }

@@ -10,7 +10,26 @@ export interface WoltClient {
   search(brand: string, at: { lat: number; lon: number }): Promise<BranchCandidate[]>;
 }
 
-export function createWoltClient(fetchFn: typeof fetch): WoltClient {
+const LIST_TTL_MS = 10 * 60 * 1000;
+
+export function createWoltClient(fetchFn: typeof fetch, now: () => number = () => Date.now()): WoltClient {
+  // Wolt rate-limits (429) the ~840-venue list, so keep the raw JSON per rounded location. Raw, not parsed,
+  // because parseWoltSearch's brand hint changes how branches are labelled. Failures are never kept.
+  const lists = new Map<string, { at: number; json: Promise<unknown> }>();
+  function restaurantList(at: { lat: number; lon: number }): Promise<unknown> {
+    const key = `${at.lat.toFixed(3)},${at.lon.toFixed(3)}`;
+    const hit = lists.get(key);
+    if (hit && now() - hit.at < LIST_TTL_MS) return hit.json;
+    const q = new URLSearchParams({ lat: String(at.lat), lon: String(at.lon) });
+    const json = get(`${API}/v1/pages/restaurants?${q}`);
+    const entry = { at: now(), json };
+    lists.set(key, entry);
+    json.catch(() => {
+      if (lists.get(key) === entry) lists.delete(key);
+    });
+    return json;
+  }
+
   async function get(url: string): Promise<unknown> {
     const res = await fetchFn(url);
     if (!res.ok) throw new Error(`Wolt request failed: HTTP ${res.status}`);
@@ -19,13 +38,10 @@ export function createWoltClient(fetchFn: typeof fetch): WoltClient {
 
   return {
     async search(brand, at) {
-      const res = await fetchFn(`${API}/v1/pages/search`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ q: brand, target: null, lat: at.lat, lon: at.lon }),
-      });
-      if (!res.ok) throw new Error(`Wolt request failed: HTTP ${res.status}`);
-      return parseWoltSearch(await res.json(), 'de', brand);
+      // Wolt's search is a POST that its CDN refuses unless it comes from wolt.com itself, so
+      // read the public list of restaurants delivering here and keep the brand's branches.
+      const list = await restaurantList(at);
+      return parseWoltSearch(list, 'de', brand).filter((c) => c.brand === brand);
     },
     async venue(slug, url, at, page) {
       const s = encodeURIComponent(slug);

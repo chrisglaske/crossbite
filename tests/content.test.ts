@@ -1124,7 +1124,7 @@ describe('startContentScript on Uber Eats', () => {
     navigate(UB);
     expect(tagsIn(document)).toBe(0);
     expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
-    expect(widgetText()).toContain('wird geprüft'); // loading for store B
+    expect(widgetText()).toContain('Wolt wird geprüft…'); // loading for store B names the app being checked
     await settle();
     expect(requests[1]!.req).toEqual({ type: 'compare', home: 'uber', storeId: '00000000-0000-0000-0000-000000000000', url: UB });
     requests[1]!.d.resolve({ kind: 'result', comparison: uberCmp });

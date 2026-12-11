@@ -191,6 +191,10 @@ export function parseWoltHeader(root: ParentNode): WoltPageInfo {
 export function parseWoltSearch(json: unknown, lang: Lang = 'de', brand?: string): BranchCandidate[] {
   const root = obj(json, 'search');
   const city = str(root.city, 'search.city');
+  const cityWord = new RegExp(`\\s${city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i');
+  // An Uber store title ("Domino's Berlin Steglitz") names the branch after the city; match on the part before it.
+  const hintCut = brand ? brand.search(cityWord) : -1;
+  const nb = brand ? normalizeName(hintCut > 0 ? brand.slice(0, hintCut) : brand) : '';
   const out: BranchCandidate[] = [];
   arr(root.sections, 'search.sections').forEach((sec, i) => {
     const s = obj(sec, `sections[${i}]`);
@@ -202,9 +206,8 @@ export function parseWoltSearch(json: unknown, lang: Lang = 'de', brand?: string
       const name = str(v.name, 'venue.name');
       const slug = str(v.slug, 'venue.slug');
       const loc = arr(v.location, 'venue.location');
-      const nb = brand ? normalizeName(brand) : '';
       const nn = normalizeName(name);
-      const cut = name.search(new RegExp(`\\s${city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i'));
+      const cut = name.search(cityWord);
       const candBrand = brand && nb && (nn === nb || nn.startsWith(`${nb} `)) ? brand : cut > 0 ? name.slice(0, cut).trim() : brandFromName(name);
       out.push({
         id: slug,

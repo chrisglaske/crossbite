@@ -48,22 +48,96 @@ describe('createWoltClient', () => {
     await expect(createWoltClient(fn).venue('x', URL_, at, page)).rejects.toThrow(/429/);
   });
 
-  it('search POSTs brand and coords', async () => {
-    const calls: { url: string; init: RequestInit }[] = [];
-    const fn = (async (url: string, init: RequestInit) => {
+  it('search GETs the nearby restaurant list and keeps the brand\'s branches', async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const list = JSON.parse(raw('search.json')) as { sections: { items: unknown[] }[] };
+    list.sections[0]!.items.push({
+      venue: { name: 'Burger Palace Steglitz', slug: 'burger-palace', delivers: true, online: true, location: [13.32, 52.46] },
+    });
+    const fn = (async (url: string, init?: RequestInit) => {
       calls.push({ url, init });
-      return new Response(raw('search.json'));
+      return new Response(JSON.stringify(list));
     }) as unknown as typeof fetch;
     const res = await createWoltClient(fn).search("McDonald's", { lat: 1, lon: 2 });
     expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toBe('https://consumer-api.wolt.com/v1/pages/search');
-    expect(calls[0]!.init.method).toBe('POST');
-    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ q: "McDonald's", target: null, lat: 1, lon: 2 });
+    expect(calls[0]!.url).toBe('https://consumer-api.wolt.com/v1/pages/restaurants?lat=1&lon=2');
+    expect(calls[0]!.init?.method ?? 'GET').toBe('GET');
     expect(res.length).toBeGreaterThan(0);
     expect(res.every((c) => c.brand === "McDonald's")).toBe(true);
+    expect(res.some((c) => c.id === 'burger-palace')).toBe(false);
   });
   it('search rejects with the status on a non-2xx response', async () => {
     const { fn } = stubFetch(429);
     await expect(createWoltClient(fn).search('x', at)).rejects.toThrow(/429/);
+  });
+  describe('restaurant list cache', () => {
+    const listJson = raw('search.json');
+    function listFetch(failFirst = false) {
+      let n = 0;
+      const fn = (async () => {
+        n++;
+        if (failFirst && n === 1) return new Response('nope', { status: 429 });
+        return new Response(listJson);
+      }) as unknown as typeof fetch;
+      return { fn, count: () => n };
+    }
+    const MIN = 60_000;
+
+    it('serves different brands at the same rounded location from one fetch', async () => {
+      const { fn, count } = listFetch();
+      const c = createWoltClient(fn, () => 0);
+      await c.search("McDonald's", { lat: 52.46301, lon: 13.32601 });
+      await c.search('Burger King', { lat: 52.46349, lon: 13.32649 });
+      expect(count()).toBe(1);
+    });
+
+    it('refetches after 10 minutes', async () => {
+      const { fn, count } = listFetch();
+      let t = 0;
+      const c = createWoltClient(fn, () => t);
+      await c.search("McDonald's", at);
+      t = 10 * MIN - 1;
+      await c.search("McDonald's", at);
+      expect(count()).toBe(1);
+      t = 10 * MIN;
+      await c.search("McDonald's", at);
+      expect(count()).toBe(2);
+    });
+
+    it('refetches for a different location', async () => {
+      const { fn, count } = listFetch();
+      const c = createWoltClient(fn, () => 0);
+      await c.search("McDonald's", at);
+      await c.search("McDonald's", { lat: 52.4645, lon: 13.3265 });
+      expect(count()).toBe(2);
+    });
+
+    it('shares one in-flight request between concurrent searches', async () => {
+      const { fn, count } = listFetch();
+      const c = createWoltClient(fn, () => 0);
+      await Promise.all([c.search("McDonald's", at), c.search('Burger King', at)]);
+      expect(count()).toBe(1);
+    });
+
+    it('does not cache a failed fetch', async () => {
+      const { fn, count } = listFetch(true);
+      const c = createWoltClient(fn, () => 0);
+      await expect(c.search("McDonald's", at)).rejects.toThrow(/429/);
+      await expect(c.search("McDonald's", at)).resolves.toBeDefined();
+      expect(count()).toBe(2);
+    });
+
+    it('does not cache a thrown fetch', async () => {
+      let n = 0;
+      const fn = (async () => {
+        n++;
+        if (n === 1) throw new Error('offline');
+        return new Response(listJson);
+      }) as unknown as typeof fetch;
+      const c = createWoltClient(fn, () => 0);
+      await expect(c.search("McDonald's", at)).rejects.toThrow(/offline/);
+      await c.search("McDonald's", at);
+      expect(n).toBe(2);
+    });
   });
 });

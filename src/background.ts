@@ -2,6 +2,7 @@
 import { ParseError, type Venue } from './model';
 import { buildComparison, type App, type BranchOption, type Comparison } from './compare';
 import { AMBIGUOUS_KM, rankBranches, type RankedBranch } from './match/branch';
+import { normalizeName } from './match/normalize';
 import { pairStore, type PairStore } from './pairs';
 import { woltPlusStore, type WoltPlusStore } from './membership';
 import { createUberClient, NoUberAddress } from './ubereats/client';
@@ -134,6 +135,17 @@ async function choose(
   return { picked: best, ambiguous: second != null && second.distanceKm - best.distanceKm <= AMBIGUOUS_KM };
 }
 
+/**
+ * Uber's chain name is sometimes an internal key ("germany_dominos") and is empty for independent
+ * stores, so search Wolt by the chain name only when the store title starts with it, else by the title.
+ */
+function withSearchBrand(uber: Venue): Venue {
+  const chain = normalizeName(uber.brand);
+  const title = normalizeName(uber.name);
+  const brand = chain && (title === chain || title.startsWith(`${chain} `)) ? uber.brand : uber.name;
+  return brand === uber.brand ? uber : { ...uber, brand };
+}
+
 export async function handleCompare(req: CompareRequest, deps: CompareDeps): Promise<CompareResponse> {
   const cache = deps.cache ?? defaultCache;
   const pairs = deps.pairs ?? defaultPairs;
@@ -176,10 +188,11 @@ export async function handleCompare(req: CompareRequest, deps: CompareDeps): Pro
           : { kind: 'no-branch', venue: wolt };
       } else {
         const uber = await deps.uber.store(req.storeId);
-        const ranked = rankBranches(uber, await deps.wolt.search(uber.brand, uberLoc));
+        const searched = withSearchBrand(uber);
+        const ranked = rankBranches(searched, await deps.wolt.search(searched.brand, uberLoc));
         const chosen = await choose('uber', req.storeId, ranked, pairs);
         if (!chosen) {
-          lookup = { kind: 'no-branch', venue: uber };
+          lookup = { kind: 'no-branch', venue: searched };
         } else {
           const { branch } = chosen.picked;
           const wolt = await deps.wolt.venue(branch.id, branch.url, uberLoc, { hasMembership: await woltPlus.get(), feeText: null });

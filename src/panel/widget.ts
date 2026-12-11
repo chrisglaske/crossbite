@@ -296,7 +296,7 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (do
 
     if (!ui.hint) hint.remove();
     else if (hint.parentNode !== card) card.insertBefore(hint, seg);
-    setText(hintText, ui.tags === false ? t.hintNoTags : t.hint);
+    setText(hintText, ui.tags === false ? t.hintNoTags : c.away.app === 'wolt' ? t.hintWolt : t.hint);
     setText(hintSettings, t.settingsLink);
     setText(hintOk, t.hintDismiss);
 

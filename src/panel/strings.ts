@@ -33,10 +33,13 @@ export function moneyShort(cents: number, lang: Lang): string {
 
 export interface Strings {
   loading: string;
+  /** Uber Eats home: Wolt is the app being checked */
+  loadingWolt: string;
   noAddress: string;
   noAddressLink: string;
   noAddressAfter: string;
   noBranchTitle: string;
+  noBranchTitleWolt: string;
   noBranch(brand: string): string;
   noBranchWolt(brand: string): string;
   error: string;
@@ -46,7 +49,9 @@ export interface Strings {
 
   same: string;
   someMissing(n: number): string;
+  someMissingWolt(n: number): string;
   noneMatched: string;
+  noneMatchedWolt: string;
   emptyCart(cheaperUber: number, cheaperWolt: number, same: number): string;
   freeFrom(threshold: string): string;
 
@@ -129,6 +134,8 @@ export interface Strings {
   segMissingWolt: string;
   showing(label: string): string;
   hint: string;
+  /** Uber Eats home: the tags show Wolt prices */
+  hintWolt: string;
   hintNoTags: string;
   hintDismiss: string;
   settingsLink: string;
@@ -141,10 +148,12 @@ export interface Strings {
 
 const en: Strings = {
   loading: 'Checking Uber Eats…',
+  loadingWolt: 'Checking Wolt…',
   noAddress: 'Uber Eats has no delivery address for you yet.',
   noAddressLink: 'Set your address on Uber Eats',
   noAddressAfter: ', then reload this page.',
   noBranchTitle: 'Not on Uber Eats nearby',
+  noBranchTitleWolt: 'Not on Wolt',
   noBranch: (brand) => `No ${brand} on Uber Eats within 3 km delivers to your Uber Eats address.`,
   noBranchWolt: (brand) => `No ${brand} nearby on Wolt`,
   error: "Couldn't compare prices.",
@@ -154,7 +163,9 @@ const en: Strings = {
 
   same: 'Same price on both',
   someMissing: (n) => (n === 1 ? "1 item isn't on Uber Eats, left out" : `${n} items aren't on Uber Eats, left out`),
+  someMissingWolt: (n) => (n === 1 ? "1 item isn't on Wolt, left out" : `${n} items aren't on Wolt, left out`),
   noneMatched: 'None of your items are on Uber Eats',
+  noneMatchedWolt: 'None of your items are on Wolt',
   emptyCart: (x, y, same) => {
     const n = (k: number) => `${k} ${k === 1 ? 'item' : 'items'}`;
     if (x > 0 && y > 0) return `${n(x)} cheaper on Uber Eats, ${y} on Wolt`;
@@ -240,6 +251,7 @@ const en: Strings = {
   segMissingWolt: 'Not on Wolt',
   showing: (label) => `Showing: ${label}`,
   hint: 'Every item shows its Uber Eats price. Add items to see which app is cheaper for your order.',
+  hintWolt: 'Every item shows its Wolt price. Add items to see which app is cheaper for your order.',
   hintNoTags: 'Add items to see which app is cheaper for your order.',
   hintDismiss: 'Got it',
   settingsLink: 'Settings',
@@ -252,10 +264,12 @@ const en: Strings = {
 
 const de: Strings = {
   loading: 'Uber Eats wird geprüft…',
+  loadingWolt: 'Wolt wird geprüft…',
   noAddress: 'Bei Uber Eats ist noch keine Lieferadresse für dich hinterlegt.',
   noAddressLink: 'Adresse bei Uber Eats festlegen',
   noAddressAfter: ', dann diese Seite neu laden.',
   noBranchTitle: 'Nicht in der Nähe bei Uber Eats',
+  noBranchTitleWolt: 'Nicht bei Wolt',
   noBranch: (brand) => `Kein ${brand} bei Uber Eats im Umkreis von 3 km liefert an deine Uber-Eats-Adresse.`,
   noBranchWolt: (brand) => `Kein ${brand} in der Nähe bei Wolt`,
   error: 'Preise konnten nicht verglichen werden.',
@@ -265,7 +279,9 @@ const de: Strings = {
 
   same: 'Gleicher Preis bei beiden',
   someMissing: (n) => (n === 1 ? '1 Artikel ist nicht bei Uber Eats, ausgelassen' : `${n} Artikel sind nicht bei Uber Eats, ausgelassen`),
+  someMissingWolt: (n) => (n === 1 ? '1 Artikel ist nicht bei Wolt, ausgelassen' : `${n} Artikel sind nicht bei Wolt, ausgelassen`),
   noneMatched: 'Keiner deiner Artikel ist bei Uber Eats',
+  noneMatchedWolt: 'Keiner deiner Artikel ist bei Wolt',
   emptyCart: (x, y, same) => {
     if (x > 0 && y > 0) return `${x} Artikel günstiger bei Uber Eats, ${y} bei Wolt`;
     if (x > 0) return `${x} Artikel günstiger bei Uber Eats`;
@@ -350,6 +366,7 @@ const de: Strings = {
   segMissingWolt: 'Nicht bei Wolt',
   showing: (label) => `Angezeigt: ${label}`,
   hint: 'Jeder Artikel zeigt seinen Uber-Eats-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
+  hintWolt: 'Jeder Artikel zeigt seinen Wolt-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
   hintNoTags: 'Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
   hintDismiss: 'Verstanden',
   settingsLink: 'Einstellungen',

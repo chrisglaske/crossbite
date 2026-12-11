@@ -115,7 +115,7 @@ describe('mountWidget', () => {
   });
 
   it('a card with no verdict shows the pill when there is no card at all', () => {
-    draw(widgetView({ kind: 'loading' }, 'en', 'all', false), OPEN);
+    draw(widgetView({ kind: 'loading', home: 'wolt' }, 'en', 'all', false), OPEN);
     expect($('.pill')).not.toBeNull();
     expect($('.card')).toBeNull();
   });
@@ -313,6 +313,14 @@ describe('mountWidget', () => {
     expect(handlers.onToggle).not.toHaveBeenCalled();
     draw(widgetView(result([], bigMenu()), 'en', 'all', true), SHUT);
     expect($('.chip')).toBeNull();
+  });
+
+  it('Uber home hint names the Wolt price', () => {
+    const c = buildComparison(wolt, uber, { distanceKm: 0.4, ambiguous: false }, here, here, 'uber');
+    draw(widgetView({ kind: 'result', comparison: c }, 'en', 'all', false), { collapsed: false, hint: true });
+    expect($('.hint p')!.textContent).toBe('Every item shows its Wolt price. Add items to see which app is cheaper for your order.');
+    w.render(widgetView({ kind: 'result', comparison: c }, 'de', 'all', false), { collapsed: false, hint: true }, 'de', 'dark');
+    expect($('.hint p')!.textContent).toBe('Jeder Artikel zeigt seinen Wolt-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.');
   });
 
   it('uses the short hint when tags are off', () => {

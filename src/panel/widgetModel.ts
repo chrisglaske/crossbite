@@ -89,7 +89,7 @@ function notes(c: Comparison, cart: CartPrice | null, lang: Lang, listed: boolea
   const t = S[lang];
   const out: string[] = [];
   if (cart) {
-    if (cart.missing.length > 0) out.push(t.someMissing(cart.missing.length));
+    if (cart.missing.length > 0) out.push((c.home === 'uber' ? t.someMissingWolt : t.someMissing)(cart.missing.length));
     for (const s of SIDES) for (const x of cart[s].hints) out.push(`${t[s]}: ${t.freeExtra(x.name, x.free)}`);
     for (const s of SIDES) {
       for (const d of cart[s].cartDeals) {
@@ -133,7 +133,8 @@ function menuHead(c: Comparison, cart: CartPrice | undefined, lang: Lang): Head 
 function cartHead(cart: CartPrice, lang: Lang, home: App): Head {
   const t = S[lang];
   if (cart.missing.length === cart.lines) {
-    return { pill: pill('same', '', t.noneMatched), tint: null, kicker: t.noneMatched, big: null, rows: null, fees: null, awayButton: true, cart: null };
+    const none = home === 'uber' ? t.noneMatchedWolt : t.noneMatched;
+    return { pill: pill('same', '', none), tint: null, kicker: none, big: null, rows: null, fees: null, awayButton: true, cart: null };
   }
   if (cart.basis === 'items' || cart.verdict === 'incomplete') {
     const d = itemsDiffCents(cart);
@@ -164,11 +165,13 @@ function messagePill(state: Exclude<PanelState, { kind: 'result' }>, lang: Lang)
   const t = S[lang];
   switch (state.kind) {
     case 'loading':
-      return pill('info', '', t.loading, false);
+      return pill('info', '', state.home === 'uber' ? t.loadingWolt : t.loading, false);
     case 'no-uber-address':
       return pill('info', t.noAddress, t.noAddressAfter, false, { href: NO_ADDRESS_URL, text: t.noAddressLink });
     case 'no-branch':
-      return pill('info', t.noBranchTitle, state.home === 'uber' ? t.noBranchWolt(state.venue.brand) : t.noBranch(state.venue.brand), false);
+      return state.home === 'uber'
+        ? pill('info', t.noBranchTitleWolt, t.noBranchWolt(state.venue.brand || state.venue.name), false)
+        : pill('info', t.noBranchTitle, t.noBranch(state.venue.brand), false);
     case 'error':
       return pill('info', t.error, state.code ? t[ERROR_TEXT[state.code]] : state.message, false);
   }
