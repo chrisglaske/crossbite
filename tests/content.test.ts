@@ -524,6 +524,7 @@ describe('startContentScript', () => {
         lines: [{ name: 'Big Mac', qty: 2 }],
         verdict: 'uber',
         awayUrl: comparison.uber.url,
+        storeName: 'McD',
         exact: expect.any(Boolean),
       });
       expect(remembered[0]!.savingsCents).toBeGreaterThan(0);
@@ -593,6 +594,25 @@ describe('startContentScript', () => {
       requests.at(-1)!.d.resolve({ kind: 'result', comparison: mixed });
       await flush();
       expect(remembered).toHaveLength(2);
+    });
+
+    it('sends again with the new link when a branch switch keeps the same saving', async () => {
+      await begin();
+      cart = [{ name: 'Big Mac', qty: 1 }];
+      const TWO = 'https://www.ubereats.com/store/two';
+      const branches = { ...comparison, awayBranchId: 'u1', candidates: [
+        { id: 'u1', name: 'Branch One', distanceKm: 0.4, url: comparison.uber.url },
+        { id: 'u2', name: 'Branch Two', distanceKm: 2.9, url: TWO },
+      ] };
+      requests[0]!.d.resolve({ kind: 'result', comparison: branches });
+      await flush();
+      root()!.querySelector<HTMLElement>('.chg')!.click();
+      root()!.querySelectorAll<HTMLElement>('.branches button')[1]!.click();
+      await flush();
+      requests[1]!.d.resolve({ kind: 'result', comparison: { ...branches, awayBranchId: 'u2', uber: { ...branches.uber, url: TWO } } });
+      await flush();
+      expect(remembered.map((e) => e.awayUrl)).toEqual([comparison.uber.url, TWO]);
+      expect(remembered[1]!.savingsCents).toBe(remembered[0]!.savingsCents);
     });
 
     it('does not send for an empty cart', async () => {
@@ -1158,6 +1178,7 @@ describe('startContentScript on Uber Eats', () => {
       lines: [{ name: 'McDouble® Chili Cheese', qty: 1 }, { name: 'Cheeseburger', qty: 2 }],
       verdict: 'wolt',
       awayUrl: A,
+      storeName: uberCmp.uber.name,
     }));
   });
 
@@ -1167,10 +1188,11 @@ describe('startContentScript on Uber Eats', () => {
     const noteEl = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
     const entry = (over: Partial<HeadsUpEntry> = {}): HeadsUpEntry => ({
       key: `uber:${ID}`, home: 'uber', at: 1000, lines: [{ name: 'Cheeseburger', qty: 2 }, { name: 'McDouble® Chili Cheese', qty: 1 }],
-      verdict: 'wolt', savingsCents: -140, exact: true, basis: 'all-in', awayUrl: A, dismissed: false, ...over,
+      verdict: 'wolt', savingsCents: -140, exact: true, basis: 'all-in', awayUrl: A, storeName: "McDonald's Titania Palast", dismissed: false, ...over,
     });
-    const run = async (recalled: HeadsUpEntry | null, drafts = DRAFTS) => {
+    const run = async (recalled: HeadsUpEntry | null, drafts = DRAFTS, edit: (doc: Document) => void = () => {}) => {
       document.documentElement.innerHTML = new DOMParser().parseFromString(CHECKOUT_PAGE, 'text/html').documentElement.innerHTML;
+      edit(document);
       const recalls: string[] = [];
       const dismissed: string[] = [];
       const site = uberSite({
@@ -1213,6 +1235,17 @@ describe('startContentScript on Uber Eats', () => {
 
     it('shows nothing when the Uber cart differs from the remembered one', async () => {
       await run(entry({ lines: [{ name: 'Cheeseburger', qty: 1 }] }));
+      expect(noteEl()).toBeNull();
+    });
+
+    it("shows nothing when the checkout's store is another store than the remembered one", async () => {
+      // The draft orders can point at a store other than the one the summary card shows.
+      await run(entry({ storeName: 'Burger King Steglitz' }));
+      expect(noteEl()).toBeNull();
+    });
+
+    it("shows nothing when the checkout's store name can't be read", async () => {
+      await run(entry(), DRAFTS, (doc) => doc.querySelectorAll('a [data-baseweb="typo-labelmedium"]').forEach((el) => el.remove()));
       expect(noteEl()).toBeNull();
     });
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { handleCompare, isHeadsUpRequest, memoryCache, welcomeUrlFor, type WoltCompareRequest, type UberCompareRequest, type CompareDeps } from '../src/background';
 import { NoUberAddress } from '../src/ubereats/client';
+import { WoltBusy } from '../src/wolt/client';
 import { pairStore } from '../src/pairs';
 import { woltPlusStore } from '../src/membership';
 import { ParseError, type BranchCandidate, type MenuItem, type Venue } from '../src/model';
@@ -135,6 +136,11 @@ describe('handleCompare', () => {
     if (res.kind === 'error') expect(res.message).toContain('may need an update');
   });
 
+  it('turns a Wolt rate limit into the busy code', async () => {
+    woltError = new WoltBusy();
+    expect(await handleCompare(req, deps)).toEqual({ kind: 'error', message: 'Wolt request failed: HTTP 429', code: 'busy' });
+  });
+
   it('passes other errors through', async () => {
     woltError = new Error('Uber Eats getStoreV1 failed: HTTP 403');
     expect(await handleCompare(req, deps)).toEqual({ kind: 'error', message: 'Uber Eats getStoreV1 failed: HTTP 403' });
@@ -197,7 +203,7 @@ describe('Uber Eats home', () => {
       "wolt.search McDonald's 52.4635",
       'wolt.venue near 52.4635 null',
     ]);
-    expect(await pairs().forHome('uber', 'u')).toEqual({ wolt: 'near', uber: 'u', chosen: false });
+    expect(await pairs().forHome('uber', 'u')).toBeNull(); // the nearest is never stored
   });
 
   it('no Wolt branch gives no-branch with the Uber venue', async () => {
@@ -271,6 +277,80 @@ describe('Uber Eats home', () => {
     deps.wolt.venue = async (s, u, a, page) => (seen.push(page), venue(s, u, a, page));
     await handleCompare(ureq, deps);
     expect(seen).toEqual([{ hasMembership: null, feeText: null }]);
+  });
+});
+
+describe('pairs across sides', () => {
+  // Wolt A = req; on Uber, X is the store nearest A and Y a farther one.
+  const X: BranchCandidate = { ...titania, id: 'X', lat: woltVenue.lat + 0.0005 };
+  const Y: BranchCandidate = { ...titania, id: 'Y', lat: woltVenue.lat + 0.005 };
+  const woltA: BranchCandidate = { id: req.slug, name: woltVenue.name, brand: "McDonald's", lat: woltVenue.lat, lon: woltVenue.lon, url: woltVenue.url };
+  const ureqY: UberCompareRequest = { type: 'compare', home: 'uber', storeId: 'Y', url: Y.url };
+  const away = (res: Awaited<ReturnType<typeof handleCompare>>) => (res.kind === 'result' ? res.comparison.awayBranchId : res.kind);
+  const fresh = () => void (deps.cache = memoryCache());
+  beforeEach(() => {
+    candidates = [Y, X];
+    woltCandidates = [woltA];
+  });
+
+  it('opening an Uber store whose nearest Wolt venue is A does not move A off its nearest store', async () => {
+    expect(away(await handleCompare(req, deps))).toBe('X');
+    expect(away(await handleCompare(ureqY, deps))).toBe(req.slug);
+    fresh();
+    expect(away(await handleCompare(req, deps))).toBe('X');
+  });
+
+  it('a farther store used while the nearest was offline does not stick', async () => {
+    candidates = [Y];
+    expect(away(await handleCompare(req, deps))).toBe('Y');
+    candidates = [Y, X];
+    fresh();
+    expect(away(await handleCompare(req, deps))).toBe('X');
+  });
+
+  it('never stores an automatic pick', async () => {
+    await handleCompare(req, deps);
+    await handleCompare(ureqY, deps);
+    expect(await pairStore(area()).forHome('wolt', req.slug)).toBeNull();
+    expect(await pairStore(area()).forHome('uber', 'Y')).toBeNull();
+  });
+
+  it('a pick on the Uber side is honoured from the Wolt side', async () => {
+    await handleCompare({ ...ureqY, pick: req.slug }, deps);
+    fresh();
+    const res = await handleCompare(req, deps);
+    expect(away(res)).toBe('Y');
+    expect(res.kind === 'result' && res.comparison.branchAmbiguous).toBe(false);
+  });
+
+  it('a stored pick whose store is not among the candidates falls back to the nearest', async () => {
+    await handleCompare({ ...ureqY, pick: req.slug }, deps);
+    fresh();
+    candidates = [X];
+    expect(away(await handleCompare(req, deps))).toBe('X');
+  });
+
+  it("a pick drops the other side's cached comparison", async () => {
+    expect(away(await handleCompare(req, deps))).toBe('X'); // cached as wolt:<A> → X
+    await handleCompare({ ...ureqY, pick: req.slug }, deps);
+    expect(away(await handleCompare(req, deps))).toBe('Y');
+  });
+
+  it("a new pick drops the cached comparison of the store it replaces", async () => {
+    // X's own nearest Wolt venue is far away; the user paired X with A, then moves A to Y.
+    woltCandidates = [{ ...woltA, id: 'other-mcd', url: 'https://wolt.com/de/deu/berlin/restaurant/other-mcd' }, { ...woltA, lat: woltA.lat + 0.004 }];
+    const ureqX: UberCompareRequest = { ...ureqY, storeId: 'X' };
+    await handleCompare({ ...req, pick: 'X' }, deps);
+    expect(away(await handleCompare(ureqX, deps))).toBe(req.slug); // cached as uber:X
+    await handleCompare({ ...req, pick: 'Y' }, deps);
+    expect(away(await handleCompare(ureqX, deps))).toBe('other-mcd');
+  });
+
+  it("a Wolt pick drops the Uber store's cached comparison", async () => {
+    woltCandidates = [{ ...woltA, id: 'other-mcd', url: 'https://wolt.com/de/deu/berlin/restaurant/other-mcd' }, { ...woltA, lat: woltA.lat + 0.004 }];
+    expect(away(await handleCompare(ureqY, deps))).toBe('other-mcd'); // cached as uber:Y
+    await handleCompare({ ...req, pick: 'Y' }, deps);
+    expect(away(await handleCompare(ureqY, deps))).toBe(req.slug);
   });
 });
 

@@ -34,6 +34,22 @@ describe('headsUpFor', () => {
   const now = 1_000 + 5 * 60_000;
   it('returns the view when fresh, cheaper on Uber and the carts match', () =>
     expect(headsUpFor(entry(), lines, now)).toEqual({ verdict: 'uber', savingsCents: 150, exact: true, basis: 'all-in', home: 'wolt', awayUrl: 'https://www.ubereats.com/store/x' }));
+  describe("the checkout's store name (Uber checkout)", () => {
+    const named = entry({ storeName: "McDonald's Titania Palast" });
+    it('shows the note when the store name matches, ignoring case, accents and spacing', () => {
+      expect(headsUpFor(named, lines, now, "McDonald's Titania Palast")).not.toBeNull();
+      expect(headsUpFor(named, lines, now, "  MCDONALD'S  titania palast ")).not.toBeNull();
+    });
+    it('shows nothing for another store, an unreadable name or an entry without one', () => {
+      expect(headsUpFor(named, lines, now, 'Burger King Steglitz')).toBeNull();
+      expect(headsUpFor(named, lines, now, null)).toBeNull();
+      expect(headsUpFor(named, lines, now, '')).toBeNull();
+      expect(headsUpFor(entry(), lines, now, "McDonald's Titania Palast")).toBeNull();
+    });
+    it('is not checked when the site has no store name to compare (Wolt)', () => {
+      expect(headsUpFor(entry(), lines, now, undefined)).not.toBeNull();
+    });
+  });
   it('passes the basis through', () => expect(headsUpFor(entry({ basis: 'items' }), lines, now)).toMatchObject({ basis: 'items' }));
   it('is null without an entry or checkout cart', () => {
     expect(headsUpFor(null, lines, now)).toBeNull();

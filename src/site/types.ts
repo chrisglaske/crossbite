@@ -24,6 +24,11 @@ export interface SiteAdapter {
   widgetAnchor(doc: Document): Element | null;
   dialogOpen(doc: Document): boolean;
   readCheckoutCart(doc: Document): { name: string; qty: number }[] | null;
+  /**
+   * The store name the checkout page shows (Uber: its checkout store comes from the latest draft, which may be another
+   * store's); the note shows only when it matches the remembered one. Absent (Wolt): not checked.
+   */
+  checkoutStoreName?(doc: Document): string | null;
   /** element the checkout note sits next to; null = fixed under the header */
   checkoutAnchor(doc: Document): Element | null;
   /** which side of the anchor the note goes (Wolt: before "Pay now"; Uber: after the summary's place-order button); default before */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createWoltClient } from '../../src/wolt/client';
+import { createWoltClient, WoltBusy } from '../../src/wolt/client';
 
 const raw = (name: string) => readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt', name), 'utf8');
 
@@ -69,6 +69,13 @@ describe('createWoltClient', () => {
   it('search rejects with the status on a non-2xx response', async () => {
     const { fn } = stubFetch(429);
     await expect(createWoltClient(fn).search('x', at)).rejects.toThrow(/429/);
+  });
+  it('rejects with WoltBusy when Wolt rate-limits (HTTP 429), and with a plain error otherwise', async () => {
+    await expect(createWoltClient(stubFetch(429).fn).search('x', at)).rejects.toBeInstanceOf(WoltBusy);
+    await expect(createWoltClient(stubFetch(429).fn).venue('x', 'u', at, { hasMembership: null, feeText: null })).rejects.toBeInstanceOf(WoltBusy);
+    const other = createWoltClient(stubFetch(500).fn).search('x', at);
+    await expect(other).rejects.toThrow(/500/);
+    await expect(other).rejects.not.toBeInstanceOf(WoltBusy);
   });
   describe('restaurant list cache', () => {
     const listJson = raw('search.json');

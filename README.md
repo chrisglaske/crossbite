@@ -120,6 +120,7 @@ two Chrome permissions: `storage` (your settings) and `cookies` (to find your Ub
   Service and small-order fees (such as Uber Eats' service fee) and Uber One credits are not included, so
   check the app before you pay.
 - Wolt and Uber Eats are read in German and English.
+- Crossbite works with the German Wolt and Uber Eats sites; the Wolt links it builds point to Wolt Germany.
 - On Uber Eats pages, Crossbite knows you have Wolt+ only from your last Wolt visit. With Wolt+ it compares
   items and deals without delivery there; before your first Wolt visit it uses Wolt's regular delivery fee.
 - Add-ons and item options are not priced.

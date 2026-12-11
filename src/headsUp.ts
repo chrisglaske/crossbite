@@ -23,6 +23,8 @@ export interface HeadsUpEntry {
   basis: 'all-in' | 'items';
   /** the other app's store page */
   awayUrl: string;
+  /** the home store's display name, so a checkout that shows its store name can be checked against it */
+  storeName?: string;
   dismissed: boolean;
 }
 
@@ -53,8 +55,16 @@ export function cartsMatch(a: Line[], b: Line[]): boolean {
   return true;
 }
 
-export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number): HeadsUpView | null {
+/**
+ * The note for this checkout, or null. `storeName` is the store the checkout page shows: when given (Uber), it must
+ * match the remembered store; null (unreadable) means no note. Undefined (Wolt) skips the check.
+ */
+export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number, storeName?: string | null): HeadsUpView | null {
   if (!entry || !checkout) return null;
+  if (storeName !== undefined) {
+    const shown = normalizeName(storeName ?? '');
+    if (!shown || typeof entry.storeName !== 'string' || normalizeName(entry.storeName) !== shown) return null;
+  }
   if (entry.dismissed) return null;
   if (entry.home !== 'wolt' && entry.home !== 'uber') return null;
   const v = entry.verdict;

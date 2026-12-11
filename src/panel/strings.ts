@@ -46,6 +46,8 @@ export interface Strings {
   noAnswer: string;
   extensionUpdated: string;
   dataChanged: string;
+  /** Wolt rate-limited the request (HTTP 429) */
+  woltBusy: string;
 
   same: string;
   someMissing(n: number): string;
@@ -160,6 +162,7 @@ const en: Strings = {
   noAnswer: 'No answer from the extension. Reload the page, or reload the extension in chrome://extensions.',
   extensionUpdated: 'The extension was updated. Reload this page to compare prices.',
   dataChanged: 'Wolt or Uber Eats changed their data format — this extension may need an update.',
+  woltBusy: 'Wolt is busy right now. Try again in a minute.',
 
   same: 'Same price on both',
   someMissing: (n) => (n === 1 ? "1 item isn't on Uber Eats, left out" : `${n} items aren't on Uber Eats, left out`),
@@ -276,6 +279,7 @@ const de: Strings = {
   noAnswer: 'Keine Antwort von der Erweiterung. Seite neu laden oder die Erweiterung in chrome://extensions neu laden.',
   extensionUpdated: 'Die Erweiterung wurde aktualisiert. Lade diese Seite neu, um Preise zu vergleichen.',
   dataChanged: 'Wolt oder Uber Eats hat das Datenformat geändert — die Erweiterung braucht womöglich ein Update.',
+  woltBusy: 'Wolt ist gerade ausgelastet. Versuch es in einer Minute noch einmal.',
 
   same: 'Gleicher Preis bei beiden',
   someMissing: (n) => (n === 1 ? '1 Artikel ist nicht bei Uber Eats, ausgelassen' : `${n} Artikel sind nicht bei Uber Eats, ausgelassen`),

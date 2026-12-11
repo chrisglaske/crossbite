@@ -248,6 +248,29 @@ describe('uberSite', () => {
     expect(site.readCart()).toEqual(FIXTURE_LINES);
   });
 
+  it('a trigger armed during a read that then fails waits for the 30 s pause', async () => {
+    await entered();
+    await vi.advanceTimersByTimeAsync(5000);
+    let fail!: () => void;
+    answer = () => new Promise<Response>((_, reject) => (fail = () => reject(new Error('offline'))));
+    badge('4');
+    fire();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveLength(1); // the read in flight
+    badge('5');
+    fire(); // armed for the end of the 4 s gap
+    await vi.advanceTimersByTimeAsync(1000);
+    fail();
+    await vi.advanceTimersByTimeAsync(0);
+    answer = ok(DRAFTS);
+    await vi.advanceTimersByTimeAsync(29_900);
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls).toHaveLength(2);
+  });
+
   it('reads at once on entering a store, even right after a failed read', async () => {
     const { site } = await entered();
     answer = async () => new Response('nope', { status: 500 });
@@ -423,6 +446,20 @@ describe('uberSite', () => {
       expect(buttons).toHaveLength(2);
       expect(site.checkoutAnchor(document)).toBe(buttons[1]);
       expect(site.checkoutPlace).toBe('after');
+    });
+
+    it("reads the store name from the summary card's store header", () => {
+      document.documentElement.innerHTML = new DOMParser().parseFromString(CHECKOUT_PAGE, 'text/html').documentElement.innerHTML;
+      expect(make().site.checkoutStoreName!(document)).toBe("McDonald's Titania Palast");
+    });
+
+    it('reads no store name without the summary card or its store header', () => {
+      document.body.innerHTML = '<button data-testid="place-order-btn"></button>';
+      expect(make().site.checkoutStoreName!(document)).toBeNull();
+      document.documentElement.innerHTML = new DOMParser().parseFromString(CHECKOUT_PAGE, 'text/html').documentElement.innerHTML;
+      const anchor = make().site.checkoutAnchor(document)!;
+      for (const a of anchor.closest('div:has([data-testid="cart-summary-panel"])')!.querySelectorAll('a')) a.remove();
+      expect(make().site.checkoutStoreName!(document)).toBeNull();
     });
 
     it('has no anchor without the summary card', () => {

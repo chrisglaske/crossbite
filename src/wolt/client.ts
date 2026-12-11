@@ -3,6 +3,14 @@ import { parseWoltSearch, parseWoltVenue, type WoltPageInfo } from './parse';
 
 const API = 'https://consumer-api.wolt.com';
 
+/** Wolt rate-limited us (HTTP 429); the widget words it in the page language. */
+export class WoltBusy extends Error {
+  constructor() {
+    super('Wolt request failed: HTTP 429');
+    this.name = 'WoltBusy';
+  }
+}
+
 export interface WoltClient {
   /** Venue with menu and fee; `at` = delivery address the fee is quoted for; `page` = what the venue page shows. */
   venue(slug: string, url: string, at: { lat: number; lon: number }, page: WoltPageInfo): Promise<Venue>;
@@ -32,6 +40,7 @@ export function createWoltClient(fetchFn: typeof fetch, now: () => number = () =
 
   async function get(url: string): Promise<unknown> {
     const res = await fetchFn(url);
+    if (res.status === 429) throw new WoltBusy();
     if (!res.ok) throw new Error(`Wolt request failed: HTTP ${res.status}`);
     return res.json();
   }

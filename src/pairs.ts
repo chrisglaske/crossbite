@@ -1,4 +1,5 @@
-// Remembers which Wolt venue and Uber Eats store are the same restaurant. No expiry.
+// Remembers which Wolt venue and Uber Eats store the user said are the same restaurant. No expiry.
+// Automatic picks (the nearest branch) are never stored: a stored one would drift across sides.
 import type { App } from './compare';
 
 export const PAIRS_KEY = 'pairs.v1';
@@ -6,7 +7,7 @@ export const PAIRS_KEY = 'pairs.v1';
 export interface Pair {
   wolt: string;
   uber: string;
-  /** true = the user picked it; false = picked automatically */
+  /** true = the user picked it; only such pairs are stored (false: an older version's automatic pick, ignored) */
   chosen: boolean;
 }
 
@@ -21,16 +22,15 @@ const isPair = (p: unknown): p is Pair =>
 export function pairStore(area: Pick<chrome.storage.StorageArea, 'get' | 'set'>): PairStore {
   async function load(): Promise<Pair[]> {
     const stored = (await area.get(PAIRS_KEY))[PAIRS_KEY] as unknown;
-    return Array.isArray(stored) ? stored.filter(isPair) : [];
+    return Array.isArray(stored) ? stored.filter(isPair).filter((p) => p.chosen) : [];
   }
   return {
     async forHome(home, id) {
       return (await load()).find((p) => p[home === 'wolt' ? 'wolt' : 'uber'] === id) ?? null;
     },
     async save(p) {
+      if (!p.chosen) return;
       const all = await load();
-      // an auto pick never displaces a user pick that shares either id
-      if (!p.chosen && all.some((x) => x.chosen && (x.wolt === p.wolt || x.uber === p.uber))) return;
       await area.set({ [PAIRS_KEY]: [...all.filter((x) => x.wolt !== p.wolt && x.uber !== p.uber), p] });
     },
   };

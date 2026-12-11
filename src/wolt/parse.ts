@@ -198,14 +198,17 @@ export function parseWoltSearch(json: unknown, lang: Lang = 'de', brand?: string
   const out: BranchCandidate[] = [];
   arr(root.sections, 'search.sections').forEach((sec, i) => {
     const s = obj(sec, `sections[${i}]`);
-    arr(s.items ?? [], `sections[${i}].items`).forEach((it, j) => {
-      const item = obj(it, `sections[${i}].items[${j}]`);
-      if (item.venue == null) return;
-      const v = obj(item.venue, `sections[${i}].items[${j}].venue`);
-      if (v.delivers !== true || v.online !== true) return;
-      const name = str(v.name, 'venue.name');
-      const slug = str(v.slug, 'venue.slug');
-      const loc = arr(v.location, 'venue.location');
+    // One malformed venue among hundreds must not fail the compare: skip it (only the root and sections throw).
+    for (const it of arr(s.items ?? [], `sections[${i}].items`)) {
+      if (typeof it !== 'object' || it === null) continue;
+      const v = (it as Record<string, unknown>).venue;
+      if (typeof v !== 'object' || v === null) continue;
+      const { delivers, online, name, slug, location: loc } = v as Record<string, unknown>;
+      if (delivers !== true || online !== true) continue;
+      if (typeof name !== 'string' || !name || typeof slug !== 'string' || !slug || !Array.isArray(loc)) continue;
+      const lat = Number(loc[1]);
+      const lon = Number(loc[0]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
       const nn = normalizeName(name);
       const cut = name.search(cityWord);
       const candBrand = brand && nb && (nn === nb || nn.startsWith(`${nb} `)) ? brand : cut > 0 ? name.slice(0, cut).trim() : brandFromName(name);
@@ -213,11 +216,11 @@ export function parseWoltSearch(json: unknown, lang: Lang = 'de', brand?: string
         id: slug,
         name,
         brand: candBrand,
-        lat: Number(loc[1]),
-        lon: Number(loc[0]),
+        lat,
+        lon,
         url: `https://wolt.com/${lang}/deu/${city}/restaurant/${slug}`,
       });
-    });
+    }
   });
-  return out.filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon));
+  return out;
 }

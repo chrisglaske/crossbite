@@ -43,16 +43,36 @@ const PLACE_ORDER = '[data-testid="place-order-btn"]';
 const SUMMARY = '[data-testid="cart-summary-panel"]';
 
 /**
- * The summary card's place-order button, which the note goes right after. The page has two; the summary card's one
- * shares its card with the cart summary panel, so its nearest ancestor holding the panel holds no other button.
+ * The summary card and its place-order button. The page has two buttons; the summary card's one shares its card with
+ * the cart summary panel, so its nearest ancestor holding the panel holds no other button.
  */
-export function uberCheckoutAnchor(doc: Document): Element | null {
+function summaryCard(doc: Document): { card: Element; button: Element } | null {
   for (const btn of doc.querySelectorAll(PLACE_ORDER)) {
     let box = btn.parentElement;
     while (box && !box.querySelector(SUMMARY)) box = box.parentElement;
-    if (box && box.querySelectorAll(PLACE_ORDER).length === 1) return btn;
+    if (box && box.querySelectorAll(PLACE_ORDER).length === 1) return { card: box, button: btn };
   }
   return null;
+}
+
+/** The summary card's place-order button, which the note goes right after. */
+export function uberCheckoutAnchor(doc: Document): Element | null {
+  return summaryCard(doc)?.button ?? null;
+}
+
+/**
+ * The store name in the summary card's header: the card's first link above its place-order button, and in it the
+ * Base Web label (`data-baseweb="typo-labelmedium"`). Uber's classes are hashed and the header has no data-testid,
+ * so only the card structure and Base Web's component attribute are relied on. Null when it can't be read.
+ */
+export function uberCheckoutStoreName(doc: Document): string | null {
+  const found = summaryCard(doc);
+  if (!found) return null;
+  const link = [...found.card.querySelectorAll('a')].find(
+    (a) => a.compareDocumentPosition(found.button) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  const name = link?.querySelector('[data-baseweb="typo-labelmedium"]')?.textContent?.trim();
+  return name ? name : null;
 }
 
 /** Any Uber dialog that is shown (item dialog, cart drawer); jsdom has no layout, so only the element's own flags count. */
@@ -175,15 +195,18 @@ export function uberSite(opts: {
     else void read().catch(() => {});
   }
 
+  const waitMs = () => Math.max(0, lastReadAt + MIN_GAP_MS - Date.now(), pausedUntil - Date.now());
+
   /** A trigger reads once the 4 s gap and any failure pause are over; one pending read, never a queue. */
   function schedule() {
     if (timer !== undefined) return;
-    const wait = Math.max(0, lastReadAt + MIN_GAP_MS - Date.now(), pausedUntil - Date.now());
     timer = setTimeout(() => {
       timer = undefined;
       if (inFlight) triggerAfter = true;
+      // A read that failed after this was armed starts a pause (or a read moved the gap): wait for it instead.
+      else if (waitMs() > 0) schedule();
       else void read().catch(() => {});
-    }, wait);
+    }, waitMs());
   }
 
   opts.pageChanges(() => {
@@ -224,6 +247,7 @@ export function uberSite(opts: {
     dialogOpen,
     readCheckoutCart: () => (isUberCheckout(pageUrl()) ? (checkoutDraft?.cart.lines ?? null) : null),
     checkoutAnchor: uberCheckoutAnchor,
+    checkoutStoreName: uberCheckoutStoreName,
     checkoutPlace: 'after',
     onPageChange: (cb) => void listeners.push(cb),
   };

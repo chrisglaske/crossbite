@@ -6,7 +6,7 @@ import { normalizeName } from './match/normalize';
 import { pairStore, type PairStore } from './pairs';
 import { woltPlusStore, type WoltPlusStore } from './membership';
 import { createUberClient, NoUberAddress } from './ubereats/client';
-import { createWoltClient, type WoltClient } from './wolt/client';
+import { createWoltClient, WoltBusy, type WoltClient } from './wolt/client';
 import type { WoltPageInfo } from './wolt/parse';
 import type { WoltMenuRead } from './wolt/dom';
 import { mergeWoltMenu } from './wolt/merge';
@@ -58,7 +58,7 @@ export type CompareResponse =
   | { kind: 'result'; comparison: Comparison }
   | { kind: 'no-uber-address' }
   | { kind: 'no-branch'; home: App; venue: Venue }
-  | { kind: 'error'; message: string; code?: 'no-answer' | 'reload' | 'update' };
+  | { kind: 'error'; message: string; code?: 'no-answer' | 'reload' | 'update' | 'busy' };
 
 /** What the network told us (cached); on Wolt pages the page menu is merged in fresh on every request. */
 type Lookup =
@@ -81,10 +81,11 @@ export interface CacheEntry {
 export interface CompareCache {
   get(key: string): CacheEntry | undefined;
   set(key: string, entry: CacheEntry): void;
+  delete(key: string): void;
 }
 
 export function memoryCache(map = new Map<string, CacheEntry>()): CompareCache {
-  return { get: (key) => map.get(key), set: (key, e) => void map.set(key, e) };
+  return { get: (key) => map.get(key), set: (key, e) => void map.set(key, e), delete: (key) => void map.delete(key) };
 }
 
 type Area = Pick<chrome.storage.StorageArea, 'get' | 'set'>;
@@ -114,7 +115,7 @@ const defaultWoltPlus = woltPlusStore(memoryArea());
 
 const toOption = (r: RankedBranch): BranchOption => ({ id: r.branch.id, name: r.branch.name, distanceKm: r.distanceKm, url: r.branch.url });
 
-/** The user's chosen pair, else the stored pair if still a candidate, else the nearest. Saves an auto pick. */
+/** The user's chosen pair if its away branch is still a candidate, else the nearest (never stored). */
 async function choose(
   home: App,
   homeId: string,
@@ -124,14 +125,9 @@ async function choose(
   const [best, second] = ranked;
   if (!best) return null;
   const stored = await pairs.forHome(home, homeId);
-  const storedId = stored ? (home === 'wolt' ? stored.uber : stored.wolt) : null;
+  const storedId = stored?.chosen ? (home === 'wolt' ? stored.uber : stored.wolt) : null;
   const hit = storedId != null ? ranked.find((r) => r.branch.id === storedId) : undefined;
-  if (stored && hit) {
-    const ambiguous = !stored.chosen && hit === best && second != null && second.distanceKm - best.distanceKm <= AMBIGUOUS_KM;
-    return { picked: hit, ambiguous };
-  }
-  const ids = home === 'wolt' ? { wolt: homeId, uber: best.branch.id } : { wolt: best.branch.id, uber: homeId };
-  await pairs.save({ ...ids, chosen: false });
+  if (hit) return { picked: hit, ambiguous: false };
   return { picked: best, ambiguous: second != null && second.distanceKm - best.distanceKm <= AMBIGUOUS_KM };
 }
 
@@ -156,7 +152,12 @@ export async function handleCompare(req: CompareRequest, deps: CompareDeps): Pro
 
   try {
     if (req.pick) {
+      const away: App = home === 'wolt' ? 'uber' : 'wolt';
+      // The other side's cached comparisons (the picked one, and the one this restaurant was paired with) are stale now.
+      const before = await pairs.forHome(home, homeId);
+      if (before) cache.delete(`${away}:${home === 'wolt' ? before.uber : before.wolt}`);
       await pairs.save(home === 'wolt' ? { wolt: homeId, uber: req.pick, chosen: true } : { wolt: req.pick, uber: homeId, chosen: true });
+      cache.delete(`${away}:${req.pick}`);
     }
   } catch (e) {
     return { kind: 'error', message: e instanceof Error ? e.message : String(e) };
@@ -210,6 +211,7 @@ export async function handleCompare(req: CompareRequest, deps: CompareDeps): Pro
       }
     } catch (e) {
       if (e instanceof ParseError) return { kind: 'error', message: UPDATE_HINT, code: 'update' };
+      if (e instanceof WoltBusy) return { kind: 'error', message: e.message, code: 'busy' };
       return { kind: 'error', message: e instanceof Error ? e.message : String(e) };
     }
     cache.set(key, { at: deps.now(), lookup });
@@ -233,6 +235,10 @@ async function sessionCache(): Promise<CompareCache> {
     get: (slug) => map.get(slug),
     set(slug, entry) {
       map.set(slug, entry);
+      void chrome.storage.session.set({ [KEY]: Object.fromEntries(map) });
+    },
+    delete(slug) {
+      if (!map.delete(slug)) return;
       void chrome.storage.session.set({ [KEY]: Object.fromEntries(map) });
     },
   };

@@ -289,6 +289,12 @@ describe('widgetView: result cases', () => {
     expect(msg({ kind: 'no-branch', home: 'wolt', venue: wolt }).card).toBeNull();
   });
 
+  it('words a Wolt rate limit in the page language', () => {
+    const busy = { kind: 'error', message: 'Wolt request failed: HTTP 429', code: 'busy' } as const;
+    expect(widgetView(busy, 'en', 'all', true).pill.rest).toBe('Wolt is busy right now. Try again in a minute.');
+    expect(widgetView(busy, 'de', 'all', true).pill.rest).toBe('Wolt ist gerade ausgelastet. Versuch es in einer Minute noch einmal.');
+  });
+
   it('Wolt winning hides the Uber button and tints wolt', () => {
     const v = widgetView(result(one('Pommes'), { u: { deliveryFee: fee('1,99 €') } }), 'en', 'all', true);
     expect(v.pill).toMatchObject({ mark: 'wolt', lead: 'Wolt −€0.50' });

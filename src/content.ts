@@ -94,12 +94,15 @@ export function startContentScript(deps: {
     const c = checkout;
     if (!c) return;
     let cartNow: { name: string; qty: number }[] | null = null;
+    let storeName: string | null | undefined;
     try {
       cartNow = site.readCheckoutCart(deps.doc);
+      storeName = site.checkoutStoreName ? site.checkoutStoreName(deps.doc) : undefined;
     } catch {
       // an unreadable checkout page just means no note
+      cartNow = null;
     }
-    const view = c.dismissed ? null : headsUpFor(c.entry, cartNow, (deps.now ?? Date.now)());
+    const view = c.dismissed ? null : headsUpFor(c.entry, cartNow, (deps.now ?? Date.now)(), storeName);
     if (!view) return hideNote();
     const lang = site.lang(settings, currentUrl);
     const theme = site.theme(settings, deps.doc);
@@ -185,7 +188,10 @@ export function startContentScript(deps: {
     // The heads-up is keyed by home and id, so the same id on the other app never collides.
     if (lines.length > 0 && currentSlug) {
       const saving = cartSaving(cart);
-      const rKey = JSON.stringify([currentSlug, lines, saving.verdict, saving.savingsCents, saving.exact, saving.basis]);
+      const awayUrl = site.app === 'wolt' ? comparison.uber.url : comparison.wolt.url;
+      const storeName = site.app === 'wolt' ? comparison.wolt.name : comparison.uber.name;
+      // A branch switch can keep the saving but changes the link: it counts as a new entry.
+      const rKey = JSON.stringify([currentSlug, lines, saving.verdict, saving.savingsCents, saving.exact, saving.basis, awayUrl, storeName]);
       if (rKey !== rememberedKey) {
         rememberedKey = rKey;
         deps.remember?.({
@@ -197,7 +203,8 @@ export function startContentScript(deps: {
           savingsCents: saving.savingsCents,
           exact: saving.exact,
           basis: saving.basis,
-          awayUrl: site.app === 'wolt' ? comparison.uber.url : comparison.wolt.url,
+          awayUrl,
+          storeName,
         });
       }
     }

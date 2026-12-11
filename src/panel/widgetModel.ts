@@ -36,7 +36,7 @@ export interface CardView {
 }
 export interface WidgetView { pill: PillView; card: CardView | null; activeFilter: string | null }
 
-const ERROR_TEXT = { 'no-answer': 'noAnswer', reload: 'extensionUpdated', update: 'dataChanged' } as const;
+const ERROR_TEXT = { 'no-answer': 'noAnswer', reload: 'extensionUpdated', update: 'dataChanged', busy: 'woltBusy' } as const;
 const NO_ADDRESS_URL = 'https://www.ubereats.com/de';
 const SIDES = ['wolt', 'uber'] as const;
 const DASH = '—';

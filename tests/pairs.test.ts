@@ -18,15 +18,17 @@ describe('pairStore', () => {
     expect(await s.forHome('uber', 'u1')).toEqual({ wolt: 'w1', uber: 'u1', chosen: true });
     expect(await s.forHome('wolt', 'nope')).toBeNull();
   });
-  it('user pick survives a later auto pick', async () => {
+  it('never stores an automatic pick, and keeps the user pick it would have displaced', async () => {
     const a = fakeArea();
     const s = pairStore(a);
     await s.save({ wolt: 'w1', uber: 'u1', chosen: true });
     await s.save({ wolt: 'w1', uber: 'u2', chosen: false });
-    expect(await s.forHome('wolt', 'w1')).toEqual({ wolt: 'w1', uber: 'u1', chosen: true });
     await s.save({ wolt: 'w2', uber: 'u1', chosen: false });
-    expect(await s.forHome('uber', 'u1')).toEqual({ wolt: 'w1', uber: 'u1', chosen: true });
+    await s.save({ wolt: 'w3', uber: 'u3', chosen: false });
+    expect(await s.forHome('wolt', 'w1')).toEqual({ wolt: 'w1', uber: 'u1', chosen: true });
     expect(await s.forHome('wolt', 'w2')).toBeNull();
+    expect(await s.forHome('wolt', 'w3')).toBeNull();
+    expect(a.data[PAIRS_KEY]).toEqual([{ wolt: 'w1', uber: 'u1', chosen: true }]);
   });
   it('new pick replaces the old pair for that home', async () => {
     const s = pairStore(fakeArea());
@@ -37,13 +39,10 @@ describe('pairStore', () => {
     await s.save({ wolt: 'w3', uber: 'u2', chosen: true });
     expect(await s.forHome('wolt', 'w1')).toBeNull();
   });
-  it('an auto pair is replaced by a newer auto pair and stored under pairs.v1', async () => {
-    const a = fakeArea();
-    const s = pairStore(a);
-    await s.save({ wolt: 'w1', uber: 'u1', chosen: false });
-    await s.save({ wolt: 'w1', uber: 'u2', chosen: false });
-    expect(await s.forHome('wolt', 'w1')).toMatchObject({ uber: 'u2' });
-    expect((a.data[PAIRS_KEY] as unknown[]).length).toBe(1);
+  it('ignores automatic pairs an older version stored', async () => {
+    const s = pairStore(fakeArea({ [PAIRS_KEY]: [{ wolt: 'w1', uber: 'u1', chosen: false }] }));
+    expect(await s.forHome('wolt', 'w1')).toBeNull();
+    expect(await s.forHome('uber', 'u1')).toBeNull();
   });
   it('survives junk in storage', async () => {
     const s = pairStore(fakeArea({ [PAIRS_KEY]: 'x' }));

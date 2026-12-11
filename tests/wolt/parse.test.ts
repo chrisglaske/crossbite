@@ -313,6 +313,27 @@ describe('parseWoltSearch', () => {
     const res = parseWoltSearch(json, 'de', 'Burgermeister Schloßstraße').filter((c) => c.brand === 'Burgermeister Schloßstraße');
     expect(res.map((c) => c.id)).toEqual(['burgermeister-schlossstr']);
   });
+  it('skips malformed venues instead of failing the whole search', () => {
+    const json = fx('search.json');
+    const good = parseWoltSearch(clone(json)).map((c) => c.id);
+    const ok = { delivers: true, online: true, location: [13.32, 52.46] };
+    json.sections[0].items.unshift(
+      'junk',
+      { venue: 'junk' },
+      { venue: { ...ok, slug: 'no-name' } },
+      { venue: { ...ok, name: 'No Slug' } },
+      { venue: { delivers: true, online: true, name: 'No Location', slug: 'no-location' } },
+      { venue: { ...ok, name: 'Bad Location', slug: 'bad-location', location: 'x' } },
+      { venue: { ...ok, name: 'NaN Coords', slug: 'nan-coords', location: ['a', 52.46] } },
+    );
+    expect(parseWoltSearch(json).map((c) => c.id)).toEqual(good);
+  });
+  it('throws ParseError on a malformed root or sections', () => {
+    expect(() => parseWoltSearch({ city: 'berlin', sections: 'x' })).toThrow(ParseError);
+    expect(() => parseWoltSearch({ city: 'berlin', sections: ['x'] })).toThrow(ParseError);
+    expect(() => parseWoltSearch({ city: 'berlin', sections: [{ items: 'x' }] })).toThrow(ParseError);
+    expect(() => parseWoltSearch(null)).toThrow(ParseError);
+  });
   it('throws ParseError on a malformed response', () => {
     expect(() => parseWoltSearch({})).toThrow(ParseError);
   });
