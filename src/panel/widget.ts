@@ -1,4 +1,4 @@
-// Floating order widget: renders a WidgetView (pill or card) in a shadow root, docked bottom-right.
+// Floating order widget: renders a WidgetView (pill or card) in a shadow root, docked bottom-right (lifted above the site's anchor).
 import { h } from './dom';
 import type { Filter } from './filters';
 import { S, type Lang } from './strings';
@@ -8,7 +8,6 @@ import type { CardView, PillView, Row, WidgetView } from './widgetModel';
 export interface WidgetUi { collapsed: boolean; hint: boolean; tags?: boolean }
 export interface WidgetHandlers { onToggle(collapsed: boolean): void; onFilter(f: Filter): void; onDismissHint(): void; onOpenSettings(): void }
 
-const CART_BUTTON = '[data-test-id="cart-view-button"]';
 const EDGE = 16;
 const GAP = 12;
 const BADGE: Record<PillView['mark'], string> = { uber: 'U', wolt: 'W', same: '=', info: 'i' };
@@ -102,7 +101,7 @@ function syncList<T>(parent: HTMLElement, items: T[], key: string, make: (x: T) 
   items.forEach((x, i) => update(parent.children[i] as HTMLElement, x));
 }
 
-export function mountWidget(doc: Document, handlers: WidgetHandlers): {
+export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (doc: Document) => Element | null): {
   element: HTMLElement;
   render(view: WidgetView, ui: WidgetUi, lang: Lang, theme: Theme): void;
   place(): void;
@@ -278,14 +277,10 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers): {
     const width = host.getBoundingClientRect().width || 320;
     const right = win.innerWidth - EDGE;
     const left = right - width;
-    let minTop = Infinity;
-    for (const btn of doc.querySelectorAll(CART_BUTTON)) {
-      const r = btn.getBoundingClientRect();
-      // Skip hidden buttons and header/top ones: only a button in the lower half can sit under the widget.
-      if (r.right - r.left <= 0 || r.bottom - r.top <= 0 || r.top < win.innerHeight / 2) continue;
-      if (r.left < right && r.right > left) minTop = Math.min(minTop, r.top);
-    }
-    const bottom = minTop === Infinity ? EDGE : win.innerHeight - minTop + GAP;
+    // Lift above the site's anchor (Wolt: its cart button) when it sits under the widget's column.
+    const a = anchor(doc);
+    const r = a?.getBoundingClientRect();
+    const bottom = r && r.left < right && r.right > left ? win.innerHeight - r.top + GAP : EDGE;
     const v = `${bottom}px`;
     if (host.style.bottom !== v) {
       host.style.bottom = v;

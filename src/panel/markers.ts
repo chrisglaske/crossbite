@@ -1,16 +1,17 @@
-// Tags written into Wolt's own item cards: the Uber Eats price on every known item, plus the item buckets that feed the widget's filter.
+// Tags written into the home app's own item cards: the away app's price on every known item, plus the item buckets that feed the widget's filter.
 // Applying is idempotent (a marker that is already right is not touched), so our writes can't loop a MutationObserver.
-import { away, type Comparison } from '../compare';
+import { away, type App, type Comparison } from '../compare';
 import { normalizeName, similarity } from '../match/normalize';
 import { MATCH_THRESHOLD } from '../match/items';
 import type { Deal } from '../model';
+import type { CardRef } from '../site/types';
 import { S, money, type Lang } from './strings';
 import { TOKENS, type Theme } from './theme';
 
 export const MARKER_ATTR = 'data-wuc-tag';
 
 export type Tone = 'uber' | 'wolt' | 'same' | 'maybe' | 'missing';
-/** `text` shows next to the "U" mark; `label` is the aria-label and title. */
+/** `text` shows next to the away app's mark ("U" or "W"); `label` is the aria-label and title. */
 export type Marker = { tone: Tone; text: string; label: string };
 export type Bucket = 'uber' | 'wolt' | 'same' | 'missing' | 'maybe';
 type Verdict = { bucket: Bucket; marker: Marker };
@@ -26,6 +27,7 @@ const STYLE = `
   font-size: 10px; font-weight: 800; color: #fff; background: #000;
 }
 :host([data-theme="dark"]) .u { background: #111; }
+.u.w, :host([data-theme="dark"]) .u.w { background: #009de0; }
 .uber { background: var(--wuc-uber-soft); color: var(--wuc-uber-ink); }
 .wolt { background: var(--wuc-wolt-soft); color: var(--wuc-wolt-ink); }
 .same, .maybe { background: color-mix(in srgb, var(--wuc-rule) 60%, transparent); color: var(--wuc-muted); }
@@ -106,26 +108,13 @@ export function bucketCounts(c: Comparison): Record<Bucket, number> {
   return counts;
 }
 
-export const tid = (id: string) => `[data-test-id="${id}"]`;
+/** The away app's mark: a black "U" for Uber Eats, a Wolt-blue "W" for Wolt. */
+type Mark = { letter: string; cls: string };
+const MARK: Record<App, Mark> = { uber: { letter: 'U', cls: 'u' }, wolt: { letter: 'W', cls: 'u w' } };
 
-/** The item name shown on a Wolt card, whitespace-collapsed. */
-export const cardName = (card: Element): string => (card.querySelector(tid('horizontal-item-card-header'))?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const PRICE = ['horizontal-item-card-price', 'horizontal-item-card-discounted-price', 'horizontal-item-card-original-price'].map(tid).join(',');
-
-/**
- * Where the marker goes after: the price row (live Wolt wraps the prices in a non-wrapping row inside a wrapping
- * box, so a tag after the row sits beside it or drops to the next line), else the last price, else null.
- */
-function priceAnchor(card: Element): Element | null {
-  const all = card.querySelectorAll(PRICE);
-  if (!all.length) return null;
-  const last = all[all.length - 1]!;
-  return last.parentElement && last.parentElement !== card ? last.parentElement : last;
-}
-
-function makeHost(doc: Document, marker: Marker, theme: Theme): HTMLElement {
+function makeHost(doc: Document, marker: Marker, theme: Theme, mark: Mark): HTMLElement {
   const host = doc.createElement('span');
-  host.setAttribute(MARKER_ATTR, markerKey(marker, theme));
+  host.setAttribute(MARKER_ATTR, markerKey(marker, theme, mark));
   host.dataset.theme = theme;
   const shadow = host.attachShadow({ mode: 'open' });
   const style = doc.createElement('style');
@@ -136,30 +125,28 @@ function makeHost(doc: Document, marker: Marker, theme: Theme): HTMLElement {
   tag.setAttribute('aria-label', marker.label);
   tag.title = marker.label;
   const u = doc.createElement('span');
-  u.className = 'u';
+  u.className = mark.cls;
   u.setAttribute('aria-hidden', 'true');
-  u.textContent = 'U';
+  u.textContent = mark.letter;
   tag.append(u, marker.text);
   shadow.append(style, tag);
   return host;
 }
 
-const markerKey = (m: Marker, theme: Theme) => `${m.tone}|${theme}|${m.text}|${m.label}`;
+const markerKey = (m: Marker, theme: Theme, mark: Mark) => `${mark.letter}|${m.tone}|${theme}|${m.text}|${m.label}`;
 
-export function applyMarkers(root: ParentNode, c: Comparison, lang: Lang, theme: Theme): void {
-  const doc = (root as Node).ownerDocument ?? (root as Document);
-  for (const card of root.querySelectorAll(tid('horizontal-item-card'))) {
-    const name = cardName(card);
+export function applyMarkers(cards: CardRef[], c: Comparison, lang: Lang, theme: Theme, doc: Document): void {
+  const mark = MARK[away(c.home)];
+  for (const { el: card, name, anchor } of cards) {
     const marker = name ? itemMarker(name, c, lang) : null;
     const existing = [...card.querySelectorAll(`[${MARKER_ATTR}]`)];
-    const anchor = priceAnchor(card);
-    const want = marker && markerKey(marker, theme);
+    const want = marker && markerKey(marker, theme, mark);
     const placed = (el: Element) => (anchor ? el.previousElementSibling === anchor : el.parentElement === card);
     if (want && existing.length === 1 && existing[0]!.getAttribute(MARKER_ATTR) === want && placed(existing[0]!)) continue;
 
     for (const el of existing) el.remove();
     if (!marker) continue;
-    const host = makeHost(doc, marker, theme);
+    const host = makeHost(doc, marker, theme, mark);
     if (anchor) anchor.after(host);
     else card.append(host);
   }

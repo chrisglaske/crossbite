@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isOwnMutation, startContentScript, venueSlugFromUrl, woltAddrFromResources } from '../src/content';
+import { isOwnMutation, startContentScript } from '../src/content';
+import type { SiteAdapter } from '../src/site/types';
+import { woltSite } from '../src/site/wolt';
 import { MARKER_ATTR as TAG_ATTR } from '../src/panel/markers';
 import type { CompareRequest, CompareResponse } from '../src/background';
 import type { PrefStore } from '../src/panel/prefs';
@@ -17,39 +19,17 @@ const A = 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr
 const B = 'https://wolt.com/de/deu/berlin/restaurant/falafel-baba';
 const EN = 'https://wolt.com/en/deu/berlin/restaurant/mcdonalds-berlin-schlossstr';
 
-describe('venueSlugFromUrl', () => {
-  it('reads the slug from venue pages', () => {
-    expect(venueSlugFromUrl(A)).toBe('mcdonalds-berlin-schlossstr');
-    expect(venueSlugFromUrl(`${A}/itemid-abc123`)).toBe('mcdonalds-berlin-schlossstr');
-    expect(venueSlugFromUrl(`${A}?foo=1#x`)).toBe('mcdonalds-berlin-schlossstr');
-    expect(venueSlugFromUrl(`${A}/big-mac-itemid-6955d4c2`)).toBe('mcdonalds-berlin-schlossstr');
-    expect(venueSlugFromUrl('https://wolt.com/en/deu/berlin/venue/rewe-steglitz')).toBe('rewe-steglitz');
-  });
-
-  it('returns null elsewhere', () => {
-    expect(venueSlugFromUrl('https://wolt.com/de/deu/berlin')).toBeNull();
-    expect(venueSlugFromUrl('https://wolt.com/de/deu/berlin/restaurants')).toBeNull();
-    expect(venueSlugFromUrl('https://wolt.com/de/discovery')).toBeNull();
-    expect(venueSlugFromUrl(`${A}/checkout`)).toBeNull();
-    expect(venueSlugFromUrl(`${A}/checkout/`)).toBeNull();
-    expect(venueSlugFromUrl(`${A}/checkout/payment?x=1`)).toBeNull();
-    expect(venueSlugFromUrl('https://example.com/de/deu/berlin/restaurant/x')).toBeNull();
-  });
-});
-
-describe('woltAddrFromResources', () => {
-  const dyn = (slug: string, lat: number, lon: number) =>
-    `https://consumer-api.wolt.com/order-xp/web/v1/venue/slug/${slug}/dynamic/?lat=${lat}&lon=${lon}&selected_delivery_method=homedelivery`;
-
-  it("reads the delivery address from the page's venue request, latest first", () => {
-    const names = [dyn('falafel-baba', 1, 2), dyn('falafel-baba', 52.46, 13.32), 'https://wolt.com/app.js'];
-    expect(woltAddrFromResources(names, 'falafel-baba')).toEqual({ lat: 52.46, lon: 13.32 });
-  });
-
-  it('returns null without a matching request', () => {
-    expect(woltAddrFromResources([dyn('other', 52, 13)], 'falafel-baba')).toBeNull();
-    expect(woltAddrFromResources([dyn('falafel-baba', NaN, 13)], 'falafel-baba')).toBeNull();
-  });
+/** The real Wolt adapter with the page reads faked: the request comes without polling, the cart from the test. */
+const fakeSite = (over: Partial<SiteAdapter> = {}): SiteAdapter => ({
+  ...woltSite([]),
+  compareRequest: async (slug, url, pick) => ({
+    type: 'compare', home: 'wolt', slug, url, page: { hasMembership: null, feeText: null },
+    woltAddr: slug === 'falafel-baba' ? { lat: 1, lon: 2 } : null, woltMenu: EMPTY_MENU, ...(pick === undefined ? {} : { pick }),
+  }),
+  readCart: () => [],
+  readCartTotal: () => null,
+  readCheckoutCart: () => null,
+  ...over,
 });
 
 function deferred<T>() {
@@ -119,7 +99,14 @@ describe('startContentScript', () => {
   /** a settings source that answers with `initial` and lets the test push changes */
   const source = (initial: Settings = DEFAULT_SETTINGS): SettingsSource => ({ load: async () => initial, onChange: (cb) => (emit = cb) });
 
-  function start(initialUrl: string, prefs?: PrefStore | null, settings?: SettingsSource | null, openSettings?: () => void, extra: Partial<Parameters<typeof startContentScript>[0]> = {}) {
+  function start(
+    initialUrl: string,
+    prefs?: PrefStore | null,
+    settings?: SettingsSource | null,
+    openSettings?: () => void,
+    extra: Partial<Parameters<typeof startContentScript>[0]> = {},
+    siteOver: Partial<SiteAdapter> = {},
+  ) {
     startContentScript({
       doc: document,
       initialUrl,
@@ -127,10 +114,9 @@ describe('startContentScript', () => {
       settings,
       openSettings,
       ...extra,
+      site: fakeSite({ readCart: () => cart, ...siteOver }),
       onUrlChange: (cb) => (navigate = cb),
       onPageChange: (cb) => (cartChanged = cb),
-      readCart: () => cart,
-      readPage: async (slug) => ({ page: { hasMembership: null, feeText: null }, woltAddr: slug === 'falafel-baba' ? { lat: 1, lon: 2 } : null, woltMenu: EMPTY_MENU }),
       send: (req) => {
         const d = deferred<CompareResponse>();
         requests.push({ req, d });
@@ -205,8 +191,7 @@ describe('startContentScript', () => {
       initialUrl: A,
       onUrlChange: () => {},
       onPageChange: () => {},
-      readCart: () => [],
-      readPage: async () => ({ page: { hasMembership: null, feeText: null }, woltAddr: null, woltMenu: EMPTY_MENU }),
+      site: fakeSite(),
       send: () => Promise.reject(new Error('Extension context invalidated.')),
     });
     await flush();
@@ -240,16 +225,15 @@ describe('startContentScript', () => {
     let dismissed: string[];
     let recalls: string[];
     const noteEl = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
-    const begin = async (url: string, recalled: HeadsUpEntry | null, extra: Partial<Parameters<typeof startContentScript>[0]> = {}) => {
+    const begin = async (url: string, recalled: HeadsUpEntry | null, extra: Partial<Parameters<typeof startContentScript>[0]> = {}, siteOver: Partial<SiteAdapter> = {}) => {
       dismissed = [];
       recalls = [];
       start(url, undefined, source(), undefined, {
         now: () => 2000,
         recall: async (slug) => (recalls.push(slug), recalled),
         dismiss: (slug) => dismissed.push(slug),
-        readCheckoutCart: () => checkoutCart,
         ...extra,
-      });
+      }, { readCheckoutCart: () => checkoutCart, ...siteOver });
       await vi.advanceTimersByTimeAsync(0);
     };
     beforeEach(() => {
@@ -296,7 +280,7 @@ describe('startContentScript', () => {
       const unhandled = vi.fn();
       process.on('unhandledRejection', unhandled);
       try {
-        await begin(CHECKOUT, entry(), { readCheckoutCart: () => { throw new Error('boom'); } });
+        await begin(CHECKOUT, entry(), {}, { readCheckoutCart: () => { throw new Error('boom'); } });
         await vi.advanceTimersByTimeAsync(6000);
         vi.useRealTimers();
         await flush();
@@ -337,7 +321,7 @@ describe('startContentScript', () => {
     it('stops polling after 5 s', async () => {
       checkoutCart = null;
       const reads = vi.fn(() => checkoutCart);
-      await begin(CHECKOUT, entry(), { readCheckoutCart: reads });
+      await begin(CHECKOUT, entry(), {}, { readCheckoutCart: reads });
       await vi.advanceTimersByTimeAsync(6000);
       const n = reads.mock.calls.length;
       await vi.advanceTimersByTimeAsync(3000);

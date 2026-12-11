@@ -8,6 +8,9 @@ import { S } from '../../src/panel/strings';
 import { TOKENS } from '../../src/panel/theme';
 import { mountWidget, type WidgetHandlers, type WidgetUi } from '../../src/panel/widget';
 import { widgetView, type WidgetView } from '../../src/panel/widgetModel';
+import { woltSite } from '../../src/site/wolt';
+
+const woltAnchor = (doc: Document) => woltSite([]).widgetAnchor(doc);
 
 const base = (platform: Venue['platform']): Venue => ({
   platform,
@@ -70,7 +73,7 @@ const draw = (v: WidgetView, ui: WidgetUi = OPEN, theme: 'dark' | 'light' = 'dar
 beforeEach(() => {
   document.body.replaceChildren();
   handlers = { onToggle: vi.fn(), onFilter: vi.fn(), onDismissHint: vi.fn(), onOpenSettings: vi.fn() };
-  w = mountWidget(document, handlers as unknown as WidgetHandlers);
+  w = mountWidget(document, handlers as unknown as WidgetHandlers, woltAnchor);
 });
 afterEach(() => {
   w.destroy();
@@ -375,6 +378,28 @@ describe('mountWidget', () => {
     expect(w.element.style.bottom).toBe('16px');
   });
 
+  it("widget sits above the site's anchor", () => {
+    w.destroy();
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 768, configurable: true });
+    const bar = document.createElement('div');
+    let r = { top: 690, left: 0, right: 1280, bottom: 768 };
+    bar.getBoundingClientRect = () => ({ ...r, width: r.right - r.left, height: r.bottom - r.top, x: r.left, y: r.top, toJSON() {} }) as DOMRect;
+    let anchor: Element | null = bar;
+    const seen: Document[] = [];
+    w = mountWidget(document, handlers as unknown as WidgetHandlers, (doc) => (seen.push(doc), anchor));
+    draw(widgetView(result([]), 'en', 'all', true), SHUT);
+    expect(seen[0]).toBe(document);
+    expect(w.element.style.bottom).toBe('90px');
+    expect(w.element.style.getPropertyValue('--wuc-lift')).toBe('90px');
+    r = { top: 690, left: 0, right: 300, bottom: 768 }; // beside the widget, not under it
+    w.place();
+    expect(w.element.style.bottom).toBe('16px');
+    anchor = null; // no anchor: the default corner
+    w.place();
+    expect(w.element.style.bottom).toBe('16px');
+  });
+
   function cartButton(r: { top: number; left: number; right: number; bottom: number }): HTMLButtonElement {
     const b = document.createElement('button');
     b.setAttribute('data-test-id', 'cart-view-button');
@@ -429,7 +454,7 @@ describe('mountWidget', () => {
   it('destroy removes the host and the resize listener', () => {
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');
-    const x = mountWidget(document, handlers as unknown as WidgetHandlers);
+    const x = mountWidget(document, handlers as unknown as WidgetHandlers, woltAnchor);
     const listener = add.mock.calls.find((c) => c[0] === 'resize')![1];
     expect(document.body.contains(x.element)).toBe(true);
     x.destroy();
