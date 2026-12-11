@@ -71,16 +71,16 @@ export interface CartSide {
 export interface CartRow {
   name: string;
   qty: number;
-  /** regular price × qty, before deals; null when the item isn't on the Wolt menu */
+  /** regular price × qty, before deals; null when the line is a home-Uber line with no Wolt match (and, on a Wolt home, when the item isn't on the Wolt menu) */
   woltCents: number | null;
-  /** regular price × qty, before deals; null when the line has no Uber Eats match */
+  /** regular price × qty, before deals; null when the line is a home-Wolt line with no Uber Eats match */
   uberCents: number | null;
 }
 
 export interface CartPrice {
   wolt: CartSide;
   uber: CartSide;
-  /** cart items (Wolt names) with no confident Uber Eats match */
+  /** cart items (home-app names) with no confident match on the other app */
   missing: string[];
   lines: number;
   verdict: 'uber' | 'wolt' | 'same' | 'incomplete' | 'empty';
@@ -89,8 +89,8 @@ export interface CartPrice {
   basis: 'all-in' | 'items';
   /** false when the all-in difference is a minimum over fee ranges */
   exact: boolean;
-  /** Wolt's own cart button total, for reference (includes options the panel doesn't price) */
-  woltPageTotalCents: number | null;
+  /** the home app's own cart button total, for reference (includes options the panel doesn't price) */
+  pageTotalCents: number | null;
   /** one row per cart line, in cart order, missing lines included */
   rows: CartRow[];
 }
@@ -114,13 +114,14 @@ export function cartSaving(cart: CartPrice): { verdict: CartPrice['verdict']; sa
 export function priceCart(
   cart: { name: string; qty: number }[],
   comparison: Comparison,
-  woltPageTotalCents: number | null = null,
+  pageTotalCents: number | null = null,
 ): CartPrice {
-  const byName = new Map(comparison.matches.filter((m) => m.status === 'match').map((m) => [normalizeName(m.wolt.name), m]));
-  const byWoltName = new Map<string, MenuItem>();
-  for (const i of comparison.wolt.items) {
+  const home = comparison.home;
+  const byName = new Map(comparison.matches.filter((m) => m.status === 'match').map((m) => [normalizeName(m[home].name), m]));
+  const byHomeName = new Map<string, MenuItem>();
+  for (const i of comparison[home].items) {
     const k = normalizeName(i.name);
-    if (!byWoltName.has(k)) byWoltName.set(k, i);
+    if (!byHomeName.has(k)) byHomeName.set(k, i);
   }
   const rows: CartRow[] = [];
   const sides = {
@@ -133,8 +134,9 @@ export function priceCart(
     const m = byName.get(normalizeName(line.name));
     if (!m) {
       missing.push(line.name);
-      const w = byWoltName.get(normalizeName(line.name));
-      rows.push({ name: line.name, qty: line.qty, woltCents: w ? (w.originalPriceCents ?? w.priceCents) * line.qty : null, uberCents: null });
+      const h = byHomeName.get(normalizeName(line.name));
+      const homeCents = h ? (h.originalPriceCents ?? h.priceCents) * line.qty : null;
+      rows.push({ name: line.name, qty: line.qty, woltCents: home === 'wolt' ? homeCents : null, uberCents: home === 'uber' ? homeCents : null });
       continue;
     }
     rows.push({
@@ -212,5 +214,5 @@ export function priceCart(
   }
   const verdict: CartPrice['verdict'] =
     cart.length === 0 ? 'empty' : missing.length ? 'incomplete' : diffCents < 0 ? 'uber' : diffCents > 0 ? 'wolt' : 'same';
-  return { wolt, uber, missing, lines: cart.length, verdict, diffCents, basis, exact, woltPageTotalCents, rows };
+  return { wolt, uber, missing, lines: cart.length, verdict, diffCents, basis, exact, pageTotalCents, rows };
 }

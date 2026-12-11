@@ -87,3 +87,15 @@ describe('filters', () => {
     expect(document.head.querySelector('style[data-wuc="filter-style"]')).toBeNull();
   });
 });
+
+describe('home-aware counts', () => {
+  it('counts buckets over the home menu', () => {
+    const c = { ...comparison(), home: 'uber' as const };
+    // Uber home items: Falafel Teller (uber cheaper), Falafel Sandwich (wolt cheaper), Baba Teller (same)
+    expect(segments(c)).toEqual([
+      { filter: 'all', count: 0 },
+      { filter: 'uber', count: 1 },
+      { filter: 'wolt', count: 1 },
+    ]);
+  });
+});

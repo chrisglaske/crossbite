@@ -234,3 +234,41 @@ describe('applyMarkers', () => {
     expect(tags()).toHaveLength(0);
   });
 });
+
+describe('on an Uber page', () => {
+  it('on an Uber page the tag shows the Wolt price', () => {
+    const c = {
+      ...buildComparison(
+        venue('wolt', [item('w1', 'Big Mac', 599), item('w2', 'Fries', 300, { available: false })]),
+        venue('ubereats', [item('u1', 'Big Mac', 549), item('u2', 'McRib', 700), item('u3', 'Fries', 280)]),
+        { distanceKm: 0, ambiguous: false },
+        null,
+        here,
+      ),
+      home: 'uber' as const,
+    };
+    expect(itemMarker('Big Mac', c, 'en')).toMatchObject({ tone: 'uber', text: '€5.99' });
+    expect(itemMarker('McRib', c, 'en')).toMatchObject({ tone: 'missing', text: 'Not on Wolt' });
+    expect(itemMarker('Fries', c, 'en')).toMatchObject({ tone: 'missing', text: 'Sold out on Wolt' });
+    expect(itemMarker('McRib', c, 'de')?.text).toBe('Nicht bei Wolt');
+    expect(itemBucket('Big Mac', c)).toBe('uber');
+  });
+
+  it('labels name Wolt, not Uber Eats', () => {
+    const c = {
+      ...buildComparison(
+        venue('wolt', [item('w1', 'Big Mac', 599, { deal: bogo }), item('w2', 'Ayran', 300), item('w3', 'Halloumi Sandwich', 800)]),
+        venue('ubereats', [item('u1', 'Big Mac', 549), item('u2', 'Ayran', 300), item('u3', 'Halloumi Sandwiches Spezial', 850)]),
+        { distanceKm: 0, ambiguous: false },
+        null,
+        here,
+      ),
+      home: 'uber' as const,
+    };
+    expect(itemMarker('Big Mac', c, 'en')?.label.startsWith('Wolt: €5.99')).toBe(true);
+    expect(itemMarker('Ayran', c, 'en')?.label).toBe('Wolt: same price');
+    expect(itemMarker('Ayran', c, 'de')?.label).toBe('Wolt: gleicher Preis');
+    expect(itemMarker('Halloumi Sandwiches Spezial', c, 'en')?.label).toBe('Maybe on Wolt: Halloumi Sandwich €8.00');
+    expect(itemMarker('Halloumi Sandwiches Spezial', c, 'de')?.label).toBe('Vielleicht bei Wolt: Halloumi Sandwich 8,00 €');
+  });
+});

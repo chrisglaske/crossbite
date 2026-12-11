@@ -4,7 +4,23 @@ import { distanceKm } from './match/branch';
 
 export const ADDRESS_MISMATCH_KM = 1;
 
+/** The two delivery apps. `Comparison.home` is the one whose page or cart we are on. */
+export type App = 'wolt' | 'uber';
+export const away = (a: App): App => (a === 'wolt' ? 'uber' : 'wolt');
+
+/** An away-app branch the user could switch the comparison to. */
+export interface BranchOption {
+  id: string;
+  name: string;
+  distanceKm: number;
+  url: string;
+}
+
 export interface Comparison {
+  /** which app's page/cart we are on */
+  home: App;
+  /** away-app branches, nearest first, current included */
+  candidates: BranchOption[];
   wolt: Venue;
   uber: Venue;
   branchDistanceKm: number;
@@ -24,6 +40,8 @@ export function buildComparison(
   branch: { distanceKm: number; ambiguous: boolean },
   woltAddr: Point | null,
   uberAddr: Point,
+  home: App = 'wolt',
+  candidates: BranchOption[] = [],
 ): Comparison {
   const matches = matchItems(wolt.items, uber.items).sort((a, b) => Math.abs(b.diffCents) - Math.abs(a.diffCents));
   const summary = { cheaperOnUber: 0, same: 0, cheaperOnWolt: 0, bogoUber: 0, bogoWolt: 0 };
@@ -36,6 +54,8 @@ export function buildComparison(
     if (m.wolt.deal?.kind === 'buyXgetY') summary.bogoWolt++;
   }
   return {
+    home,
+    candidates,
     wolt,
     uber,
     branchDistanceKm: branch.distanceKm,

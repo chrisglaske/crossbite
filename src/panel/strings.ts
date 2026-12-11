@@ -84,11 +84,14 @@ export interface Strings {
   amountOff(a: string): string;
   notOnUber: string;
   soldOutUber: string;
+  notOnWolt: string;
+  soldOutWolt: string;
   tagSame: string;
   tagSameLabel: string;
   tagMaybe(price: string): string;
-  tagMaybeLabel(name: string, price: string): string;
-  tagLabel(text: string): string;
+  /** `app` is the app whose price the tag shows (the away app); defaults to Uber Eats */
+  tagMaybeLabel(name: string, price: string, app?: 'wolt' | 'uber'): string;
+  tagLabel(text: string, app?: 'wolt' | 'uber'): string;
 
   itemsSuffix: string;
 
@@ -183,11 +186,13 @@ const en: Strings = {
   amountOff: (a) => `${a} off`,
   notOnUber: 'Not on Uber Eats',
   soldOutUber: 'Sold out on Uber Eats',
+  notOnWolt: 'Not on Wolt',
+  soldOutWolt: 'Sold out on Wolt',
   tagSame: 'Same',
   tagSameLabel: 'same price',
   tagMaybe: (price) => `≈ ${price}?`,
-  tagMaybeLabel: (name, price) => `Maybe on Uber Eats: ${name} ${price}`,
-  tagLabel: (text) => `Uber Eats: ${text}`,
+  tagMaybeLabel: (name, price, app = 'uber') => `Maybe on ${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${name} ${price}`,
+  tagLabel: (text, app = 'uber') => `${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${text}`,
 
   itemsSuffix: ' (items)',
 
@@ -281,11 +286,13 @@ const de: Strings = {
   amountOff: (a) => `${a} Rabatt`,
   notOnUber: 'Nicht bei Uber Eats',
   soldOutUber: 'Bei Uber Eats ausverkauft',
+  notOnWolt: 'Nicht bei Wolt',
+  soldOutWolt: 'Bei Wolt ausverkauft',
   tagSame: 'Gleich',
   tagSameLabel: 'gleicher Preis',
   tagMaybe: (price) => `≈ ${price}?`,
-  tagMaybeLabel: (name, price) => `Vielleicht bei Uber Eats: ${name} ${price}`,
-  tagLabel: (text) => `Uber Eats: ${text}`,
+  tagMaybeLabel: (name, price, app = 'uber') => `Vielleicht bei ${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${name} ${price}`,
+  tagLabel: (text, app = 'uber') => `${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${text}`,
 
   itemsSuffix: ' (Artikel)',
 

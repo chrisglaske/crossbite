@@ -1,6 +1,6 @@
 // Tags written into Wolt's own item cards: the Uber Eats price on every known item, plus the item buckets that feed the widget's filter.
 // Applying is idempotent (a marker that is already right is not touched), so our writes can't loop a MutationObserver.
-import type { Comparison } from '../compare';
+import { away, type Comparison } from '../compare';
 import { normalizeName, similarity } from '../match/normalize';
 import { MATCH_THRESHOLD } from '../match/items';
 import type { Deal } from '../model';
@@ -32,17 +32,17 @@ const STYLE = `
 .missing { color: var(--wuc-muted); padding-left: 3px; }
 `;
 
-/** Per comparison: normalized Wolt name → item, Wolt item id → match (built once; menus can have 400+ cards). */
+/** Per comparison: normalized home name → item, home item id → match (built once; menus can have 400+ cards). */
 const indexes = new WeakMap<Comparison, { byName: Map<string, Comparison['wolt']['items'][number]>; byId: Map<string, Comparison['matches'][number]> }>();
 function index(c: Comparison) {
   let ix = indexes.get(c);
   if (!ix) {
     const byName = new Map<string, Comparison['wolt']['items'][number]>();
-    for (const i of c.wolt.items) {
+    for (const i of c[c.home].items) {
       const k = normalizeName(i.name);
       if (!byName.has(k)) byName.set(k, i);
     }
-    ix = { byName, byId: new Map(c.matches.map((m) => [m.wolt.id, m])) };
+    ix = { byName, byId: new Map(c.matches.map((m) => [m[c.home].id, m])) };
     indexes.set(c, ix);
   }
   return ix;
@@ -53,27 +53,28 @@ function dealText(deal: Deal | undefined, lang: Lang): string | null {
   return deal.kind === 'buyXgetY' ? S[lang].bogo(deal.buy, deal.get) : S[lang].percentOff(deal.percent);
 }
 
-/** Bucket and marker for a Wolt card by its item name; null when the Wolt item isn't known or isn't available. */
+/** Bucket and marker for a home-app card by its item name; shows the away app's price. Null when the item isn't known or isn't available. */
 function judge(name: string, c: Comparison, lang: Lang): Verdict | null {
   const ix = index(c);
   const w = ix.byName.get(normalizeName(name));
   if (!w || !w.available) return null;
   const t = S[lang];
+  const other = away(c.home);
 
   const m = ix.byId.get(w.id);
   if (m?.status === 'match') {
-    const deal = dealText(m.uber.deal, lang);
+    const deal = dealText(m[other].deal, lang);
     const more = deal ? ` · ${deal}` : '';
     if (m.diffCents !== 0) {
-      const text = money(m.uber.priceCents, lang) + more;
-      return { bucket: m.diffCents < 0 ? 'uber' : 'wolt', marker: { tone: m.diffCents < 0 ? 'uber' : 'wolt', text, label: t.tagLabel(text) } };
+      const text = money(m[other].priceCents, lang) + more;
+      return { bucket: m.diffCents < 0 ? 'uber' : 'wolt', marker: { tone: m.diffCents < 0 ? 'uber' : 'wolt', text, label: t.tagLabel(text, other) } };
     }
-    return { bucket: 'same', marker: { tone: 'same', text: t.tagSame + more, label: t.tagLabel(t.tagSameLabel + more) } };
+    return { bucket: 'same', marker: { tone: 'same', text: t.tagSame + more, label: t.tagLabel(t.tagSameLabel + more, other) } };
   }
-  const price = m && money(m.uber.priceCents, lang);
-  if (m) return { bucket: 'maybe', marker: { tone: 'maybe', text: t.tagMaybe(price!), label: t.tagMaybeLabel(m.uber.name, price!) } };
-  const soldOut = c.uber.items.some((u) => !u.available && similarity(u.name, w.name) >= MATCH_THRESHOLD);
-  const text = soldOut ? t.soldOutUber : t.notOnUber;
+  const price = m && money(m[other].priceCents, lang);
+  if (m) return { bucket: 'maybe', marker: { tone: 'maybe', text: t.tagMaybe(price!), label: t.tagMaybeLabel(m[other].name, price!, other) } };
+  const soldOut = c[other].items.some((u) => !u.available && similarity(u.name, w.name) >= MATCH_THRESHOLD);
+  const text = c.home === 'wolt' ? (soldOut ? t.soldOutUber : t.notOnUber) : soldOut ? t.soldOutWolt : t.notOnWolt;
   return { bucket: 'missing', marker: { tone: 'missing', text, label: text } };
 }
 
@@ -81,7 +82,7 @@ export function itemMarker(name: string, c: Comparison, lang: Lang): Marker | nu
   return judge(name, c, lang)?.marker ?? null;
 }
 
-/** Which filter bucket a Wolt card falls in; null for unknown or unavailable Wolt items. */
+/** Which filter bucket a home-app card falls in; null for unknown or unavailable items. */
 export function itemBucket(name: string, c: Comparison): Bucket | null {
   let memo = bucketMemo.get(c);
   if (!memo) bucketMemo.set(c, (memo = new Map()));
@@ -94,10 +95,10 @@ export function itemBucket(name: string, c: Comparison): Bucket | null {
 /** Per comparison and card name: the judge runs a similarity scan for missing items, and apply runs on every page mutation. */
 const bucketMemo = new WeakMap<Comparison, Map<string, Bucket | null>>();
 
-/** Bucket sizes over the available Wolt items. */
+/** Bucket sizes over the available home-app items. */
 export function bucketCounts(c: Comparison): Record<Bucket, number> {
   const counts: Record<Bucket, number> = { uber: 0, wolt: 0, same: 0, missing: 0, maybe: 0 };
-  for (const w of c.wolt.items) {
+  for (const w of c[c.home].items) {
     if (!w.available) continue;
     const b = itemBucket(w.name, c);
     if (b) counts[b]++;

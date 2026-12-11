@@ -9,7 +9,8 @@ import { bucketCounts } from './markers';
 import type { PanelState } from './state';
 import { S, money, moneyShort, type Lang, type Strings } from './strings';
 
-export type App = 'uber' | 'wolt';
+import type { App } from '../compare';
+export type { App };
 export interface PillView {
   mark: App | 'same' | 'info';
   lead: string;

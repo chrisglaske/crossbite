@@ -304,3 +304,32 @@ describe('priceCart', () => {
     });
   });
 });
+
+describe('priceCart from the Uber side', () => {
+  const uberHome = (w: MenuItem[], u: MenuItem[]) => ({ ...compare(w, u), home: 'uber' as const });
+
+  it('prices an Uber cart against Wolt', () => {
+    const w = [item('Big Mac', 599)];
+    const u = [item('Big Mac', 549)];
+    const p = priceCart([{ name: 'Big Mac', qty: 2 }], uberHome(w, u));
+    expect(p.rows[0]).toEqual({ name: 'Big Mac', qty: 2, woltCents: 1198, uberCents: 1098 });
+    expect(p.verdict).toBe(priceCart([{ name: 'Big Mac', qty: 2 }], compare(w, u)).verdict);
+  });
+
+  it('Uber line with no Wolt match is missing, Uber price kept', () => {
+    const p = priceCart([{ name: 'McRib', qty: 2 }], uberHome([item('Big Mac', 599)], [item('McRib', 700)]));
+    expect(p.missing).toEqual(['McRib']);
+    expect(p.rows[0]).toMatchObject({ woltCents: null, uberCents: 1400 });
+    expect(p.verdict).toBe('incomplete');
+  });
+
+  it('duplicate home names map to the first home item', () => {
+    const w = [item('Cola', 300), item('Cola', 350)];
+    const u = [item('Cola', 250), item('Cola', 280)];
+    for (const home of ['wolt', 'uber'] as const) {
+      const p = priceCart([{ name: 'Cola', qty: 1 }], { ...compare(w, u), home });
+      expect(p.missing).toEqual([]);
+      expect(p.rows[0]).toMatchObject({ woltCents: 300, uberCents: 250 });
+    }
+  });
+});
