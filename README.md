@@ -110,8 +110,8 @@ reload.
 Crossbite runs entirely in your browser. It reads the restaurant page you're on and Wolt's public menu and
 search data, and asks Uber Eats for menus and your cart using your own signed-in Uber Eats session and
 delivery address. It remembers, on your computer only, the branch you picked per restaurant and whether you
-have Wolt+. It only talks to wolt.com and ubereats.com: no analytics, no server of its own, nothing sent
-anywhere else. It needs
+have Wolt+. It only talks to wolt.com and ubereats.com, plus GitHub once a day to see whether a newer Crossbite release
+is out (nothing about you is sent): no analytics, no server of its own, nothing sent anywhere else. It needs
 two Chrome permissions: `storage` (your settings) and `cookies` (to find your Uber Eats delivery address).
 
 ## Limits
@@ -133,9 +133,17 @@ two Chrome permissions: `storage` (your settings) and `cookies` (to find your Ub
 
 ## Updating
 
-Download the new zip from [Releases](https://github.com/chrisglaske/crossbite/releases), replace the
-`crossbite` folder with the new one, click the reload button on Crossbite's card in `chrome://extensions`, then
-reload your Wolt or Uber Eats tab.
+When a new version is out, the Crossbite icon in Chrome's toolbar shows a yellow **↑**. Click it to open
+Crossbite's page, then:
+
+1. Click **Download** and unzip the file.
+2. Replace your `crossbite` folder with the new one (same place, same name).
+3. Click **Reload Crossbite**, then reload your Wolt or Uber Eats tab.
+
+**From 0.2.0 or older:** there's no ↑ yet. Download the new zip from
+[Releases](https://github.com/chrisglaske/crossbite/releases), replace the `crossbite` folder, click the reload
+button on Crossbite's card in `chrome://extensions`, then reload your Wolt or Uber Eats tab. After that, updates
+work as above.
 
 ## Development
 

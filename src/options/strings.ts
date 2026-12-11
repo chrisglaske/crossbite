@@ -23,6 +23,22 @@ export interface OptionsStrings {
   dark: string;
   saved: string;
   unofficial: string;
+  update: string;
+  isOut: string;
+  youHave: string;
+  whatsNew: string;
+  step1: string;
+  step2: string;
+  step3: string;
+  download: string;
+  reload: string;
+  updatedTo: string;
+  reloadTabs: string;
+  upToDate: string;
+  checkNow: string;
+  checking: string;
+  version: string;
+  checkFailed: string;
 }
 
 const en: OptionsStrings = {
@@ -48,6 +64,22 @@ const en: OptionsStrings = {
   dark: 'Dark',
   saved: 'Changes save right away and apply to open Wolt and Uber Eats tabs.',
   unofficial: 'Unofficial. Not affiliated with Wolt or Uber.',
+  update: "Update",
+  isOut: "Crossbite v{v} is out",
+  youHave: "You have v{v}",
+  whatsNew: "What's new",
+  step1: "Download the zip and unzip it.",
+  step2: "Replace your crossbite folder with the new one (same place, same name).",
+  step3: "Click Reload Crossbite, then reload your Wolt or Uber Eats tab.",
+  download: "Download v{v}",
+  reload: "Reload Crossbite",
+  updatedTo: "Updated to v{v}",
+  reloadTabs: "Reload any open Wolt or Uber Eats tab to use the new version.",
+  upToDate: "You're up to date (v{v})",
+  checkNow: "Check now",
+  checking: "Checking…",
+  version: "Crossbite v{v}",
+  checkFailed: "Couldn't check for updates (v{v})",
 };
 
 const de: OptionsStrings = {
@@ -73,6 +105,25 @@ const de: OptionsStrings = {
   dark: 'Dunkel',
   saved: 'Änderungen werden sofort gespeichert und gelten für offene Wolt- und Uber-Eats-Tabs.',
   unofficial: 'Inoffiziell. Nicht mit Wolt oder Uber verbunden.',
+  update: "Update",
+  isOut: "Crossbite v{v} ist da",
+  youHave: "Du hast v{v}",
+  whatsNew: "Was ist neu",
+  step1: "Lade die ZIP-Datei herunter und entpacke sie.",
+  step2: "Ersetze deinen Ordner crossbite durch den neuen (gleicher Ort, gleicher Name).",
+  step3: "Klicke auf „Crossbite neu laden“ und lade dann deinen Wolt- oder Uber-Eats-Tab neu.",
+  download: "v{v} herunterladen",
+  reload: "Crossbite neu laden",
+  updatedTo: "Auf v{v} aktualisiert",
+  reloadTabs: "Lade offene Wolt- oder Uber-Eats-Tabs neu, um die neue Version zu nutzen.",
+  upToDate: "Du bist auf dem neuesten Stand (v{v})",
+  checkNow: "Jetzt prüfen",
+  checking: "Wird geprüft…",
+  version: "Crossbite v{v}",
+  checkFailed: "Update-Prüfung gerade nicht möglich (v{v})",
 };
 
 export const O: Record<Lang, OptionsStrings> = { de, en };
+
+/** Puts a version number into a string's {v}. */
+export const fill = (s: string, v: string): string => s.replace('{v}', v);
