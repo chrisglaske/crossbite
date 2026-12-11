@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const FIX = resolve(process.cwd(), 'tests/fixtures/wolt');
-import { parseWoltHeader, parseWoltVenue } from '../../src/wolt/parse';
+import { parseWoltHeader, parseWoltSearch, parseWoltVenue } from '../../src/wolt/parse';
 import { ParseError } from '../../src/model';
 import { priceLine } from '../../src/deals';
 
@@ -273,5 +273,68 @@ describe('parseWoltVenue item deals from venue_raw.discounts', () => {
       expect(fri.itemDeals!['3086036fe974b68918ea37c0']).toBeUndefined(); // Mon-Thu BOGO
       expect(venueOf(baba.dyn, wed12).itemDeals!['3086036fe974b68918ea37c0']).toBeDefined();
     });
+  });
+});
+
+describe('parseWoltSearch', () => {
+  it('reads Wolt search venues', () => {
+    const res = parseWoltSearch(fx('search.json'));
+    expect(res).toContainEqual(
+      expect.objectContaining({ id: 'mcdonalds-berlin-schlossstr', lat: 52.4638306, lon: 13.3270528, brand: "McDonald's" }),
+    );
+    expect(res.find((c) => c.id === 'mcdonalds-clayallee')?.url).toBe('https://wolt.com/de/deu/berlin/restaurant/mcdonalds-clayallee');
+  });
+  it('drops venues that do not deliver to the address', () => {
+    expect(parseWoltSearch(fx('search.json')).map((c) => c.id)).not.toContain('mcdonalds-grossbeerenstr');
+  });
+  it('uses the searched brand and the requested language', () => {
+    const res = parseWoltSearch(fx('search.json'), 'en', "McDonald's");
+    expect(res.every((c) => c.brand === "McDonald's")).toBe(true);
+    expect(res[0]!.url.startsWith('https://wolt.com/en/deu/berlin/restaurant/')).toBe(true);
+  });
+  const withVenues = (...names: [string, string][]) => {
+    const json = fx('search.json');
+    json.sections[0].items.push(
+      ...names.map(([name, slug]) => ({ venue: { name, slug, delivers: true, online: true, location: [13.32, 52.46] } })),
+    );
+    return json;
+  };
+  it('matches an Uber store title by its part before the city word', () => {
+    const json = withVenues(["Domino's Pizza Berlin Steglitz", 'dominos-steglitz']);
+    const res = parseWoltSearch(json, 'de', "Domino's Berlin Steglitz").filter((c) => c.brand === "Domino's Berlin Steglitz");
+    expect(res.map((c) => c.id)).toEqual(['dominos-steglitz']);
+  });
+  it('an independent store title with no Wolt venue yields no candidates', () => {
+    const res = parseWoltSearch(fx('search.json'), 'de', 'Samakki Talad Thai').filter((c) => c.brand === 'Samakki Talad Thai');
+    expect(res).toEqual([]);
+  });
+  it('a store title without the city word matches only venues starting with it', () => {
+    const json = withVenues(['Burgermeister Schloßstraße', 'burgermeister-schlossstr'], ['Burgermeister Kreuzberg', 'burgermeister-xberg']);
+    const res = parseWoltSearch(json, 'de', 'Burgermeister Schloßstraße').filter((c) => c.brand === 'Burgermeister Schloßstraße');
+    expect(res.map((c) => c.id)).toEqual(['burgermeister-schlossstr']);
+  });
+  it('skips malformed venues instead of failing the whole search', () => {
+    const json = fx('search.json');
+    const good = parseWoltSearch(clone(json)).map((c) => c.id);
+    const ok = { delivers: true, online: true, location: [13.32, 52.46] };
+    json.sections[0].items.unshift(
+      'junk',
+      { venue: 'junk' },
+      { venue: { ...ok, slug: 'no-name' } },
+      { venue: { ...ok, name: 'No Slug' } },
+      { venue: { delivers: true, online: true, name: 'No Location', slug: 'no-location' } },
+      { venue: { ...ok, name: 'Bad Location', slug: 'bad-location', location: 'x' } },
+      { venue: { ...ok, name: 'NaN Coords', slug: 'nan-coords', location: ['a', 52.46] } },
+    );
+    expect(parseWoltSearch(json).map((c) => c.id)).toEqual(good);
+  });
+  it('throws ParseError on a malformed root or sections', () => {
+    expect(() => parseWoltSearch({ city: 'berlin', sections: 'x' })).toThrow(ParseError);
+    expect(() => parseWoltSearch({ city: 'berlin', sections: ['x'] })).toThrow(ParseError);
+    expect(() => parseWoltSearch({ city: 'berlin', sections: [{ items: 'x' }] })).toThrow(ParseError);
+    expect(() => parseWoltSearch(null)).toThrow(ParseError);
+  });
+  it('throws ParseError on a malformed response', () => {
+    expect(() => parseWoltSearch({})).toThrow(ParseError);
   });
 });

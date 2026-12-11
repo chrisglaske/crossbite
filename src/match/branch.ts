@@ -27,18 +27,26 @@ function sameBrand(brand: string, c: BranchCandidate): boolean {
   return name === b || name.startsWith(`${b} `);
 }
 
+export interface RankedBranch {
+  branch: BranchCandidate;
+  distanceKm: number;
+}
+
+/** Same-brand candidates within 3 km of `home`, nearest first. */
+export function rankBranches(home: { brand: string; lat: number; lon: number }, candidates: BranchCandidate[]): RankedBranch[] {
+  return candidates
+    .filter((c) => sameBrand(home.brand, c))
+    .map((branch) => ({ branch, distanceKm: distanceKm(home, branch) }))
+    .filter((x) => x.distanceKm <= MAX_BRANCH_KM)
+    .sort((x, y) => x.distanceKm - y.distanceKm);
+}
+
 /** Nearest same-brand candidate within 3 km of the Wolt venue, or null. */
 export function pickBranch(
   woltVenue: Venue,
   candidates: BranchCandidate[],
 ): { branch: BranchCandidate; distanceKm: number; ambiguous: boolean } | null {
-  const ranked = candidates
-    .filter((c) => sameBrand(woltVenue.brand, c))
-    .map((c) => ({ c, d: distanceKm(woltVenue, c) }))
-    .filter((x) => x.d <= MAX_BRANCH_KM)
-    .sort((x, y) => x.d - y.d);
-  const best = ranked[0];
+  const [best, second] = rankBranches(woltVenue, candidates);
   if (!best) return null;
-  const second = ranked[1];
-  return { branch: best.c, distanceKm: best.d, ambiguous: second != null && second.d - best.d <= AMBIGUOUS_KM };
+  return { ...best, ambiguous: second != null && second.distanceKm - best.distanceKm <= AMBIGUOUS_KM };
 }

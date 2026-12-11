@@ -1,22 +1,30 @@
-// Remembers, per restaurant, that the last priced cart was cheaper on Uber Eats,
-// so Wolt's checkout page can mention it (also when it was the same price or cheaper on Wolt).
+// Remembers, per home app and restaurant, how the last priced cart compared on the other app,
+// so that app's checkout page can mention it (cheaper away, the same, or cheaper at home).
+import type { App } from './compare';
 import type { CartPrice } from './deals';
 import { normalizeName } from './match/normalize';
 
 export const HEADS_UP_MAX_AGE_MS = 60 * 60_000;
-export const HEADS_UP_KEY = 'headsUp.v1';
+/** v2 keys entries by home ("wolt:<slug>" / "uber:<uuid>"); v1 entries are ignored. */
+export const HEADS_UP_KEY = 'headsUp.v2';
 
 type Line = { name: string; qty: number };
 
 export interface HeadsUpEntry {
-  slug: string;
+  /** "<home>:<id>": "wolt:<slug>" or "uber:<store uuid>" */
+  key: string;
+  /** the app whose menu the cart was priced on (and whose checkout shows the note) */
+  home: App;
   at: number;
   lines: Line[];
   verdict: CartPrice['verdict'];
   savingsCents: number;
   exact: boolean;
   basis: 'all-in' | 'items';
-  uberUrl: string;
+  /** the other app's store page */
+  awayUrl: string;
+  /** the home store's display name, so a checkout that shows its store name can be checked against it */
+  storeName?: string;
   dismissed: boolean;
 }
 
@@ -26,7 +34,8 @@ export interface HeadsUpView {
   savingsCents: number;
   exact: boolean;
   basis: 'all-in' | 'items';
-  uberUrl: string;
+  home: App;
+  awayUrl: string;
 }
 
 function totals(lines: Line[]): Map<string, number> {
@@ -46,22 +55,31 @@ export function cartsMatch(a: Line[], b: Line[]): boolean {
   return true;
 }
 
-export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number): HeadsUpView | null {
+/**
+ * The note for this checkout, or null. `storeName` is the store the checkout page shows: when given (Uber), it must
+ * match the remembered store; null (unreadable) means no note. Undefined (Wolt) skips the check.
+ */
+export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number, storeName?: string | null): HeadsUpView | null {
   if (!entry || !checkout) return null;
+  if (storeName !== undefined) {
+    const shown = normalizeName(storeName ?? '');
+    if (!shown || typeof entry.storeName !== 'string' || normalizeName(entry.storeName) !== shown) return null;
+  }
   if (entry.dismissed) return null;
+  if (entry.home !== 'wolt' && entry.home !== 'uber') return null;
   const v = entry.verdict;
   if (v !== 'uber' && v !== 'wolt' && v !== 'same') return null;
   if (v === 'uber' && !(entry.savingsCents > 0)) return null;
   if (v === 'wolt' && !(entry.savingsCents < 0)) return null;
   if (!(entry.at > now || now - entry.at < HEADS_UP_MAX_AGE_MS)) return null;
   if (!cartsMatch(entry.lines, checkout)) return null;
-  return { verdict: v, savingsCents: v === 'same' ? 0 : Math.abs(entry.savingsCents), exact: entry.exact, basis: entry.basis ?? 'all-in', uberUrl: entry.uberUrl };
+  return { verdict: v, savingsCents: v === 'same' ? 0 : Math.abs(entry.savingsCents), exact: entry.exact, basis: entry.basis ?? 'all-in', home: entry.home, awayUrl: entry.awayUrl };
 }
 
 export interface HeadsUpStore {
   remember(e: Omit<HeadsUpEntry, 'dismissed'>): Promise<void>;
-  recall(slug: string): Promise<HeadsUpEntry | null>;
-  dismiss(slug: string): Promise<void>;
+  recall(key: string): Promise<HeadsUpEntry | null>;
+  dismiss(key: string): Promise<void>;
 }
 
 export function headsUpStore(area: Pick<chrome.storage.StorageArea, 'get' | 'set'>): HeadsUpStore {
@@ -74,17 +92,17 @@ export function headsUpStore(area: Pick<chrome.storage.StorageArea, 'get' | 'set
   return {
     async remember(e) {
       const all = await load();
-      const prev = all[e.slug];
+      const prev = all[e.key];
       const dismissed = prev != null && cartsMatch(prev.lines, e.lines) && prev.dismissed === true;
-      await save({ ...all, [e.slug]: { ...e, dismissed } });
+      await save({ ...all, [e.key]: { ...e, dismissed } });
     },
-    async recall(slug) {
-      return (await load())[slug] ?? null;
+    async recall(key) {
+      return (await load())[key] ?? null;
     },
-    async dismiss(slug) {
+    async dismiss(key) {
       const all = await load();
-      if (!all[slug]) return;
-      await save({ ...all, [slug]: { ...all[slug], dismissed: true } });
+      if (!all[key]) return;
+      await save({ ...all, [key]: { ...all[key], dismissed: true } });
     },
   };
 }

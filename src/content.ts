@@ -1,9 +1,8 @@
-// Content script on wolt.com: detects venue pages (incl. SPA navigation), marks Wolt item cards with the
-// cheaper app, and drives the floating order widget.
+// Content script: detects menu pages (incl. SPA navigation) through a site adapter, marks the site's item cards
+// with the cheaper app, drives the floating order widget, and shows the checkout heads-up.
 import type { CompareRequest, CompareResponse, DismissRequest, OpenSettingsRequest, RecallRequest, RememberRequest } from './background';
 import { headsUpFor, type HeadsUpEntry } from './headsUp';
 import { mountHeadsUpNote } from './panel/headsUpNote';
-import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart } from './wolt/checkout';
 import { applyFilter, clearFilter, effectiveFilter, type Filter } from './panel/filters';
 import { DEFAULT_PREFS, loadPrefs, newVisit, onCart, savePrefs, type PrefStore, type Prefs, type Visit } from './panel/prefs';
 import type { PanelState } from './panel/state';
@@ -13,23 +12,10 @@ import type { Comparison } from './compare';
 import { cartSaving, priceCart } from './deals';
 import { applyMarkers, clearMarkers, MARKER_ATTR } from './panel/markers';
 import { langFromUrl } from './panel/strings';
-import { DEFAULT_SETTINGS, LAST_LANG_KEY, loadSettings, parseSettings, SETTINGS_KEY, woltLang, woltTheme, type Settings } from './settings';
-import { parseWoltHeader, type WoltPageInfo } from './wolt/parse';
-import { readWoltMenu, type WoltMenuRead } from './wolt/dom';
-
-type Point = { lat: number; lon: number };
-
-export interface PageRead {
-  page: WoltPageInfo;
-  woltAddr: Point | null;
-  woltMenu: WoltMenuRead;
-}
-
-/** A Wolt modal that is actually shown (jsdom has no layout, so only the element's own flags count). */
-const dialogOpen = (doc: Document): boolean =>
-  [...doc.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')].some(
-    (d) => !d.hidden && d.getAttribute('aria-hidden') !== 'true' && d.style.display !== 'none',
-  );
+import { DEFAULT_SETTINGS, LAST_LANG_KEY, loadSettings, parseSettings, SETTINGS_KEY, type Settings } from './settings';
+import type { SiteAdapter } from './site/types';
+import { uberSite } from './site/uber';
+import { woltSite } from './site/wolt';
 
 const NO_ANSWER: PanelState = { kind: 'error', message: 'No answer from the extension', code: 'no-answer' };
 /** Chrome cuts off content scripts of a reloaded extension; their calls fail with "Extension context invalidated." */
@@ -40,33 +26,6 @@ const errorState = (e: unknown): PanelState =>
       : { kind: 'error', message: e.message }
     : NO_ANSWER;
 
-/** Slug of a Wolt venue page (…/<city>/restaurant/<slug> or …/<city>/venue/<slug>), else null. */
-export function venueSlugFromUrl(url: string): string | null {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return null;
-  }
-  if (u.hostname !== 'wolt.com') return null;
-  const m = u.pathname.match(/^\/[a-z]{2}\/[a-z]{3}\/[^/]+\/(?:restaurant|venue)\/([^/]+)(\/.*)?$/);
-  if (!m || /^\/checkout(\/|$)/.test(m[2] ?? '')) return null; // checkout is not the venue page
-  return decodeURIComponent(m[1]!);
-}
-
-/** Delivery address from the page's own venue request (…/venue/slug/<slug>/dynamic/?lat&lon), latest wins. */
-export function woltAddrFromResources(names: string[], slug: string): Point | null {
-  const marker = `/venue/slug/${encodeURIComponent(slug)}/dynamic`;
-  for (let i = names.length - 1; i >= 0; i--) {
-    if (!names[i]!.includes(marker)) continue;
-    const q = new URL(names[i]!).searchParams;
-    const lat = Number.parseFloat(q.get('lat') ?? '');
-    const lon = Number.parseFloat(q.get('lon') ?? '');
-    if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
-  }
-  return null;
-}
-
 /** Where the user's settings come from: loaded once, then pushed on every change. */
 export interface SettingsSource {
   load(): Promise<Settings>;
@@ -74,16 +33,14 @@ export interface SettingsSource {
 }
 
 export function startContentScript(deps: {
+  /** the delivery site this page belongs to: URLs, page reads, cards and anchors */
+  site: SiteAdapter;
   doc: Document;
   send: (req: CompareRequest) => Promise<CompareResponse>;
   onUrlChange: (cb: (url: string) => void) => void;
   initialUrl: string;
-  readPage: (slug: string) => Promise<PageRead>;
-  /** fires when the Wolt page changed (cards rendered, cart changed) */
+  /** fires when the page changed (cards rendered, cart changed) */
   onPageChange: (cb: () => void) => void;
-  readCart: () => { name: string; qty: number }[];
-  /** Wolt's cart button total */
-  readCartTotal?: () => number | null;
   /** where the widget remembers its open state and hint (chrome.storage.local) */
   prefs?: PrefStore | null;
   /** tags, language and theme overrides (chrome.storage.sync) */
@@ -92,15 +49,14 @@ export function startContentScript(deps: {
   openSettings?: () => void;
   /** hands the priced cart to the checkout heads-up (stored by the background worker) */
   remember?: (entry: Omit<HeadsUpEntry, 'dismissed'>) => void;
-  /** the entry remembered for this restaurant's checkout (stored by the background worker) */
-  recall?: (slug: string) => Promise<HeadsUpEntry | null>;
-  /** the user closed the checkout note */
-  dismiss?: (slug: string) => void;
-  /** the cart lines on Wolt's checkout page; null while unreadable */
-  readCheckoutCart?: () => { name: string; qty: number }[] | null;
+  /** the entry remembered for this restaurant's checkout, by "<home>:<id>" (stored by the background worker) */
+  recall?: (key: string) => Promise<HeadsUpEntry | null>;
+  /** the user closed the checkout note ("<home>:<id>") */
+  dismiss?: (key: string) => void;
   /** clock for the remembered entry; defaults to Date.now */
   now?: () => number;
 }): void {
+  const site = deps.site;
   const store = deps.prefs ?? null;
   let widget: ReturnType<typeof mountWidget> | null = null;
   let currentSlug: string | null = null;
@@ -119,13 +75,13 @@ export function startContentScript(deps: {
   let shownKey: string | null = null;
   let settings: Settings = { ...DEFAULT_SETTINGS };
   /** the last panel state that wasn't a result, so a settings change can redraw it */
-  let message: PanelState = { kind: 'loading' };
+  let message: PanelState = { kind: 'loading', home: site.app };
   let lastLangWritten: string | null = null;
   /** the last cart sent to remember(), so re-renders don't resend it */
   let rememberedKey: string | null = null;
 
   /** the checkout visit in progress: the recalled entry, the shown note and whether the user closed it */
-  type CheckoutVisit = { slug: string; entry: HeadsUpEntry | null; dismissed: boolean; note: ReturnType<typeof mountHeadsUpNote> | null; noteKey: string | null };
+  type CheckoutVisit = { key: string; entry: HeadsUpEntry | null; dismissed: boolean; note: ReturnType<typeof mountHeadsUpNote> | null; noteKey: string | null };
   let checkout = null as CheckoutVisit | null;
   let pageKey: string | null = null;
 
@@ -138,38 +94,46 @@ export function startContentScript(deps: {
     const c = checkout;
     if (!c) return;
     let cartNow: { name: string; qty: number }[] | null = null;
+    let storeName: string | null | undefined;
     try {
-      cartNow = deps.readCheckoutCart?.() ?? null;
+      cartNow = site.readCheckoutCart(deps.doc);
+      storeName = site.checkoutStoreName ? site.checkoutStoreName(deps.doc) : undefined;
     } catch {
       // an unreadable checkout page just means no note
+      cartNow = null;
     }
-    const view = c.dismissed ? null : headsUpFor(c.entry, cartNow, (deps.now ?? Date.now)());
+    const view = c.dismissed ? null : headsUpFor(c.entry, cartNow, (deps.now ?? Date.now)(), storeName);
     if (!view) return hideNote();
-    const lang = woltLang(settings, currentUrl);
-    const theme = woltTheme(settings, deps.doc);
+    const lang = site.lang(settings, currentUrl);
+    const theme = site.theme(settings, deps.doc);
     const key = JSON.stringify([view, lang, theme]);
-    const anchor = findSummaryAnchor(deps.doc);
+    const anchor = site.checkoutAnchor(deps.doc);
     const host = c.note?.host;
-    const placed = host != null && host.isConnected && (anchor ? host.nextElementSibling === anchor : host.parentElement === deps.doc.body);
+    const after = site.checkoutPlace === 'after';
+    const placed = host != null && host.isConnected
+      && (anchor ? (after ? host.previousElementSibling === anchor : host.nextElementSibling === anchor) : host.parentElement === deps.doc.body);
     if (c.note && c.noteKey === key && placed) return;
     c.note?.destroy();
     c.noteKey = key;
     c.note = mountHeadsUpNote(deps.doc, view, lang, theme, () => {
       c.dismissed = true;
       c.note = c.noteKey = null;
-      deps.dismiss?.(c.slug);
-    }, anchor);
+      deps.dismiss?.(c.key);
+    }, anchor, site.checkoutPlace ?? 'before');
   };
 
   /** Poll for the checkout cart (it renders late), as the venue read does: every 250 ms, up to 5 s. */
   async function waitForCheckoutCart(current: () => boolean) {
     const deadline = Date.now() + 5000;
-    while (current() && deps.readCheckoutCart?.() == null && Date.now() <= deadline) await new Promise((r) => setTimeout(r, 250));
+    while (current() && site.readCheckoutCart(deps.doc) == null && Date.now() <= deadline) await new Promise((r) => setTimeout(r, 250));
   }
 
   const savePrefsNow = () => void savePrefs(store, { ...prefs });
 
   const handlers = {
+    onPickBranch(id: string) {
+      request(currentUrl, id);
+    },
     onToggle(c: boolean) {
       prefs.collapsed = collapsed = c;
       userChose = true;
@@ -193,47 +157,54 @@ export function startContentScript(deps: {
   const renderState = (state: PanelState) => {
     if (!widget) return;
     if (state.kind !== 'result') message = state;
-    widget.setHidden(dialogOpen(deps.doc));
-    const lang = woltLang(settings, currentUrl);
+    widget.setHidden(site.dialogOpen(deps.doc));
+    const lang = site.lang(settings, currentUrl);
     const ui = { collapsed, hint: !prefs.hintSeen, tags: settings.tags };
-    widget.render(widgetView(state, lang, filter, collapsed, settings.tags), ui, lang, woltTheme(settings, deps.doc));
+    widget.render(widgetView(state, lang, filter, collapsed, settings.tags), ui, lang, site.theme(settings, deps.doc));
   };
 
   function showResult(force: boolean) {
     if (!widget) return;
-    widget.setHidden(dialogOpen(deps.doc));
+    widget.setHidden(site.dialogOpen(deps.doc));
     if (!comparison) {
-      widget.place(); // loading and message states: Wolt's cart button can still appear
+      widget.place(); // loading and message states: the site's anchor (Wolt's cart button) can still appear
       return;
     }
-    const lang = woltLang(settings, currentUrl);
-    const theme = woltTheme(settings, deps.doc);
+    const lang = site.lang(settings, currentUrl);
+    const theme = site.theme(settings, deps.doc);
     if (settings.tags) {
-      applyMarkers(deps.doc, comparison, lang, theme);
-      applyFilter(deps.doc, comparison, effectiveFilter(comparison, filter));
+      const cards = site.cards(deps.doc);
+      applyMarkers(cards, comparison, lang, theme, deps.doc);
+      applyFilter(cards, comparison, effectiveFilter(comparison, filter), deps.doc);
     } else {
       clearMarkers(deps.doc);
       clearFilter(deps.doc);
       filter = 'all';
     }
-    const lines = deps.readCart();
-    const total = deps.readCartTotal?.() ?? null;
+    const lines = site.readCart();
+    const total = site.readCartTotal();
     ({ visit, collapsed } = onCart(visit, collapsed, lines.length === 0));
     const cart = priceCart(lines, comparison, total);
+    // The heads-up is keyed by home and id, so the same id on the other app never collides.
     if (lines.length > 0 && currentSlug) {
       const saving = cartSaving(cart);
-      const rKey = JSON.stringify([currentSlug, lines, saving.verdict, saving.savingsCents, saving.exact, saving.basis]);
+      const awayUrl = site.app === 'wolt' ? comparison.uber.url : comparison.wolt.url;
+      const storeName = site.app === 'wolt' ? comparison.wolt.name : comparison.uber.name;
+      // A branch switch can keep the saving but changes the link: it counts as a new entry.
+      const rKey = JSON.stringify([currentSlug, lines, saving.verdict, saving.savingsCents, saving.exact, saving.basis, awayUrl, storeName]);
       if (rKey !== rememberedKey) {
         rememberedKey = rKey;
         deps.remember?.({
-          slug: currentSlug,
+          key: `${site.app}:${currentSlug}`,
+          home: site.app,
           at: (deps.now ?? Date.now)(),
           lines: lines.map((l) => ({ name: l.name, qty: l.qty })),
           verdict: saving.verdict,
           savingsCents: saving.savingsCents,
           exact: saving.exact,
           basis: saving.basis,
-          uberUrl: comparison.uber.url,
+          awayUrl,
+          storeName,
         });
       }
     }
@@ -272,18 +243,49 @@ export function startContentScript(deps: {
     settingsChanged(next);
   });
 
+  /** Ask the worker for the comparison of the current venue (optionally against a picked branch); only the newest ask may answer. */
+  function request(url: string, pick: string | undefined) {
+    const slug = currentSlug;
+    if (!slug) return;
+    const mine = ++generation;
+    const current = () => mine === generation;
+    if (pick !== undefined) {
+      comparison = null;
+      shownKey = null;
+    }
+    renderState({ kind: 'loading', home: site.app });
+    site
+      .compareRequest(slug, url, pick)
+      .then((req) => (current() ? deps.send(req) : undefined))
+      .then(
+        (res) => {
+          if (!current()) return;
+          if (res?.kind === 'result') {
+            comparison = res.comparison;
+            showResult(true);
+          } else renderState(res ?? NO_ANSWER);
+        },
+        (e: unknown) => current() && renderState(errorState(e)),
+      );
+  }
+
+  /** What the page is: a menu page, a checkout (of a known store) or neither. */
+  const keyOf = (slug: string | null, checkoutSlug: string | null) => (slug ? `venue:${slug}` : checkoutSlug ? `checkout:${checkoutSlug}` : null);
+  const pageKeyOf = (url: string) => keyOf(site.storeId(url), site.checkoutId(url));
+
   function handle(url: string) {
     currentUrl = url;
     const urlLang = langFromUrl(url);
-    if (deps.settings && venueSlugFromUrl(url) && urlLang !== lastLangWritten) {
+    // The extension pages follow the last Wolt language (pageLang), so only Wolt venue pages write it.
+    if (deps.settings && site.app === 'wolt' && site.storeId(url) && urlLang !== lastLangWritten) {
       lastLangWritten = urlLang;
       void Promise.resolve()
         .then(() => store?.set({ [LAST_LANG_KEY]: urlLang }))
         .catch(() => {});
     }
-    const slug = venueSlugFromUrl(url);
-    const checkoutSlug = checkoutSlugFromUrl(url);
-    const key = slug ? `venue:${slug}` : checkoutSlug ? `checkout:${checkoutSlug}` : null;
+    const slug = site.storeId(url);
+    const checkoutSlug = site.checkoutId(url);
+    const key = keyOf(slug, checkoutSlug);
     if (key === pageKey) return;
     pageKey = key;
     currentSlug = slug;
@@ -304,8 +306,9 @@ export function startContentScript(deps: {
       widget?.destroy();
       widget = null;
       if (checkoutSlug && deps.recall) {
-        const c: CheckoutVisit = (checkout = { slug: checkoutSlug, entry: null, dismissed: false, note: null, noteKey: null });
-        void Promise.all([Promise.resolve().then(() => deps.recall!(checkoutSlug)).catch(() => null), waitForCheckoutCart(current)]).then(([entry]) => {
+        const hKey = `${site.app}:${checkoutSlug}`;
+        const c: CheckoutVisit = (checkout = { key: hKey, entry: null, dismissed: false, note: null, noteKey: null });
+        void Promise.all([Promise.resolve().then(() => deps.recall!(hKey)).catch(() => null), waitForCheckoutCart(current)]).then(([entry]) => {
           if (!current()) return;
           c.entry = entry;
           syncNote();
@@ -313,26 +316,16 @@ export function startContentScript(deps: {
       }
       return;
     }
-    widget ??= mountWidget(deps.doc, handlers);
-    renderState({ kind: 'loading' });
+    widget ??= mountWidget(deps.doc, handlers, (d) => site.widgetAnchor(d));
+    renderState({ kind: 'loading', home: site.app });
 
-    deps
-      .readPage(slug)
-      .then((r) => (current() ? deps.send({ type: 'compare', slug, url, page: r.page, woltAddr: r.woltAddr, woltMenu: r.woltMenu }) : undefined))
-      .then(
-        (res) => {
-          if (!current()) return;
-          if (res?.kind === 'result') {
-            comparison = res.comparison;
-            showResult(true);
-          } else renderState(res ?? NO_ANSWER);
-        },
-        (e: unknown) => current() && renderState(errorState(e)),
-      );
+    request(url, undefined);
   }
 
   deps.onUrlChange(handle);
   deps.onPageChange(() => {
+    // Uber's checkout store is known only once its draft orders are read: then the page becomes that store's checkout.
+    if (pageKeyOf(currentUrl) !== pageKey) return handle(currentUrl);
     showResult(false);
     if (checkout?.entry) syncNote();
   });
@@ -352,26 +345,37 @@ export function isOwnMutation(r: MutationRecord): boolean {
 
 // ---- Real wiring (skipped under tests: no chrome.runtime) ----
 
-function realReadPage(seen: string[]) {
-  return async (slug: string): Promise<PageRead> => {
-    const deadline = Date.now() + 5000;
-    for (;;) {
-      const page = parseWoltHeader(document);
-      const woltAddr = woltAddrFromResources(seen, slug);
-      const woltMenu = readWoltMenu(document);
-      if ((page.feeText != null && woltAddr != null && woltMenu.items.length > 0) || Date.now() > deadline) return { page, woltAddr, woltMenu };
-      await new Promise((r) => setTimeout(r, 250));
-    }
-  };
-}
-
 if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
-  // Collect request URLs ourselves: the browser's resource buffer fills up on long SPA sessions.
-  const seen: string[] = [];
-  new PerformanceObserver((list) => seen.push(...list.getEntries().map((e) => e.name))).observe({ type: 'resource', buffered: true });
+  /** The site's own DOM changes: it re-renders cards and the cart in bursts, so debounce 300 ms, but run at least once a second. */
+  const observePage = (cb: () => void) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let first = 0;
+    const run = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      first = 0;
+      cb();
+    };
+    new MutationObserver((records) => {
+      if (records.every(isOwnMutation)) return;
+      const now = Date.now();
+      if (!first) first = now;
+      clearTimeout(timer);
+      timer = setTimeout(run, now - first >= 1000 ? 0 : 300);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  };
 
-  let lastRead: WoltMenuRead | null = null;
+  const woltPage = () => {
+    // Collect request URLs ourselves: the browser's resource buffer fills up on long SPA sessions.
+    const seen: string[] = [];
+    new PerformanceObserver((list) => seen.push(...list.getEntries().map((e) => e.name))).observe({ type: 'resource', buffered: true });
+    return { ...woltSite(seen), onPageChange: observePage };
+  };
+  // Uber's cart comes from its own draft-orders API (same-origin, the user's cookies), so its site wraps page changes.
+  const site = location.hostname === 'www.ubereats.com' ? uberSite({ fetch: (url, init) => fetch(new URL(url, location.origin), init), pageChanges: observePage }) : woltPage();
+
   startContentScript({
+    site,
     doc: document,
     initialUrl: location.href,
     prefs: chrome.storage.local,
@@ -396,44 +400,22 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
         // orphaned tab after an extension reload: nothing to remember
       }
     },
-    recall: async (slug) => {
+    recall: async (key) => {
       try {
-        return (await chrome.runtime.sendMessage<RecallRequest, HeadsUpEntry | null>({ type: 'heads-up-recall', slug })) ?? null;
+        return (await chrome.runtime.sendMessage<RecallRequest, HeadsUpEntry | null>({ type: 'heads-up-recall', key })) ?? null;
       } catch {
         return null; // orphaned tab after an extension reload
       }
     },
-    dismiss: (slug) => {
+    dismiss: (key) => {
       try {
-        chrome.runtime.sendMessage<DismissRequest>({ type: 'heads-up-dismiss', slug }).catch(() => {});
+        chrome.runtime.sendMessage<DismissRequest>({ type: 'heads-up-dismiss', key }).catch(() => {});
       } catch {
         // orphaned tab after an extension reload: nothing to dismiss
       }
     },
-    readCheckoutCart: () => readCheckoutCart(document),
-    readPage: realReadPage(seen),
     send: (req) => chrome.runtime.sendMessage<CompareRequest, CompareResponse>(req),
-    // showResult calls readCart then readCartTotal: one pass over the cards serves both.
-    readCart: () => (lastRead = readWoltMenu(document)).cart,
-    readCartTotal: () => lastRead?.cartTotalCents ?? null,
-    onPageChange: (cb) => {
-      // Wolt re-renders cards and the cart button in bursts: debounce 300 ms, but run at least once a second.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      let first = 0;
-      const run = () => {
-        clearTimeout(timer);
-        timer = undefined;
-        first = 0;
-        cb();
-      };
-      new MutationObserver((records) => {
-        if (records.every(isOwnMutation)) return;
-        const now = Date.now();
-        if (!first) first = now;
-        clearTimeout(timer);
-        timer = setTimeout(run, now - first >= 1000 ? 0 : 300);
-      }).observe(document.body, { subtree: true, childList: true, characterData: true });
-    },
+    onPageChange: site.onPageChange,
     onUrlChange: (cb) => {
       let last = location.href;
       const check = () => {

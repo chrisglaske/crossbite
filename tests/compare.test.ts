@@ -74,3 +74,15 @@ describe('buildComparison', () => {
     expect(c).toMatchObject({ wolt, uber, branchDistanceKm: 1.4, branchAmbiguous: true });
   });
 });
+
+describe('home and candidates', () => {
+  it('records home and candidates', () => {
+    const opt = { id: 'b1', name: 'Branch', distanceKm: 0.4, url: 'https://x/b1' };
+    const c = buildComparison(wolt, uber, { distanceKm: 0, ambiguous: false }, null, here, 'uber', [opt]);
+    expect(c.home).toBe('uber');
+    expect(c.candidates).toEqual([opt]);
+    const d = buildComparison(wolt, uber, { distanceKm: 0, ambiguous: false }, null, here);
+    expect(d.home).toBe('wolt');
+    expect(d.candidates).toEqual([]);
+  });
+});

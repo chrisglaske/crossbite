@@ -1,0 +1,238 @@
+{
+ "status": "success",
+ "data": {
+  "draftOrders": [
+   {
+    "uuid": "00000000-0000-4000-8000-000000000001",
+    "restaurantUUID": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+    "state": "UNORDERED",
+    "lastEditedAt": "2026-01-01T12:00:00.000Z",
+    "diningMode": "DELIVERY",
+    "shoppingCart": {
+     "cartUUID": "00000000-0000-4000-8000-000000000002",
+     "storeInfo": {},
+     "items": [
+      {
+       "shoppingCartItemUUID": "00000000-0000-4000-8001-000000000001",
+       "skuUUID": "1649028f-235f-5d4a-b60b-96c03afa14cf",
+       "storeUUID": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+       "title": "McDouble® Chili Cheese",
+       "quantity": 1,
+       "itemQuantity": {
+        "inSellableUnit": {
+         "value": {
+          "coefficient": 1,
+          "exponent": 0
+         },
+         "measurementUnit": {
+          "measurementType": "MEASUREMENT_TYPE_COUNT"
+         },
+         "measurementUnitAbbreviationText": ""
+        }
+       },
+       "billingInfo": {
+        "priceInfo": {
+         "unitPrice": {
+          "amountE5": {
+           "high": 0,
+           "low": 639000,
+           "unsigned": false
+          },
+          "currencyCode": "EUR"
+         }
+        }
+       },
+       "customizationV2s": [
+        {
+         "uuid": "0e0e98be-88e1-5e53-8ef1-a09e11331e23",
+         "customizationInstanceUUID": "00000000-0000-4000-8002-000000000001",
+         "title": "McDouble® Chili Cheese Mit",
+         "vendorInfo": {
+          "externalData": "",
+          "externalID": "CGCOMP|2221"
+         },
+         "childOptions": {
+          "options": [
+           {
+            "uuid": "0d3e7c0c-9e25-5867-b12a-30075a871475",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000001",
+            "title": "Sauce Chili Cheese",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90003467"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           },
+           {
+            "uuid": "7ee302fb-59c4-5d99-8c46-96f4214c645b",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000002",
+            "title": "Zwiebeln",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90000056"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           },
+           {
+            "uuid": "e72a4d5f-43f8-535f-a43b-74a6eae362b3",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000003",
+            "title": "Jalapenos Scheiben",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90002481"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           },
+           {
+            "uuid": "65121a7e-47fc-5645-b084-9a5629406392",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000004",
+            "title": "Cheese",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90000013"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "shoppingCartItemUUID": "00000000-0000-4000-8001-000000000002",
+       "skuUUID": "bec9cfc8-588e-5661-929e-1fb9d280a7ab",
+       "storeUUID": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+       "title": "Cheeseburger",
+       "quantity": 2,
+       "itemQuantity": {
+        "inSellableUnit": {
+         "value": {
+          "coefficient": 2,
+          "exponent": 0
+         },
+         "measurementUnit": {
+          "measurementType": "MEASUREMENT_TYPE_COUNT"
+         },
+         "measurementUnitAbbreviationText": ""
+        }
+       },
+       "billingInfo": {
+        "priceInfo": {
+         "unitPrice": {
+          "amountE5": {
+           "high": 0,
+           "low": 349000,
+           "unsigned": false
+          },
+          "currencyCode": "EUR"
+         }
+        }
+       },
+       "customizationV2s": [
+        {
+         "uuid": "1e2cf2a9-34b6-5007-8869-27629f8a974c",
+         "customizationInstanceUUID": "00000000-0000-4000-8002-000000000002",
+         "title": "Cheeseburger Mit",
+         "vendorInfo": {
+          "externalData": "",
+          "externalID": "CGCOMP|2010"
+         },
+         "childOptions": {
+          "options": [
+           {
+            "uuid": "65121a7e-47fc-5645-b084-9a5629406392",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000005",
+            "title": "Cheese",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90000013"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           },
+           {
+            "uuid": "0a077daf-e56f-5699-8278-ee45737cbdcc",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000006",
+            "title": "Senf",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90000026"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           },
+           {
+            "uuid": "7ee302fb-59c4-5d99-8c46-96f4214c645b",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000007",
+            "title": "Zwiebeln",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90000056"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           },
+           {
+            "uuid": "a38dd276-8972-5a2a-aa38-5fa316db4bc6",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000008",
+            "title": "Ketchup",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90002679"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           },
+           {
+            "uuid": "d0d4db95-68e2-5a64-b516-4c1b13fbdef4",
+            "optionInstanceUUID": "00000000-0000-4000-8003-000000000009",
+            "title": "Gurkenscheiben",
+            "quantity": 1,
+            "defaultQuantity": 1,
+            "clientChargedQuantity": 1,
+            "vendorInfo": {
+             "externalData": "",
+             "externalID": "PLU|90000063"
+            },
+            "customizationV2List": [],
+            "dietaryInfo": null
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

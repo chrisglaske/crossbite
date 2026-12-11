@@ -8,6 +8,9 @@ import { S } from '../../src/panel/strings';
 import { TOKENS } from '../../src/panel/theme';
 import { mountWidget, type WidgetHandlers, type WidgetUi } from '../../src/panel/widget';
 import { widgetView, type WidgetView } from '../../src/panel/widgetModel';
+import { woltSite } from '../../src/site/wolt';
+
+const woltAnchor = (doc: Document) => woltSite([]).widgetAnchor(doc);
 
 const base = (platform: Venue['platform']): Venue => ({
   platform,
@@ -60,7 +63,7 @@ const bigMenu = (): Comparison => {
 const OPEN: WidgetUi = { collapsed: false, hint: false };
 const SHUT: WidgetUi = { collapsed: true, hint: false };
 
-let handlers: { onToggle: ReturnType<typeof vi.fn>; onFilter: ReturnType<typeof vi.fn>; onDismissHint: ReturnType<typeof vi.fn>; onOpenSettings: ReturnType<typeof vi.fn> };
+let handlers: { onPickBranch: ReturnType<typeof vi.fn>; onToggle: ReturnType<typeof vi.fn>; onFilter: ReturnType<typeof vi.fn>; onDismissHint: ReturnType<typeof vi.fn>; onOpenSettings: ReturnType<typeof vi.fn> };
 let w: ReturnType<typeof mountWidget>;
 const root = () => w.element.shadowRoot!;
 const $ = <T extends Element = HTMLElement>(sel: string) => root().querySelector(sel) as T | null;
@@ -69,8 +72,8 @@ const draw = (v: WidgetView, ui: WidgetUi = OPEN, theme: 'dark' | 'light' = 'dar
 
 beforeEach(() => {
   document.body.replaceChildren();
-  handlers = { onToggle: vi.fn(), onFilter: vi.fn(), onDismissHint: vi.fn(), onOpenSettings: vi.fn() };
-  w = mountWidget(document, handlers as unknown as WidgetHandlers);
+  handlers = { onPickBranch: vi.fn(), onToggle: vi.fn(), onFilter: vi.fn(), onDismissHint: vi.fn(), onOpenSettings: vi.fn() };
+  w = mountWidget(document, handlers as unknown as WidgetHandlers, woltAnchor);
 });
 afterEach(() => {
   w.destroy();
@@ -112,7 +115,7 @@ describe('mountWidget', () => {
   });
 
   it('a card with no verdict shows the pill when there is no card at all', () => {
-    draw(widgetView({ kind: 'loading' }, 'en', 'all', false), OPEN);
+    draw(widgetView({ kind: 'loading', home: 'wolt' }, 'en', 'all', false), OPEN);
     expect($('.pill')).not.toBeNull();
     expect($('.card')).toBeNull();
   });
@@ -312,6 +315,14 @@ describe('mountWidget', () => {
     expect($('.chip')).toBeNull();
   });
 
+  it('Uber home hint names the Wolt price', () => {
+    const c = buildComparison(wolt, uber, { distanceKm: 0.4, ambiguous: false }, here, here, 'uber');
+    draw(widgetView({ kind: 'result', comparison: c }, 'en', 'all', false), { collapsed: false, hint: true });
+    expect($('.hint p')!.textContent).toBe('Every item shows its Wolt price. Add items to see which app is cheaper for your order.');
+    w.render(widgetView({ kind: 'result', comparison: c }, 'de', 'all', false), { collapsed: false, hint: true }, 'de', 'dark');
+    expect($('.hint p')!.textContent).toBe('Jeder Artikel zeigt seinen Wolt-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.');
+  });
+
   it('uses the short hint when tags are off', () => {
     draw(widgetView(result([]), 'en', 'all', false, false), { collapsed: false, hint: true, tags: false });
     expect($('.hint p')!.textContent).toBe(S.en.hintNoTags);
@@ -347,7 +358,8 @@ describe('mountWidget', () => {
     expect(a.getAttribute('rel')).toBe('noopener');
     expect(a.textContent).toBe('Open on Uber Eats ↗');
     const foot = $$('.foot p').map((p) => p.textContent);
-    expect(foot[0]).toBe("McDonald's Titania Palast · 0.4 km from this Wolt branch");
+    expect($('.cmp')!.textContent).toContain("Compared with McDonald's Titania Palast · 0.4 km from this Wolt branch");
+    expect(foot.some((l) => l!.includes('Titania'))).toBe(false);
     expect(foot[foot.length - 1]).toBe('Item prices, delivery and deals — service & small-order fees not included.');
   });
 
@@ -371,6 +383,28 @@ describe('mountWidget', () => {
     window.dispatchEvent(new Event('resize'));
     expect(w.element.style.bottom).toBe('180px');
     btn.remove();
+    w.place();
+    expect(w.element.style.bottom).toBe('16px');
+  });
+
+  it("widget sits above the site's anchor", () => {
+    w.destroy();
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 768, configurable: true });
+    const bar = document.createElement('div');
+    let r = { top: 690, left: 0, right: 1280, bottom: 768 };
+    bar.getBoundingClientRect = () => ({ ...r, width: r.right - r.left, height: r.bottom - r.top, x: r.left, y: r.top, toJSON() {} }) as DOMRect;
+    let anchor: Element | null = bar;
+    const seen: Document[] = [];
+    w = mountWidget(document, handlers as unknown as WidgetHandlers, (doc) => (seen.push(doc), anchor));
+    draw(widgetView(result([]), 'en', 'all', true), SHUT);
+    expect(seen[0]).toBe(document);
+    expect(w.element.style.bottom).toBe('90px');
+    expect(w.element.style.getPropertyValue('--wuc-lift')).toBe('90px');
+    r = { top: 690, left: 0, right: 300, bottom: 768 }; // beside the widget, not under it
+    w.place();
+    expect(w.element.style.bottom).toBe('16px');
+    anchor = null; // no anchor: the default corner
     w.place();
     expect(w.element.style.bottom).toBe('16px');
   });
@@ -429,12 +463,76 @@ describe('mountWidget', () => {
   it('destroy removes the host and the resize listener', () => {
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');
-    const x = mountWidget(document, handlers as unknown as WidgetHandlers);
+    const x = mountWidget(document, handlers as unknown as WidgetHandlers, woltAnchor);
     const listener = add.mock.calls.find((c) => c[0] === 'resize')![1];
     expect(document.body.contains(x.element)).toBe(true);
     x.destroy();
     expect(document.body.contains(x.element)).toBe(false);
     expect(remove).toHaveBeenCalledWith('resize', listener);
+  });
+});
+
+describe('branch switcher', () => {
+  const two = (home: 'wolt' | 'uber' = 'wolt') =>
+    buildComparison(wolt, uber, { distanceKm: 0.4, ambiguous: false }, here, here, home, [
+      { id: 'a', name: 'Branch A', distanceKm: 0.4, url: uber.url },
+      { id: 'b', name: 'Branch B', distanceKm: 2.9, url: 'https://www.ubereats.com/store/b' },
+    ], 'a');
+  const open = (c = two()) => draw(widgetView(result([], c), 'en', 'all', false));
+  const change = () => $<HTMLButtonElement>('.chg')!;
+
+  it('Change opens the list; picking calls onPickBranch with the id', () => {
+    open();
+    expect($('.cmp')!.textContent).toContain("Compared with McDonald's Titania Palast");
+    expect($('.branches')!.hidden).toBe(true);
+    expect(change().textContent).toBe('Change');
+    expect(change().getAttribute('aria-expanded')).toBe('false');
+    change().click();
+    expect($('.branches')!.hidden).toBe(false);
+    expect(change().textContent).toBe('Close');
+    expect(change().getAttribute('aria-expanded')).toBe('true');
+    const items = $$('.branches button');
+    expect(items.map((b) => b.textContent)).toEqual(['✓Branch A0.4 km', 'Branch B2.9 km']);
+    expect(items[0]!.classList.contains('cur')).toBe(true);
+    expect(items[0]!.getAttribute('aria-current')).toBe('true');
+    items[1]!.click();
+    expect(handlers.onPickBranch).toHaveBeenCalledWith('b');
+  });
+
+  it('survives re-renders while open, and a new result with the same list closes nothing', () => {
+    open();
+    change().click();
+    open();
+    expect($('.branches')!.hidden).toBe(false);
+  });
+
+  it('Escape closes the list and returns focus to the button', () => {
+    open();
+    change().click();
+    $$('.branches button')[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect($('.branches')!.hidden).toBe(true);
+    expect(change().textContent).toBe('Change');
+  });
+
+  it('Escape on the Change button closes the list too', () => {
+    open();
+    change().click();
+    change().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect($('.branches')!.hidden).toBe(true);
+  });
+
+  it('shows the line without a button below two candidates', () => {
+    draw(widgetView(result([]), 'en', 'all', false));
+    expect($('.cmp')!.textContent).toContain("Compared with McDonald's Titania Palast");
+    expect($('.chg')!.hidden).toBe(true);
+  });
+
+  it('opens Wolt in blue from an Uber page', () => {
+    open(two('uber'));
+    const a = $<HTMLAnchorElement>('a.btn')!;
+    expect(a.textContent).toBe('Open on Wolt ↗');
+    expect(a.classList.contains('w')).toBe(true);
+    expect(a.getAttribute('href')).toBe(wolt.url);
   });
 });
 

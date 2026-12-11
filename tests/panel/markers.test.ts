@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { normalizeName } from '../../src/match/normalize';
-import { applyMarkers, bucketCounts, cardName, clearMarkers, itemBucket, itemMarker, MARKER_ATTR as TAG_ATTR } from '../../src/panel/markers';
-import { buildComparison } from '../../src/compare';
+import { applyMarkers, bucketCounts, clearMarkers, itemBucket, itemMarker, MARKER_ATTR as TAG_ATTR } from '../../src/panel/markers';
+import { cardName, woltSite } from '../../src/site/wolt';
+import { buildComparison, type Comparison } from '../../src/compare';
 import type { MenuItem, Venue } from '../../src/model';
 
 const html = readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt/menu-cards.html'), 'utf8');
@@ -117,7 +118,7 @@ describe('applyMarkers', () => {
   const tags = () => [...document.querySelectorAll(`[${TAG_ATTR}]`)];
   const tagText = (el: Element) => el.shadowRoot!.querySelector('.tag')!.textContent;
   const cardOf = (name: string) => [...document.querySelectorAll('[data-test-id="horizontal-item-card"]')].find((c) => c.textContent!.includes(name))!;
-  const go = (c = comparison, lang: 'en' | 'de' = 'en', theme: 'light' | 'dark' = 'light') => applyMarkers(document, c, lang, theme);
+  const go = (c: Comparison = comparison, lang: 'en' | 'de' = 'en', theme: 'light' | 'dark' = 'light') => applyMarkers(woltSite([]).cards(document), c, lang, theme, document);
 
   beforeEach(() => {
     document.body.innerHTML = html;
@@ -227,10 +228,85 @@ describe('applyMarkers', () => {
     expect(tags()).toHaveLength(n);
   });
 
+  it('takes the cards it is given: name and anchor from the site', () => {
+    document.body.innerHTML = '<div id="a"><b>price</b><i>x</i></div>';
+    const el = document.querySelector('#a')!;
+    applyMarkers([{ el, name: 'Falafel Teller', anchor: el.querySelector('b') }], comparison, 'en', 'light', document);
+    expect(el.querySelector('b')!.nextElementSibling!.hasAttribute(TAG_ATTR)).toBe(true);
+    el.querySelector(`[${TAG_ATTR}]`)!.remove();
+    applyMarkers([{ el, name: 'Falafel Teller', anchor: null }], comparison, 'en', 'light', document);
+    expect(el.querySelectorAll(`[${TAG_ATTR}]`)).toHaveLength(1);
+    expect(el.lastElementChild!.hasAttribute(TAG_ATTR)).toBe(true); // no anchor: appended to the card
+    applyMarkers([{ el, name: '', anchor: null }], comparison, 'en', 'light', document);
+    expect(el.querySelectorAll(`[${TAG_ATTR}]`)).toHaveLength(0);
+  });
+
   it('clearMarkers removes every marker', () => {
     go();
     expect(tags().length).toBeGreaterThan(0);
     clearMarkers(document);
     expect(tags()).toHaveLength(0);
+  });
+});
+
+describe('on an Uber page', () => {
+  it('marks the tag with a W on a Wolt-blue square', () => {
+    const c = {
+      ...buildComparison(
+        venue('wolt', [item('w1', 'Big Mac', 599)]),
+        venue('ubereats', [item('u1', 'Big Mac', 549)]),
+        { distanceKm: 0, ambiguous: false },
+        null,
+        here,
+      ),
+      home: 'uber' as const,
+    };
+    document.body.innerHTML = '<div id="a"><b>€5.49</b></div>';
+    const el = document.querySelector('#a')!;
+    for (const theme of ['light', 'dark'] as const) {
+      applyMarkers([{ el, name: 'Big Mac', anchor: el.querySelector('b') }], c, 'en', theme, document);
+      const root = el.querySelector(`[${TAG_ATTR}]`)!.shadowRoot!;
+      const mark = root.querySelector('.u')!;
+      expect(mark.textContent).toBe('W');
+      expect(mark.classList.contains('w')).toBe(true);
+      expect(root.querySelector('style')!.textContent).toMatch(/\.u\.w[^{]*\{[^}]*background:\s*#009de0/);
+      expect(root.querySelector('style')!.textContent).toMatch(/:host\(\[data-theme="dark"\]\) \.u\.w/);
+    }
+  });
+
+  it('on an Uber page the tag shows the Wolt price', () => {
+    const c = {
+      ...buildComparison(
+        venue('wolt', [item('w1', 'Big Mac', 599), item('w2', 'Fries', 300, { available: false })]),
+        venue('ubereats', [item('u1', 'Big Mac', 549), item('u2', 'McRib', 700), item('u3', 'Fries', 280)]),
+        { distanceKm: 0, ambiguous: false },
+        null,
+        here,
+      ),
+      home: 'uber' as const,
+    };
+    expect(itemMarker('Big Mac', c, 'en')).toMatchObject({ tone: 'uber', text: '€5.99' });
+    expect(itemMarker('McRib', c, 'en')).toMatchObject({ tone: 'missing', text: 'Not on Wolt' });
+    expect(itemMarker('Fries', c, 'en')).toMatchObject({ tone: 'missing', text: 'Sold out on Wolt' });
+    expect(itemMarker('McRib', c, 'de')?.text).toBe('Nicht bei Wolt');
+    expect(itemBucket('Big Mac', c)).toBe('uber');
+  });
+
+  it('labels name Wolt, not Uber Eats', () => {
+    const c = {
+      ...buildComparison(
+        venue('wolt', [item('w1', 'Big Mac', 599, { deal: bogo }), item('w2', 'Ayran', 300), item('w3', 'Halloumi Sandwich', 800)]),
+        venue('ubereats', [item('u1', 'Big Mac', 549), item('u2', 'Ayran', 300), item('u3', 'Halloumi Sandwiches Spezial', 850)]),
+        { distanceKm: 0, ambiguous: false },
+        null,
+        here,
+      ),
+      home: 'uber' as const,
+    };
+    expect(itemMarker('Big Mac', c, 'en')?.label.startsWith('Wolt: €5.99')).toBe(true);
+    expect(itemMarker('Ayran', c, 'en')?.label).toBe('Wolt: same price');
+    expect(itemMarker('Ayran', c, 'de')?.label).toBe('Wolt: gleicher Preis');
+    expect(itemMarker('Halloumi Sandwiches Spezial', c, 'en')?.label).toBe('Maybe on Wolt: Halloumi Sandwich €8.00');
+    expect(itemMarker('Halloumi Sandwiches Spezial', c, 'de')?.label).toBe('Vielleicht bei Wolt: Halloumi Sandwich 8,00 €');
   });
 });

@@ -1,7 +1,9 @@
-import { ParseError, type Deal, type MenuItem, type Promotion, type Venue } from '../model';
+import { ParseError, type BranchCandidate, type Deal, type MenuItem, type Promotion, type Venue } from '../model';
 import { guards, isObj, type Obj } from '../json';
 import { singlePriceCents } from '../fees';
 import { percentOff, reducesPrice } from './price';
+import { normalizeName } from '../match/normalize';
+import type { Lang } from '../panel/strings';
 
 /** What the Wolt venue page shows the signed-in user (read from the DOM by the content script). */
 export interface WoltPageInfo {
@@ -179,4 +181,46 @@ export function parseWoltHeader(root: ParentNode): WoltPageInfo {
   const button = [...header.querySelectorAll('button')].find((b) => /€/.test(b.textContent ?? ''));
   const feeText = button?.textContent?.replace(/\s+/g, ' ').trim() || null;
   return { hasMembership: header.querySelector('img[alt="Wolt+"]') != null, feeText };
+}
+
+/**
+ * Venues from Wolt's search that deliver to the searched address and are open.
+ * Search results carry no brand, so it is the searched `brand` when the venue name starts with it,
+ * else the name up to the city word ("McDonald's Berlin Schloßstraße" in berlin -> "McDonald's").
+ */
+export function parseWoltSearch(json: unknown, lang: Lang = 'de', brand?: string): BranchCandidate[] {
+  const root = obj(json, 'search');
+  const city = str(root.city, 'search.city');
+  const cityWord = new RegExp(`\\s${city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i');
+  // An Uber store title ("Domino's Berlin Steglitz") names the branch after the city; match on the part before it.
+  const hintCut = brand ? brand.search(cityWord) : -1;
+  const nb = brand ? normalizeName(hintCut > 0 ? brand.slice(0, hintCut) : brand) : '';
+  const out: BranchCandidate[] = [];
+  arr(root.sections, 'search.sections').forEach((sec, i) => {
+    const s = obj(sec, `sections[${i}]`);
+    // One malformed venue among hundreds must not fail the compare: skip it (only the root and sections throw).
+    for (const it of arr(s.items ?? [], `sections[${i}].items`)) {
+      if (typeof it !== 'object' || it === null) continue;
+      const v = (it as Record<string, unknown>).venue;
+      if (typeof v !== 'object' || v === null) continue;
+      const { delivers, online, name, slug, location: loc } = v as Record<string, unknown>;
+      if (delivers !== true || online !== true) continue;
+      if (typeof name !== 'string' || !name || typeof slug !== 'string' || !slug || !Array.isArray(loc)) continue;
+      const lat = Number(loc[1]);
+      const lon = Number(loc[0]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      const nn = normalizeName(name);
+      const cut = name.search(cityWord);
+      const candBrand = brand && nb && (nn === nb || nn.startsWith(`${nb} `)) ? brand : cut > 0 ? name.slice(0, cut).trim() : brandFromName(name);
+      out.push({
+        id: slug,
+        name,
+        brand: candBrand,
+        lat,
+        lon,
+        url: `https://wolt.com/${lang}/deu/${city}/restaurant/${slug}`,
+      });
+    }
+  });
+  return out;
 }

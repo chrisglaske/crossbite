@@ -33,19 +33,27 @@ export function moneyShort(cents: number, lang: Lang): string {
 
 export interface Strings {
   loading: string;
+  /** Uber Eats home: Wolt is the app being checked */
+  loadingWolt: string;
   noAddress: string;
   noAddressLink: string;
   noAddressAfter: string;
   noBranchTitle: string;
+  noBranchTitleWolt: string;
   noBranch(brand: string): string;
+  noBranchWolt(brand: string): string;
   error: string;
   noAnswer: string;
   extensionUpdated: string;
   dataChanged: string;
+  /** Wolt rate-limited the request (HTTP 429) */
+  woltBusy: string;
 
   same: string;
   someMissing(n: number): string;
+  someMissingWolt(n: number): string;
   noneMatched: string;
+  noneMatchedWolt: string;
   emptyCart(cheaperUber: number, cheaperWolt: number, same: number): string;
   freeFrom(threshold: string): string;
 
@@ -53,6 +61,12 @@ export interface Strings {
   delivery: string;
   deals: string;
   openUber: string;
+  openWolt: string;
+  comparedWith(name: string): string;
+  change: string;
+  closeBranches: string;
+  branchListLabel: string;
+  distanceUber(km: string): string;
   headsUpTitle: string;
   headsUpAmount(amount: string, exact: boolean): string;
   headsUpBasisAll: string;
@@ -65,6 +79,10 @@ export interface Strings {
   headsUpWoltTitle: string;
   headsUpWoltAmount(amount: string, exact: boolean): string;
   headsUpWoltBasis: string;
+  /** Uber Eats checkout, cheaper on Uber Eats */
+  headsUpUberBasis: string;
+  /** Uber Eats checkout, cheaper on Wolt: the link's accessible name (its text is openWolt) */
+  headsUpOpenWoltLabel: string;
   dismiss: string;
   distance(km: string): string;
   freeExtra(name: string, n: number): string;
@@ -84,11 +102,14 @@ export interface Strings {
   amountOff(a: string): string;
   notOnUber: string;
   soldOutUber: string;
+  notOnWolt: string;
+  soldOutWolt: string;
   tagSame: string;
   tagSameLabel: string;
   tagMaybe(price: string): string;
-  tagMaybeLabel(name: string, price: string): string;
-  tagLabel(text: string): string;
+  /** `app` is the app whose price the tag shows (the away app); defaults to Uber Eats */
+  tagMaybeLabel(name: string, price: string, app?: 'wolt' | 'uber'): string;
+  tagLabel(text: string, app?: 'wolt' | 'uber'): string;
 
   itemsSuffix: string;
 
@@ -112,8 +133,11 @@ export interface Strings {
   segUber: string;
   segWolt: string;
   segMissing: string;
+  segMissingWolt: string;
   showing(label: string): string;
   hint: string;
+  /** Uber Eats home: the tags show Wolt prices */
+  hintWolt: string;
   hintNoTags: string;
   hintDismiss: string;
   settingsLink: string;
@@ -126,19 +150,25 @@ export interface Strings {
 
 const en: Strings = {
   loading: 'Checking Uber Eats…',
+  loadingWolt: 'Checking Wolt…',
   noAddress: 'Uber Eats has no delivery address for you yet.',
   noAddressLink: 'Set your address on Uber Eats',
   noAddressAfter: ', then reload this page.',
   noBranchTitle: 'Not on Uber Eats nearby',
+  noBranchTitleWolt: 'Not on Wolt',
   noBranch: (brand) => `No ${brand} on Uber Eats within 3 km delivers to your Uber Eats address.`,
+  noBranchWolt: (brand) => `No ${brand} nearby on Wolt`,
   error: "Couldn't compare prices.",
   noAnswer: 'No answer from the extension. Reload the page, or reload the extension in chrome://extensions.',
   extensionUpdated: 'The extension was updated. Reload this page to compare prices.',
   dataChanged: 'Wolt or Uber Eats changed their data format — this extension may need an update.',
+  woltBusy: 'Wolt is busy right now. Try again in a minute.',
 
   same: 'Same price on both',
   someMissing: (n) => (n === 1 ? "1 item isn't on Uber Eats, left out" : `${n} items aren't on Uber Eats, left out`),
+  someMissingWolt: (n) => (n === 1 ? "1 item isn't on Wolt, left out" : `${n} items aren't on Wolt, left out`),
   noneMatched: 'None of your items are on Uber Eats',
+  noneMatchedWolt: 'None of your items are on Wolt',
   emptyCart: (x, y, same) => {
     const n = (k: number) => `${k} ${k === 1 ? 'item' : 'items'}`;
     if (x > 0 && y > 0) return `${n(x)} cheaper on Uber Eats, ${y} on Wolt`;
@@ -152,6 +182,12 @@ const en: Strings = {
   delivery: 'Delivery',
   deals: 'Deals',
   openUber: 'Open on Uber Eats ↗',
+  openWolt: 'Open on Wolt ↗',
+  comparedWith: (name) => `Compared with ${name}`,
+  change: 'Change',
+  closeBranches: 'Close',
+  branchListLabel: 'Other branches',
+  distanceUber: (km) => `${km} km from this Uber Eats store`,
   headsUpTitle: 'Uber Eats',
   headsUpAmount: (a, exact) => `${exact ? '' : 'at least '}${a} cheaper`,
   headsUpBasisAll: 'Items & delivery compared',
@@ -164,6 +200,8 @@ const en: Strings = {
   headsUpWoltTitle: 'Wolt',
   headsUpWoltAmount: (a, exact) => `${exact ? '' : 'at least '}${a} cheaper`,
   headsUpWoltBasis: 'Than Uber Eats · good to order here',
+  headsUpUberBasis: 'Than Wolt · good to order here',
+  headsUpOpenWoltLabel: 'Open on Wolt',
   dismiss: 'Dismiss',
   distance: (km) => `${km} km from this Wolt branch`,
   freeExtra: (name, n) => `Add ${n} more ${name}, it's free`,
@@ -183,11 +221,13 @@ const en: Strings = {
   amountOff: (a) => `${a} off`,
   notOnUber: 'Not on Uber Eats',
   soldOutUber: 'Sold out on Uber Eats',
+  notOnWolt: 'Not on Wolt',
+  soldOutWolt: 'Sold out on Wolt',
   tagSame: 'Same',
   tagSameLabel: 'same price',
   tagMaybe: (price) => `≈ ${price}?`,
-  tagMaybeLabel: (name, price) => `Maybe on Uber Eats: ${name} ${price}`,
-  tagLabel: (text) => `Uber Eats: ${text}`,
+  tagMaybeLabel: (name, price, app = 'uber') => `Maybe on ${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${name} ${price}`,
+  tagLabel: (text, app = 'uber') => `${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${text}`,
 
   itemsSuffix: ' (items)',
 
@@ -211,8 +251,10 @@ const en: Strings = {
   segUber: 'Uber cheaper',
   segWolt: 'Wolt cheaper',
   segMissing: 'Not on Uber',
+  segMissingWolt: 'Not on Wolt',
   showing: (label) => `Showing: ${label}`,
   hint: 'Every item shows its Uber Eats price. Add items to see which app is cheaper for your order.',
+  hintWolt: 'Every item shows its Wolt price. Add items to see which app is cheaper for your order.',
   hintNoTags: 'Add items to see which app is cheaper for your order.',
   hintDismiss: 'Got it',
   settingsLink: 'Settings',
@@ -225,19 +267,25 @@ const en: Strings = {
 
 const de: Strings = {
   loading: 'Uber Eats wird geprüft…',
+  loadingWolt: 'Wolt wird geprüft…',
   noAddress: 'Bei Uber Eats ist noch keine Lieferadresse für dich hinterlegt.',
   noAddressLink: 'Adresse bei Uber Eats festlegen',
   noAddressAfter: ', dann diese Seite neu laden.',
   noBranchTitle: 'Nicht in der Nähe bei Uber Eats',
+  noBranchTitleWolt: 'Nicht bei Wolt',
   noBranch: (brand) => `Kein ${brand} bei Uber Eats im Umkreis von 3 km liefert an deine Uber-Eats-Adresse.`,
+  noBranchWolt: (brand) => `Kein ${brand} in der Nähe bei Wolt`,
   error: 'Preise konnten nicht verglichen werden.',
   noAnswer: 'Keine Antwort von der Erweiterung. Seite neu laden oder die Erweiterung in chrome://extensions neu laden.',
   extensionUpdated: 'Die Erweiterung wurde aktualisiert. Lade diese Seite neu, um Preise zu vergleichen.',
   dataChanged: 'Wolt oder Uber Eats hat das Datenformat geändert — die Erweiterung braucht womöglich ein Update.',
+  woltBusy: 'Wolt ist gerade ausgelastet. Versuch es in einer Minute noch einmal.',
 
   same: 'Gleicher Preis bei beiden',
   someMissing: (n) => (n === 1 ? '1 Artikel ist nicht bei Uber Eats, ausgelassen' : `${n} Artikel sind nicht bei Uber Eats, ausgelassen`),
+  someMissingWolt: (n) => (n === 1 ? '1 Artikel ist nicht bei Wolt, ausgelassen' : `${n} Artikel sind nicht bei Wolt, ausgelassen`),
   noneMatched: 'Keiner deiner Artikel ist bei Uber Eats',
+  noneMatchedWolt: 'Keiner deiner Artikel ist bei Wolt',
   emptyCart: (x, y, same) => {
     if (x > 0 && y > 0) return `${x} Artikel günstiger bei Uber Eats, ${y} bei Wolt`;
     if (x > 0) return `${x} Artikel günstiger bei Uber Eats`;
@@ -250,6 +298,12 @@ const de: Strings = {
   delivery: 'Lieferung',
   deals: 'Deals',
   openUber: 'Bei Uber Eats öffnen ↗',
+  openWolt: 'Bei Wolt öffnen ↗',
+  comparedWith: (name) => `Verglichen mit ${name}`,
+  change: 'Ändern',
+  closeBranches: 'Schließen',
+  branchListLabel: 'Andere Filialen',
+  distanceUber: (km) => `${km} km von dieser Uber-Eats-Filiale`,
   headsUpTitle: 'Uber Eats',
   headsUpAmount: (a, exact) => `${exact ? '' : 'mindestens '}${a} günstiger`,
   headsUpBasisAll: 'Artikel & Lieferung verglichen',
@@ -262,6 +316,8 @@ const de: Strings = {
   headsUpWoltTitle: 'Wolt',
   headsUpWoltAmount: (a, exact) => `${exact ? '' : 'mindestens '}${a} günstiger`,
   headsUpWoltBasis: 'Als bei Uber Eats · hier gut bestellen',
+  headsUpUberBasis: 'Als bei Wolt · hier gut bestellen',
+  headsUpOpenWoltLabel: 'Bei Wolt öffnen',
   dismiss: 'Ausblenden',
   distance: (km) => `${km} km von dieser Wolt-Filiale`,
   freeExtra: (name, n) => `Noch ${n} × ${name} hinzufügen, dann gratis`,
@@ -281,11 +337,13 @@ const de: Strings = {
   amountOff: (a) => `${a} Rabatt`,
   notOnUber: 'Nicht bei Uber Eats',
   soldOutUber: 'Bei Uber Eats ausverkauft',
+  notOnWolt: 'Nicht bei Wolt',
+  soldOutWolt: 'Bei Wolt ausverkauft',
   tagSame: 'Gleich',
   tagSameLabel: 'gleicher Preis',
   tagMaybe: (price) => `≈ ${price}?`,
-  tagMaybeLabel: (name, price) => `Vielleicht bei Uber Eats: ${name} ${price}`,
-  tagLabel: (text) => `Uber Eats: ${text}`,
+  tagMaybeLabel: (name, price, app = 'uber') => `Vielleicht bei ${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${name} ${price}`,
+  tagLabel: (text, app = 'uber') => `${app === 'wolt' ? 'Wolt' : 'Uber Eats'}: ${text}`,
 
   itemsSuffix: ' (Artikel)',
 
@@ -309,8 +367,10 @@ const de: Strings = {
   segUber: 'Uber günstiger',
   segWolt: 'Wolt günstiger',
   segMissing: 'Nicht bei Uber',
+  segMissingWolt: 'Nicht bei Wolt',
   showing: (label) => `Angezeigt: ${label}`,
   hint: 'Jeder Artikel zeigt seinen Uber-Eats-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
+  hintWolt: 'Jeder Artikel zeigt seinen Wolt-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
   hintNoTags: 'Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
   hintDismiss: 'Verstanden',
   settingsLink: 'Einstellungen',

@@ -1,4 +1,4 @@
-// Checkout note: a small card (inside Wolt's Summary card when an anchor is given, else fixed below the header) telling the user how the cart they just priced compares: cheaper on Uber Eats (green, with a link), the same, or cheaper on Wolt (blue).
+// Checkout note: a small card (inside the checkout's summary card when an anchor is given, else fixed below the header) telling the user how the cart they just priced compares with the other app: cheaper there (its colour, with a link), the same, or cheaper here.
 import type { HeadsUpView } from '../headsUp';
 import { h } from './dom';
 import { money, S, type Lang } from './strings';
@@ -26,20 +26,39 @@ button { font: inherit; color: var(--wuc-muted); cursor: pointer; flex: none; wi
 button:hover { background: rgba(127,127,127,.18); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--wuc-uber-ink); outline-offset: 2px; }
 `;
-// Same price and Wolt cheaper: Wolt blue, no link.
+// Wolt blue (Wolt cheaper, or the same price on Wolt): no link on Wolt's own checkout, "Open on Wolt" on Uber's.
 const BLUE = `.note { background: var(--wuc-wolt-soft); }
 .title, .amount { color: var(--wuc-wolt-ink); }
-button:focus-visible { outline-color: var(--wuc-wolt-ink); }
+a { color: var(--wuc-wolt-ink); }
+button:focus-visible, a:focus-visible { outline-color: var(--wuc-wolt-ink); }
 `;
 
-export function mountHeadsUpNote(doc: Document, view: HeadsUpView, lang: Lang, theme: Theme, onDismiss: () => void, anchor: Element | null = null): { destroy(): void; host: HTMLElement } {
+/**
+ * The note on the home app's checkout: the away app cheaper (its colour, the amount and a link to it), the home app
+ * cheaper (home colour, reassurance) or the same price (home colour). `place` puts it before or after the anchor.
+ */
+export function mountHeadsUpNote(
+  doc: Document,
+  view: HeadsUpView,
+  lang: Lang,
+  theme: Theme,
+  onDismiss: () => void,
+  anchor: Element | null = null,
+  place: 'before' | 'after' = 'before',
+): { destroy(): void; host: HTMLElement } {
   const t = S[lang];
+  const home = view.home;
+  const away = home === 'wolt' ? 'uber' : 'wolt';
+  const v = view.verdict;
+  const tint = v === 'same' ? home : v;
   const host = h(doc, 'div', { 'data-wuc': 'heads-up', 'data-theme': theme });
   const root = host.attachShadow({ mode: 'open' });
   const style = h(doc, 'style');
-  style.textContent = `:host { ${TOKENS[theme]} }${STYLE}${view.verdict === 'uber' ? '' : BLUE}${anchor ? INLINE : FIXED}`;
-  const uber = view.verdict === 'uber';
-  const link = h(doc, 'a', { href: view.uberUrl, target: '_blank', rel: 'noopener', 'aria-label': t.headsUpOpenLabel }, t.headsUpOpen);
+  style.textContent = `:host { ${TOKENS[theme]} }${STYLE}${tint === 'wolt' ? BLUE : ''}${anchor ? INLINE : FIXED}`;
+  const awayCheaper = v === away;
+  const link = home === 'wolt'
+    ? h(doc, 'a', { href: view.awayUrl, target: '_blank', rel: 'noopener', 'aria-label': t.headsUpOpenLabel }, t.headsUpOpen)
+    : h(doc, 'a', { href: view.awayUrl, target: '_blank', rel: 'noopener', 'aria-label': t.headsUpOpenWoltLabel }, t.openWolt);
   const close = h(doc, 'button', { type: 'button', 'aria-label': t.dismiss }, '✕');
   const destroy = () => host.remove();
   close.addEventListener('click', () => {
@@ -48,18 +67,20 @@ export function mountHeadsUpNote(doc: Document, view: HeadsUpView, lang: Lang, t
   });
   const items = view.basis === 'items';
   const amountText = money(view.savingsCents, lang);
-  const title = view.verdict === 'wolt' ? t.headsUpWoltTitle : t.headsUpTitle;
-  const amount = view.verdict === 'same' ? t.headsUpSame : view.verdict === 'wolt' ? t.headsUpWoltAmount(amountText, view.exact) : t.headsUpAmount(amountText, view.exact);
-  const basis = view.verdict === 'same' ? (items ? t.headsUpSameBasisItems : t.headsUpSameBasisAll)
-    : view.verdict === 'wolt' ? t.headsUpWoltBasis
+  const appTitle = (app: 'wolt' | 'uber') => (app === 'wolt' ? t.headsUpWoltTitle : t.headsUpTitle);
+  const title = appTitle(v === 'same' ? away : v);
+  const amount = v === 'same' ? t.headsUpSame : v === 'wolt' ? t.headsUpWoltAmount(amountText, view.exact) : t.headsUpAmount(amountText, view.exact);
+  const basis = v === 'same' ? (items ? t.headsUpSameBasisItems : t.headsUpSameBasisAll)
+    : !awayCheaper ? (home === 'wolt' ? t.headsUpWoltBasis : t.headsUpUberBasis)
     : items ? t.headsUpBasisItems : t.headsUpBasisAll;
   root.append(
     style,
     h(doc, 'div', { class: 'note', role: 'status', 'aria-live': 'polite' },
       h(doc, 'div', { class: 'line' }, h(doc, 'span', { class: 'title' }, title), h(doc, 'span', { class: 'amount' }, amount)),
-      h(doc, 'div', { class: 'line meta' }, h(doc, 'span', { class: 'basis' }, basis), h(doc, 'span', { class: 'acts' }, ...(uber ? [link] : []), close))),
+      h(doc, 'div', { class: 'line meta' }, h(doc, 'span', { class: 'basis' }, basis), h(doc, 'span', { class: 'acts' }, ...(awayCheaper ? [link] : []), close))),
   );
-  if (anchor) anchor.before(host);
-  else doc.body.append(host);
+  if (!anchor) doc.body.append(host);
+  else if (place === 'after') anchor.after(host);
+  else anchor.before(host);
   return { destroy, host };
 }

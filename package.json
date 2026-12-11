@@ -1,6 +1,6 @@
 {
   "name": "crossbite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Chrome extension: compare Wolt and Uber Eats prices and deals for your order",
   "scripts": {
     "build": "node build.mjs",

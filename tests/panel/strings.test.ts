@@ -123,3 +123,15 @@ describe('heads-up strings', () => {
     expect(S.de.dismiss).toBe('Ausblenden');
   });
 });
+
+describe('branch switcher strings', () => {
+  it('words both directions in both languages', () => {
+    expect([S.en.openWolt, S.de.openWolt]).toEqual(['Open on Wolt ↗', 'Bei Wolt öffnen ↗']);
+    expect([S.en.comparedWith('X'), S.de.comparedWith('X')]).toEqual(['Compared with X', 'Verglichen mit X']);
+    expect([S.en.change, S.de.change]).toEqual(['Change', 'Ändern']);
+    expect([S.en.closeBranches, S.de.closeBranches]).toEqual(['Close', 'Schließen']);
+    expect([S.en.branchListLabel, S.de.branchListLabel]).toEqual(['Other branches', 'Andere Filialen']);
+    expect([S.en.segMissingWolt, S.de.segMissingWolt]).toEqual(['Not on Wolt', 'Nicht bei Wolt']);
+    expect([S.en.noBranchWolt('B'), S.de.noBranchWolt('B')]).toEqual(['No B nearby on Wolt', 'Kein B in der Nähe bei Wolt']);
+  });
+});
