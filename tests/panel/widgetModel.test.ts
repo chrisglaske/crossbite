@@ -280,12 +280,12 @@ describe('widgetView: result cases', () => {
       link: { href: 'https://www.ubereats.com/de', text: 'Set your address on Uber Eats' },
       openable: false,
     });
-    expect(msg({ kind: 'no-branch', wolt }).pill).toMatchObject({ mark: 'info', lead: 'Not on Uber Eats nearby', rest: "No McDonald's on Uber Eats within 3 km delivers to your Uber Eats address.", openable: false });
+    expect(msg({ kind: 'no-branch', home: 'wolt', venue: wolt }).pill).toMatchObject({ mark: 'info', lead: 'Not on Uber Eats nearby', rest: "No McDonald's on Uber Eats within 3 km delivers to your Uber Eats address.", openable: false });
     expect(msg({ kind: 'error', message: 'boom' }).pill).toMatchObject({ mark: 'info', lead: "Couldn't compare prices.", rest: 'boom', openable: false });
     expect(widgetView({ kind: 'error', message: 'Extension context invalidated.', code: 'reload' }, 'de', 'all', true).pill.rest).toBe(
       'Die Erweiterung wurde aktualisiert. Lade diese Seite neu, um Preise zu vergleichen.',
     );
-    expect(msg({ kind: 'no-branch', wolt }).card).toBeNull();
+    expect(msg({ kind: 'no-branch', home: 'wolt', venue: wolt }).card).toBeNull();
   });
 
   it('Wolt winning hides the Uber button and tints wolt', () => {

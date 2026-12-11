@@ -143,7 +143,7 @@ describe('startContentScript', () => {
     start(A);
     await flush();
     expect(requests.map((r) => r.req)).toEqual([
-      { type: 'compare', slug: 'mcdonalds-berlin-schlossstr', url: A, page: { hasMembership: null, feeText: null }, woltAddr: null, woltMenu: EMPTY_MENU },
+      { type: 'compare', home: 'wolt', slug: 'mcdonalds-berlin-schlossstr', url: A, page: { hasMembership: null, feeText: null }, woltAddr: null, woltMenu: EMPTY_MENU },
     ]);
     expect(widgetText()).toContain('Uber Eats wird geprüft…');
   });
@@ -161,7 +161,7 @@ describe('startContentScript', () => {
     requests[1]!.d.resolve({ kind: 'error', message: 'fresh B' });
     await flush();
     expect(widgetText()).toContain('fresh B');
-    expect(requests[1]!.req.woltAddr).toEqual({ lat: 1, lon: 2 });
+    expect((requests[1]!.req as { woltAddr: unknown }).woltAddr).toEqual({ lat: 1, lon: 2 });
   });
 
   it('does not re-request when the URL changes within the same venue', async () => {

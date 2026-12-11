@@ -318,7 +318,7 @@ export function startContentScript(deps: {
 
     deps
       .readPage(slug)
-      .then((r) => (current() ? deps.send({ type: 'compare', slug, url, page: r.page, woltAddr: r.woltAddr, woltMenu: r.woltMenu }) : undefined))
+      .then((r) => (current() ? deps.send({ type: 'compare', home: 'wolt', slug, url, page: r.page, woltAddr: r.woltAddr, woltMenu: r.woltMenu }) : undefined))
       .then(
         (res) => {
           if (!current()) return;

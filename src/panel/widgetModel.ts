@@ -165,7 +165,7 @@ function messagePill(state: Exclude<PanelState, { kind: 'result' }>, lang: Lang)
     case 'no-uber-address':
       return pill('info', t.noAddress, t.noAddressAfter, false, { href: NO_ADDRESS_URL, text: t.noAddressLink });
     case 'no-branch':
-      return pill('info', t.noBranchTitle, t.noBranch(state.wolt.brand), false);
+      return pill('info', t.noBranchTitle, t.noBranch(state.venue.brand), false);
     case 'error':
       return pill('info', t.error, state.code ? t[ERROR_TEXT[state.code]] : state.message, false);
   }
