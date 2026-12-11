@@ -55,6 +55,16 @@ export function woltTheme(s: Settings, doc: Document): Theme {
   return s.theme === 'auto' ? themeOf(doc) : s.theme;
 }
 
+/** Language for Uber Eats pages: the override, else follow the Uber URL (path segment `de` → de, else en). */
+export function uberLang(s: Settings, url: string): Lang {
+  return s.lang === 'auto' ? langFromUrl(url) : s.lang;
+}
+
+/** Theme for Uber Eats pages: the override, else follow the page. */
+export function uberTheme(s: Settings, doc: Document): Theme {
+  return s.theme === 'auto' ? themeOf(doc) : s.theme;
+}
+
 /** Language for extension pages: the override, else the last Wolt language, else the UI language. */
 export function pageLang(s: Settings, lastWolt: unknown, uiLang: string): Lang {
   if (s.lang !== 'auto') return s.lang;

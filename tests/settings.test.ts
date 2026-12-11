@@ -7,6 +7,8 @@ import {
   pageTheme,
   parseSettings,
   saveSettings,
+  uberLang,
+  uberTheme,
   woltLang,
   woltTheme,
 } from '../src/settings';
@@ -72,6 +74,24 @@ describe('woltTheme', () => {
     expect(woltTheme({ ...DEFAULT_SETTINGS, theme: 'dark' }, document)).toBe('dark');
     document.body.style.backgroundColor = 'rgb(14, 16, 24)';
     expect(woltTheme(DEFAULT_SETTINGS, document)).toBe('dark');
+  });
+});
+
+describe('uberLang', () => {
+  it('follows the Uber path language on auto, else the override', () => {
+    expect(uberLang(DEFAULT_SETTINGS, 'https://www.ubereats.com/de/store/x/yLFd8iClUf694JV5MBGF-A')).toBe('de');
+    expect(uberLang(DEFAULT_SETTINGS, 'https://www.ubereats.com/gb/store/x/yLFd8iClUf694JV5MBGF-A')).toBe('en');
+    expect(uberLang({ ...DEFAULT_SETTINGS, lang: 'en' }, 'https://www.ubereats.com/de/store/x/y')).toBe('en');
+  });
+});
+
+describe('uberTheme', () => {
+  it('uses the override or the page', () => {
+    document.body.style.backgroundColor = 'rgb(255, 255, 255)';
+    expect(uberTheme({ ...DEFAULT_SETTINGS, theme: 'dark' }, document)).toBe('dark');
+    expect(uberTheme(DEFAULT_SETTINGS, document)).toBe('light');
+    document.body.style.backgroundColor = 'rgb(14, 16, 24)';
+    expect(uberTheme(DEFAULT_SETTINGS, document)).toBe('dark');
   });
 });
 

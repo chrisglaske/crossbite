@@ -14,6 +14,7 @@ import { applyMarkers, clearMarkers, MARKER_ATTR } from './panel/markers';
 import { langFromUrl } from './panel/strings';
 import { DEFAULT_SETTINGS, LAST_LANG_KEY, loadSettings, parseSettings, SETTINGS_KEY, type Settings } from './settings';
 import type { SiteAdapter } from './site/types';
+import { uberSite } from './site/uber';
 import { woltSite } from './site/wolt';
 
 const NO_ANSWER: PanelState = { kind: 'error', message: 'No answer from the extension', code: 'no-answer' };
@@ -179,7 +180,8 @@ export function startContentScript(deps: {
     const total = site.readCartTotal();
     ({ visit, collapsed } = onCart(visit, collapsed, lines.length === 0));
     const cart = priceCart(lines, comparison, total);
-    if (lines.length > 0 && currentSlug) {
+    // The heads-up is keyed by Wolt slug: Uber pages don't remember until it is keyed by app and id.
+    if (lines.length > 0 && currentSlug && site.app === 'wolt') {
       const saving = cartSaving(cart);
       const rKey = JSON.stringify([currentSlug, lines, saving.verdict, saving.savingsCents, saving.exact, saving.basis]);
       if (rKey !== rememberedKey) {
@@ -327,12 +329,36 @@ export function isOwnMutation(r: MutationRecord): boolean {
 // ---- Real wiring (skipped under tests: no chrome.runtime) ----
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
-  // Collect request URLs ourselves: the browser's resource buffer fills up on long SPA sessions.
-  const seen: string[] = [];
-  new PerformanceObserver((list) => seen.push(...list.getEntries().map((e) => e.name))).observe({ type: 'resource', buffered: true });
+  /** The site's own DOM changes: it re-renders cards and the cart in bursts, so debounce 300 ms, but run at least once a second. */
+  const observePage = (cb: () => void) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let first = 0;
+    const run = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      first = 0;
+      cb();
+    };
+    new MutationObserver((records) => {
+      if (records.every(isOwnMutation)) return;
+      const now = Date.now();
+      if (!first) first = now;
+      clearTimeout(timer);
+      timer = setTimeout(run, now - first >= 1000 ? 0 : 300);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  };
+
+  const woltPage = () => {
+    // Collect request URLs ourselves: the browser's resource buffer fills up on long SPA sessions.
+    const seen: string[] = [];
+    new PerformanceObserver((list) => seen.push(...list.getEntries().map((e) => e.name))).observe({ type: 'resource', buffered: true });
+    return { ...woltSite(seen), onPageChange: observePage };
+  };
+  // Uber's cart comes from its own draft-orders API (same-origin, the user's cookies), so its site wraps page changes.
+  const site = location.hostname === 'www.ubereats.com' ? uberSite({ fetch: (url, init) => fetch(new URL(url, location.origin), init), pageChanges: observePage }) : woltPage();
 
   startContentScript({
-    site: woltSite(seen),
+    site,
     doc: document,
     initialUrl: location.href,
     prefs: chrome.storage.local,
@@ -372,24 +398,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
       }
     },
     send: (req) => chrome.runtime.sendMessage<CompareRequest, CompareResponse>(req),
-    onPageChange: (cb) => {
-      // Wolt re-renders cards and the cart button in bursts: debounce 300 ms, but run at least once a second.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      let first = 0;
-      const run = () => {
-        clearTimeout(timer);
-        timer = undefined;
-        first = 0;
-        cb();
-      };
-      new MutationObserver((records) => {
-        if (records.every(isOwnMutation)) return;
-        const now = Date.now();
-        if (!first) first = now;
-        clearTimeout(timer);
-        timer = setTimeout(run, now - first >= 1000 ? 0 : 300);
-      }).observe(document.body, { subtree: true, childList: true, characterData: true });
-    },
+    onPageChange: site.onPageChange,
     onUrlChange: (cb) => {
       let last = location.href;
       const check = () => {

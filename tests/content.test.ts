@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isOwnMutation, startContentScript } from '../src/content';
 import type { SiteAdapter } from '../src/site/types';
 import { woltSite } from '../src/site/wolt';
+import { uberSite } from '../src/site/uber';
 import { MARKER_ATTR as TAG_ATTR } from '../src/panel/markers';
 import type { CompareRequest, CompareResponse } from '../src/background';
 import type { PrefStore } from '../src/panel/prefs';
@@ -1053,6 +1054,102 @@ describe('startContentScript', () => {
     await flush();
     expect(isOpen()).toBe(true);
     expect(hintBtn()).toBeNull();
+  });
+});
+
+describe('startContentScript on Uber Eats', () => {
+  const UA = 'https://www.ubereats.com/de/store/mcdonalds-titania-palast/yLFd8iClUf694JV5MBGF-A';
+  const UB = 'https://www.ubereats.com/de/store/other-store/AAAAAAAAAAAAAAAAAAAAAA';
+  const CHECKOUT = 'https://www.ubereats.com/de/checkout';
+  const PAGE = readFileSync('tests/fixtures/ubereats/store-page.html', 'utf8');
+  const DRAFTS = readFileSync('tests/fixtures/ubereats/draft-orders.json', 'utf8');
+  const settle = async () => {
+    for (let i = 0; i < 6; i++) await flush();
+  };
+  const venue = (platform: 'wolt' | 'ubereats', prices: [string, number][]): Venue => ({
+    platform, id: platform, name: 'McD', brand: "McDonald's", url: platform === 'wolt' ? A : UA, address: '', lat: 52.46, lon: 13.32,
+    items: prices.map(([n, p], i) => ({ id: `${platform}${i}`, name: n, priceCents: p, available: true })), promotions: [], deliveryFee: null, hasMembership: true,
+  });
+  const uberCmp = buildComparison(
+    venue('wolt', [['Big Mac®', 999], ['Cheeseburger', 299], ['McDouble® Chili Cheese', 599]]),
+    venue('ubereats', [['Big Mac®', 949], ['Cheeseburger', 349], ['McDouble® Chili Cheese', 639]]),
+    { distanceKm: 0, ambiguous: false }, null, { lat: 52.46, lon: 13.32 }, 'uber',
+  );
+
+  it('store A → store B → checkout → back clears tags, fades and the widget and reruns', async () => {
+    document.documentElement.innerHTML = new DOMParser().parseFromString(PAGE, 'text/html').documentElement.innerHTML;
+    let url = UA;
+    let navigate!: (u: string) => void;
+    let pageChanged!: () => void;
+    const fetches: string[] = [];
+    const requests: { req: CompareRequest; d: ReturnType<typeof deferred<CompareResponse>> }[] = [];
+    const remember = vi.fn();
+    const site = uberSite({
+      doc: document,
+      url: () => url,
+      fetch: async (u) => {
+        fetches.push(u);
+        return new Response(DRAFTS, { status: 200 });
+      },
+      pageChanges: (cb) => (pageChanged = cb),
+    });
+    startContentScript({
+      site,
+      doc: document,
+      initialUrl: UA,
+      remember,
+      recall: async () => null,
+      onUrlChange: (cb) => (navigate = (u) => cb((url = u))),
+      onPageChange: site.onPageChange,
+      send: (req) => {
+        const d = deferred<CompareResponse>();
+        requests.push({ req, d });
+        return d.promise;
+      },
+    });
+    const bigMac = document.querySelector('[data-testid^="store-item-fef966de"]')!;
+
+    await settle();
+    expect(requests.map((r) => r.req)).toEqual([{ type: 'compare', home: 'uber', storeId: 'c8b15df2-20a5-51fe-bde0-9579301185f8', url: UA }]);
+    expect(fetches).toEqual(['/_p/api/getDraftOrdersByEaterUuidV1?localeCode=de']);
+    requests[0]!.d.resolve({ kind: 'result', comparison: uberCmp });
+    await settle();
+    expect(tagsIn(document)).toBe(2); // Big Mac® and McDouble® Chili Cheese are matched cards on the page
+    expect(tagsIn(bigMac)).toBe(1);
+    expect(widgetText()).toContain('Cheeseburger'); // the Uber cart from the draft orders
+    radios()[1]!.click();
+    expect(document.querySelectorAll('[data-wuc-fade]').length).toBeGreaterThan(0);
+
+    navigate(UB);
+    expect(tagsIn(document)).toBe(0);
+    expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
+    expect(widgetText()).toContain('wird geprüft'); // loading for store B
+    await settle();
+    expect(requests[1]!.req).toEqual({ type: 'compare', home: 'uber', storeId: '00000000-0000-0000-0000-000000000000', url: UB });
+    requests[1]!.d.resolve({ kind: 'result', comparison: uberCmp });
+    await settle();
+    expect(tagsIn(document)).toBe(2);
+    expect(widgetText()).not.toContain('Cheeseburger'); // store A's cart is not store B's
+
+    navigate(CHECKOUT);
+    expect(tagsIn(document)).toBe(0);
+    expect(document.querySelectorAll('[data-wuc-fade]')).toHaveLength(0);
+    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+    const before = fetches.length;
+    pageChanged();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(fetches).toHaveLength(before); // no cart reads off store pages
+    expect(document.querySelectorAll(OURS)).toHaveLength(0);
+
+    navigate(UA);
+    await settle();
+    expect(requests).toHaveLength(3);
+    expect(requests[2]!.req).toMatchObject({ home: 'uber', url: UA });
+    requests[2]!.d.resolve({ kind: 'result', comparison: uberCmp });
+    await settle();
+    expect(tagsIn(bigMac)).toBe(1);
+    expect(widgetText()).toContain('Cheeseburger');
+    expect(remember).not.toHaveBeenCalled(); // the heads-up stays Wolt-only for now
   });
 });
 
