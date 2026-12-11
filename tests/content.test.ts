@@ -214,6 +214,61 @@ describe('startContentScript', () => {
     expect(root()!.querySelector('.big')!.textContent).toBe('0,50 €');
   });
 
+  describe('branch switcher', () => {
+    const withBranches = () => {
+      const c = cmp([['Big Mac', 999, 949]]);
+      return { ...c, awayBranchId: 'u1', candidates: [
+        { id: 'u1', name: 'Branch One', distanceKm: 0.4, url: c.uber.url },
+        { id: 'u2', name: 'Branch Two', distanceKm: 2.9, url: 'https://www.ubereats.com/store/two' },
+      ] };
+    };
+    const changeBtn = () => root()!.querySelector<HTMLElement>('.chg')!;
+
+    it('picking a branch re-requests with pick and re-renders', async () => {
+      start(A);
+      await flush();
+      requests[0]!.d.resolve({ kind: 'result', comparison: withBranches() });
+      await flush();
+      expect(isOpen()).toBe(true);
+      changeBtn().click();
+      const rows = [...root()!.querySelectorAll<HTMLElement>('.branches button')];
+      expect(rows).toHaveLength(2);
+      rows[1]!.click();
+      await flush();
+      expect(requests).toHaveLength(2);
+      expect(requests[1]!.req).toMatchObject({ type: 'compare', home: 'wolt', slug: 'mcdonalds-berlin-schlossstr', url: A, pick: 'u2' });
+      expect(widgetText()).toContain('Uber Eats wird geprüft…');
+      requests[1]!.d.resolve({ kind: 'result', comparison: { ...withBranches(), uber: { ...withBranches().uber, name: 'Branch Two' } } });
+      await flush();
+      expect(isOpen()).toBe(true);
+      expect(root()!.querySelector<HTMLElement>('.branches')!.hidden).toBe(true);
+      expect(widgetText()).toContain('Verglichen mit Branch Two');
+    });
+
+    it('a late answer for a pick does not overwrite a newer request', async () => {
+      start(A);
+      await flush();
+      const c = withBranches();
+      requests[0]!.d.resolve({ kind: 'result', comparison: c });
+      await flush();
+      changeBtn().click();
+      root()!.querySelectorAll<HTMLElement>('.branches button')[1]!.click();
+      await flush();
+      expect(requests).toHaveLength(2);
+      navigate(B); // a newer request supersedes the pending pick
+      await flush();
+      expect(requests).toHaveLength(3);
+      requests[1]!.d.resolve({ kind: 'result', comparison: { ...c, uber: { ...c.uber, name: 'Stale Branch' } } });
+      await flush();
+      expect(widgetText()).not.toContain('Stale Branch');
+      expect(widgetText()).toContain('Uber Eats wird geprüft…');
+      requests[2]!.d.resolve({ kind: 'error', message: 'fresh B' });
+      await flush();
+      expect(widgetText()).toContain('fresh B');
+      expect(widgetText()).not.toContain('Stale Branch');
+    });
+  });
+
   describe('checkout heads-up note', () => {
     const CHECKOUT = `${A}/checkout`;
     const SLUG = 'mcdonalds-berlin-schlossstr';

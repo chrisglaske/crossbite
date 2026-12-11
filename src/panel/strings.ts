@@ -38,6 +38,7 @@ export interface Strings {
   noAddressAfter: string;
   noBranchTitle: string;
   noBranch(brand: string): string;
+  noBranchWolt(brand: string): string;
   error: string;
   noAnswer: string;
   extensionUpdated: string;
@@ -53,6 +54,12 @@ export interface Strings {
   delivery: string;
   deals: string;
   openUber: string;
+  openWolt: string;
+  comparedWith(name: string): string;
+  change: string;
+  closeBranches: string;
+  branchListLabel: string;
+  distanceUber(km: string): string;
   headsUpTitle: string;
   headsUpAmount(amount: string, exact: boolean): string;
   headsUpBasisAll: string;
@@ -115,6 +122,7 @@ export interface Strings {
   segUber: string;
   segWolt: string;
   segMissing: string;
+  segMissingWolt: string;
   showing(label: string): string;
   hint: string;
   hintNoTags: string;
@@ -134,6 +142,7 @@ const en: Strings = {
   noAddressAfter: ', then reload this page.',
   noBranchTitle: 'Not on Uber Eats nearby',
   noBranch: (brand) => `No ${brand} on Uber Eats within 3 km delivers to your Uber Eats address.`,
+  noBranchWolt: (brand) => `No ${brand} nearby on Wolt`,
   error: "Couldn't compare prices.",
   noAnswer: 'No answer from the extension. Reload the page, or reload the extension in chrome://extensions.',
   extensionUpdated: 'The extension was updated. Reload this page to compare prices.',
@@ -155,6 +164,12 @@ const en: Strings = {
   delivery: 'Delivery',
   deals: 'Deals',
   openUber: 'Open on Uber Eats ↗',
+  openWolt: 'Open on Wolt ↗',
+  comparedWith: (name) => `Compared with ${name}`,
+  change: 'Change',
+  closeBranches: 'Close',
+  branchListLabel: 'Other branches',
+  distanceUber: (km) => `${km} km from this Uber Eats store`,
   headsUpTitle: 'Uber Eats',
   headsUpAmount: (a, exact) => `${exact ? '' : 'at least '}${a} cheaper`,
   headsUpBasisAll: 'Items & delivery compared',
@@ -216,6 +231,7 @@ const en: Strings = {
   segUber: 'Uber cheaper',
   segWolt: 'Wolt cheaper',
   segMissing: 'Not on Uber',
+  segMissingWolt: 'Not on Wolt',
   showing: (label) => `Showing: ${label}`,
   hint: 'Every item shows its Uber Eats price. Add items to see which app is cheaper for your order.',
   hintNoTags: 'Add items to see which app is cheaper for your order.',
@@ -235,6 +251,7 @@ const de: Strings = {
   noAddressAfter: ', dann diese Seite neu laden.',
   noBranchTitle: 'Nicht in der Nähe bei Uber Eats',
   noBranch: (brand) => `Kein ${brand} bei Uber Eats im Umkreis von 3 km liefert an deine Uber-Eats-Adresse.`,
+  noBranchWolt: (brand) => `Kein ${brand} in der Nähe bei Wolt`,
   error: 'Preise konnten nicht verglichen werden.',
   noAnswer: 'Keine Antwort von der Erweiterung. Seite neu laden oder die Erweiterung in chrome://extensions neu laden.',
   extensionUpdated: 'Die Erweiterung wurde aktualisiert. Lade diese Seite neu, um Preise zu vergleichen.',
@@ -255,6 +272,12 @@ const de: Strings = {
   delivery: 'Lieferung',
   deals: 'Deals',
   openUber: 'Bei Uber Eats öffnen ↗',
+  openWolt: 'Bei Wolt öffnen ↗',
+  comparedWith: (name) => `Verglichen mit ${name}`,
+  change: 'Ändern',
+  closeBranches: 'Schließen',
+  branchListLabel: 'Andere Filialen',
+  distanceUber: (km) => `${km} km von dieser Uber-Eats-Filiale`,
   headsUpTitle: 'Uber Eats',
   headsUpAmount: (a, exact) => `${exact ? '' : 'mindestens '}${a} günstiger`,
   headsUpBasisAll: 'Artikel & Lieferung verglichen',
@@ -316,6 +339,7 @@ const de: Strings = {
   segUber: 'Uber günstiger',
   segWolt: 'Wolt günstiger',
   segMissing: 'Nicht bei Uber',
+  segMissingWolt: 'Nicht bei Wolt',
   showing: (label) => `Angezeigt: ${label}`,
   hint: 'Jeder Artikel zeigt seinen Uber-Eats-Preis. Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',
   hintNoTags: 'Füge Artikel hinzu, um zu sehen, welche App für deine Bestellung günstiger ist.',

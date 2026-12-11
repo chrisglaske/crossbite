@@ -125,6 +125,9 @@ export function startContentScript(deps: {
   const savePrefsNow = () => void savePrefs(store, { ...prefs });
 
   const handlers = {
+    onPickBranch(id: string) {
+      request(currentUrl, id);
+    },
     onToggle(c: boolean) {
       prefs.collapsed = collapsed = c;
       userChose = true;
@@ -228,6 +231,32 @@ export function startContentScript(deps: {
     settingsChanged(next);
   });
 
+  /** Ask the worker for the comparison of the current venue (optionally against a picked branch); only the newest ask may answer. */
+  function request(url: string, pick: string | undefined) {
+    const slug = currentSlug;
+    if (!slug) return;
+    const mine = ++generation;
+    const current = () => mine === generation;
+    if (pick !== undefined) {
+      comparison = null;
+      shownKey = null;
+    }
+    renderState({ kind: 'loading' });
+    site
+      .compareRequest(slug, url, pick)
+      .then((req) => (current() ? deps.send(req) : undefined))
+      .then(
+        (res) => {
+          if (!current()) return;
+          if (res?.kind === 'result') {
+            comparison = res.comparison;
+            showResult(true);
+          } else renderState(res ?? NO_ANSWER);
+        },
+        (e: unknown) => current() && renderState(errorState(e)),
+      );
+  }
+
   function handle(url: string) {
     currentUrl = url;
     const urlLang = langFromUrl(url);
@@ -273,19 +302,7 @@ export function startContentScript(deps: {
     widget ??= mountWidget(deps.doc, handlers, (d) => site.widgetAnchor(d));
     renderState({ kind: 'loading' });
 
-    site
-      .compareRequest(slug, url)
-      .then((req) => (current() ? deps.send(req) : undefined))
-      .then(
-        (res) => {
-          if (!current()) return;
-          if (res?.kind === 'result') {
-            comparison = res.comparison;
-            showResult(true);
-          } else renderState(res ?? NO_ANSWER);
-        },
-        (e: unknown) => current() && renderState(errorState(e)),
-      );
+    request(url, undefined);
   }
 
   deps.onUrlChange(handle);

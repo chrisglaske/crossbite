@@ -9,7 +9,7 @@ import { bucketCounts } from './markers';
 import type { PanelState } from './state';
 import { S, money, moneyShort, type Lang, type Strings } from './strings';
 
-import type { App } from '../compare';
+import { away, type App } from '../compare';
 export type { App };
 export interface PillView {
   mark: App | 'same' | 'info';
@@ -28,8 +28,11 @@ export interface CardView {
   segments: { filter: Filter; label: string; count: number }[];
   filter: Filter;
   notes: string[];
-  store: { href: string; name: string; distance: string };
-  uberButton: boolean;
+  /** the venue on the other app: link, name and distance for the button, the "Compared with" line and the foot */
+  away: { href: string; name: string; distance: string; app: App };
+  awayButton: boolean;
+  /** the other branches to switch between (current marked); null below two candidates */
+  branches: { id: string; name: string; distance: string; current: boolean }[] | null;
 }
 export interface WidgetView { pill: PillView; card: CardView | null; activeFilter: string | null }
 
@@ -82,7 +85,7 @@ function cartRows(cart: CartPrice, lang: Lang, form: 'items' | 'all-in', winner:
   return rows;
 }
 
-function notes(c: Comparison, cart: CartPrice | null, lang: Lang): string[] {
+function notes(c: Comparison, cart: CartPrice | null, lang: Lang, listed: boolean): string[] {
   const t = S[lang];
   const out: string[] = [];
   if (cart) {
@@ -100,7 +103,7 @@ function notes(c: Comparison, cart: CartPrice | null, lang: Lang): string[] {
       if (labels.length) out.push(t.dealsNote(t[s], labels));
     }
   }
-  if (c.branchAmbiguous) out.push(t.otherBranch(c.wolt.brand));
+  if (c.branchAmbiguous && !listed) out.push(t.otherBranch(c.wolt.brand));
   if (c.addressMismatch) out.push(t.addressDiffers);
   const member: [string, string][] = [];
   for (const s of SIDES) {
@@ -113,7 +116,7 @@ function notes(c: Comparison, cart: CartPrice | null, lang: Lang): string[] {
   return out;
 }
 
-interface Head { pill: PillView; tint: App | null; kicker: string; big: string | null; rows: Row[] | null; fees: CardView['fees']; uberButton: boolean; cart: CartPrice | null }
+interface Head { pill: PillView; tint: App | null; kicker: string; big: string | null; rows: Row[] | null; fees: CardView['fees']; awayButton: boolean; cart: CartPrice | null }
 
 function menuHead(c: Comparison, cart: CartPrice | undefined, lang: Lang): Head {
   const t = S[lang];
@@ -124,21 +127,21 @@ function menuHead(c: Comparison, cart: CartPrice | undefined, lang: Lang): Head 
   const app = lead ?? 'uber';
   const other: App = app === 'uber' ? 'wolt' : 'uber';
   const p = counts[app] > 0 ? pill(lead ?? 'same', ...t.pillMenu(counts[app], t[app], counts[other], t[other])) : pill('same', '', fallback);
-  return { pill: p, tint: lead, kicker: t.menuKicker, big: lead ? t.menuBig(counts[lead], t[lead]) : fallback, rows: null, fees, uberButton: true, cart: null };
+  return { pill: p, tint: lead, kicker: t.menuKicker, big: lead ? t.menuBig(counts[lead], t[lead]) : fallback, rows: null, fees, awayButton: true, cart: null };
 }
 
-function cartHead(cart: CartPrice, lang: Lang): Head {
+function cartHead(cart: CartPrice, lang: Lang, home: App): Head {
   const t = S[lang];
   if (cart.missing.length === cart.lines) {
-    return { pill: pill('same', '', t.noneMatched), tint: null, kicker: t.noneMatched, big: null, rows: null, fees: null, uberButton: true, cart: null };
+    return { pill: pill('same', '', t.noneMatched), tint: null, kicker: t.noneMatched, big: null, rows: null, fees: null, awayButton: true, cart: null };
   }
   if (cart.basis === 'items' || cart.verdict === 'incomplete') {
     const d = itemsDiffCents(cart);
     const rows = cartRows(cart, lang, 'items', null);
-    if (d === 0) return { pill: pill('same', t.samePrice, t.itemsSuffix), tint: null, kicker: t.items, big: t.samePrice, rows, fees: null, uberButton: true, cart };
+    if (d === 0) return { pill: pill('same', t.samePrice, t.itemsSuffix), tint: null, kicker: t.items, big: t.samePrice, rows, fees: null, awayButton: true, cart };
     const app: App = d < 0 ? 'uber' : 'wolt';
     const a = money(Math.abs(d), lang);
-    return { pill: pill(app, t.pillAnswer(t[app], a), t.itemsSuffix), tint: null, kicker: t.itemsKicker(t[app]), big: a, rows, fees: null, uberButton: true, cart };
+    return { pill: pill(app, t.pillAnswer(t[app], a), t.itemsSuffix), tint: null, kicker: t.itemsKicker(t[app]), big: a, rows, fees: null, awayButton: true, cart };
   }
   if (cart.verdict === 'uber' || cart.verdict === 'wolt') {
     const app = cart.verdict;
@@ -150,11 +153,11 @@ function cartHead(cart: CartPrice, lang: Lang): Head {
       big: cart.exact ? t.save(a) : t.saveAtLeast(a),
       rows: cartRows(cart, lang, 'all-in', app),
       fees: null,
-      uberButton: app === 'uber',
+      awayButton: app !== home,
       cart,
     };
   }
-  return { pill: pill('same', t.same, ''), tint: null, kicker: t.orderSameKicker, big: t.same, rows: cartRows(cart, lang, 'all-in', null), fees: null, uberButton: true, cart };
+  return { pill: pill('same', t.same, ''), tint: null, kicker: t.orderSameKicker, big: t.same, rows: cartRows(cart, lang, 'all-in', null), fees: null, awayButton: true, cart };
 }
 
 function messagePill(state: Exclude<PanelState, { kind: 'result' }>, lang: Lang): PillView {
@@ -165,7 +168,7 @@ function messagePill(state: Exclude<PanelState, { kind: 'result' }>, lang: Lang)
     case 'no-uber-address':
       return pill('info', t.noAddress, t.noAddressAfter, false, { href: NO_ADDRESS_URL, text: t.noAddressLink });
     case 'no-branch':
-      return pill('info', t.noBranchTitle, t.noBranch(state.venue.brand), false);
+      return pill('info', t.noBranchTitle, state.home === 'uber' ? t.noBranchWolt(state.venue.brand) : t.noBranch(state.venue.brand), false);
     case 'error':
       return pill('info', t.error, state.code ? t[ERROR_TEXT[state.code]] : state.message, false);
   }
@@ -177,10 +180,16 @@ export function widgetView(state: PanelState, lang: Lang, filter: Filter, _colla
   if (state.kind !== 'result') return { pill: messagePill(state, lang), card: null, activeFilter: null };
   const t = S[lang];
   const { comparison: c, cart } = state;
-  const head = !cart || cart.verdict === 'empty' ? menuHead(c, cart, lang) : cartHead(cart, lang);
-  const label: Record<Filter, string> = { all: t.segAll, uber: t.segUber, wolt: t.segWolt, missing: t.segMissing };
+  const head = !cart || cart.verdict === 'empty' ? menuHead(c, cart, lang) : cartHead(cart, lang, c.home);
+  const label: Record<Filter, string> = { all: t.segAll, uber: t.segUber, wolt: t.segWolt, missing: c.home === 'uber' ? t.segMissingWolt : t.segMissing };
   const eff = tags ? effectiveFilter(c, filter) : 'all';
-  const km = c.branchDistanceKm.toFixed(1).replace('.', lang === 'de' ? ',' : '.');
+  const fmtKm = (n: number) => n.toFixed(1).replace('.', lang === 'de' ? ',' : '.');
+  const awayApp = away(c.home);
+  const awayVenue = c[awayApp];
+  const branches =
+    c.candidates.length >= 2
+      ? c.candidates.map((b) => ({ id: b.id, name: b.name, distance: `${fmtKm(b.distanceKm)} km`, current: b.id === c.awayBranchId }))
+      : null;
   return {
     pill: head.pill,
     card: {
@@ -191,9 +200,10 @@ export function widgetView(state: PanelState, lang: Lang, filter: Filter, _colla
       fees: head.fees,
       segments: tags ? segments(c).map((s) => ({ ...s, label: label[s.filter] })) : [],
       filter: eff,
-      notes: notes(c, head.cart, lang),
-      store: { href: c.uber.url, name: c.uber.name, distance: t.distance(km) },
-      uberButton: head.uberButton,
+      notes: notes(c, head.cart, lang, branches != null),
+      away: { href: awayVenue.url, name: awayVenue.name, distance: (c.home === 'uber' ? t.distanceUber : t.distance)(fmtKm(c.branchDistanceKm)), app: awayApp },
+      awayButton: head.awayButton,
+      branches,
     },
     activeFilter: eff === 'all' ? null : label[eff],
   };

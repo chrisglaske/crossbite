@@ -21,6 +21,8 @@ export interface Comparison {
   home: App;
   /** away-app branches, nearest first, current included */
   candidates: BranchOption[];
+  /** id of the compared away-app branch (the one in `candidates` marked current) */
+  awayBranchId: string;
   wolt: Venue;
   uber: Venue;
   branchDistanceKm: number;
@@ -42,6 +44,7 @@ export function buildComparison(
   uberAddr: Point,
   home: App = 'wolt',
   candidates: BranchOption[] = [],
+  awayBranchId = '',
 ): Comparison {
   const matches = matchItems(wolt.items, uber.items).sort((a, b) => Math.abs(b.diffCents) - Math.abs(a.diffCents));
   const summary = { cheaperOnUber: 0, same: 0, cheaperOnWolt: 0, bogoUber: 0, bogoWolt: 0 };
@@ -56,6 +59,7 @@ export function buildComparison(
   return {
     home,
     candidates,
+    awayBranchId,
     wolt,
     uber,
     branchDistanceKm: branch.distanceKm,

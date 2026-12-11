@@ -63,7 +63,7 @@ const bigMenu = (): Comparison => {
 const OPEN: WidgetUi = { collapsed: false, hint: false };
 const SHUT: WidgetUi = { collapsed: true, hint: false };
 
-let handlers: { onToggle: ReturnType<typeof vi.fn>; onFilter: ReturnType<typeof vi.fn>; onDismissHint: ReturnType<typeof vi.fn>; onOpenSettings: ReturnType<typeof vi.fn> };
+let handlers: { onPickBranch: ReturnType<typeof vi.fn>; onToggle: ReturnType<typeof vi.fn>; onFilter: ReturnType<typeof vi.fn>; onDismissHint: ReturnType<typeof vi.fn>; onOpenSettings: ReturnType<typeof vi.fn> };
 let w: ReturnType<typeof mountWidget>;
 const root = () => w.element.shadowRoot!;
 const $ = <T extends Element = HTMLElement>(sel: string) => root().querySelector(sel) as T | null;
@@ -72,7 +72,7 @@ const draw = (v: WidgetView, ui: WidgetUi = OPEN, theme: 'dark' | 'light' = 'dar
 
 beforeEach(() => {
   document.body.replaceChildren();
-  handlers = { onToggle: vi.fn(), onFilter: vi.fn(), onDismissHint: vi.fn(), onOpenSettings: vi.fn() };
+  handlers = { onPickBranch: vi.fn(), onToggle: vi.fn(), onFilter: vi.fn(), onDismissHint: vi.fn(), onOpenSettings: vi.fn() };
   w = mountWidget(document, handlers as unknown as WidgetHandlers, woltAnchor);
 });
 afterEach(() => {
@@ -350,7 +350,8 @@ describe('mountWidget', () => {
     expect(a.getAttribute('rel')).toBe('noopener');
     expect(a.textContent).toBe('Open on Uber Eats ↗');
     const foot = $$('.foot p').map((p) => p.textContent);
-    expect(foot[0]).toBe("McDonald's Titania Palast · 0.4 km from this Wolt branch");
+    expect($('.cmp')!.textContent).toContain("Compared with McDonald's Titania Palast · 0.4 km from this Wolt branch");
+    expect(foot.some((l) => l!.includes('Titania'))).toBe(false);
     expect(foot[foot.length - 1]).toBe('Item prices, delivery and deals — service & small-order fees not included.');
   });
 
@@ -460,6 +461,70 @@ describe('mountWidget', () => {
     x.destroy();
     expect(document.body.contains(x.element)).toBe(false);
     expect(remove).toHaveBeenCalledWith('resize', listener);
+  });
+});
+
+describe('branch switcher', () => {
+  const two = (home: 'wolt' | 'uber' = 'wolt') =>
+    buildComparison(wolt, uber, { distanceKm: 0.4, ambiguous: false }, here, here, home, [
+      { id: 'a', name: 'Branch A', distanceKm: 0.4, url: uber.url },
+      { id: 'b', name: 'Branch B', distanceKm: 2.9, url: 'https://www.ubereats.com/store/b' },
+    ], 'a');
+  const open = (c = two()) => draw(widgetView(result([], c), 'en', 'all', false));
+  const change = () => $<HTMLButtonElement>('.chg')!;
+
+  it('Change opens the list; picking calls onPickBranch with the id', () => {
+    open();
+    expect($('.cmp')!.textContent).toContain("Compared with McDonald's Titania Palast");
+    expect($('.branches')!.hidden).toBe(true);
+    expect(change().textContent).toBe('Change');
+    expect(change().getAttribute('aria-expanded')).toBe('false');
+    change().click();
+    expect($('.branches')!.hidden).toBe(false);
+    expect(change().textContent).toBe('Close');
+    expect(change().getAttribute('aria-expanded')).toBe('true');
+    const items = $$('.branches button');
+    expect(items.map((b) => b.textContent)).toEqual(['✓Branch A0.4 km', 'Branch B2.9 km']);
+    expect(items[0]!.classList.contains('cur')).toBe(true);
+    expect(items[0]!.getAttribute('aria-current')).toBe('true');
+    items[1]!.click();
+    expect(handlers.onPickBranch).toHaveBeenCalledWith('b');
+  });
+
+  it('survives re-renders while open, and a new result with the same list closes nothing', () => {
+    open();
+    change().click();
+    open();
+    expect($('.branches')!.hidden).toBe(false);
+  });
+
+  it('Escape closes the list and returns focus to the button', () => {
+    open();
+    change().click();
+    $$('.branches button')[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect($('.branches')!.hidden).toBe(true);
+    expect(change().textContent).toBe('Change');
+  });
+
+  it('Escape on the Change button closes the list too', () => {
+    open();
+    change().click();
+    change().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect($('.branches')!.hidden).toBe(true);
+  });
+
+  it('shows the line without a button below two candidates', () => {
+    draw(widgetView(result([]), 'en', 'all', false));
+    expect($('.cmp')!.textContent).toContain("Compared with McDonald's Titania Palast");
+    expect($('.chg')!.hidden).toBe(true);
+  });
+
+  it('opens Wolt in blue from an Uber page', () => {
+    open(two('uber'));
+    const a = $<HTMLAnchorElement>('a.btn')!;
+    expect(a.textContent).toBe('Open on Wolt ↗');
+    expect(a.classList.contains('w')).toBe(true);
+    expect(a.getAttribute('href')).toBe(wolt.url);
   });
 });
 

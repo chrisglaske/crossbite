@@ -93,6 +93,7 @@ describe('handleCompare', () => {
     expect(res.comparison.uber).toBe(uberVenue);
     expect(res.comparison.summary).toMatchObject({ cheaperOnUber: 1, same: 0, cheaperOnWolt: 0 });
     expect(res.comparison.addressMismatch).toBe(false);
+    expect(res.comparison.awayBranchId).toBe(titania.id);
     expect(calls).toEqual([
       'uber.location',
       'wolt.venue mcdonalds-berlin-schlossstr 52.4636 0 € - 1,29 €',
@@ -189,6 +190,7 @@ describe('Uber Eats home', () => {
     if (res.kind !== 'result') return;
     expect(res.comparison.home).toBe('uber');
     expect(res.comparison.candidates.map((c) => c.id)).toEqual(['near', 'far']);
+    expect(res.comparison.awayBranchId).toBe('near');
     expect(calls).toEqual([
       'uber.location',
       'uber.store u',

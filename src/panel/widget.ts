@@ -6,7 +6,7 @@ import { TOKENS, type Theme } from './theme';
 import type { CardView, PillView, Row, WidgetView } from './widgetModel';
 
 export interface WidgetUi { collapsed: boolean; hint: boolean; tags?: boolean }
-export interface WidgetHandlers { onToggle(collapsed: boolean): void; onFilter(f: Filter): void; onDismissHint(): void; onOpenSettings(): void }
+export interface WidgetHandlers { onPickBranch(id: string): void; onToggle(collapsed: boolean): void; onFilter(f: Filter): void; onDismissHint(): void; onOpenSettings(): void }
 
 const EDGE = 16;
 const GAP = 12;
@@ -76,6 +76,21 @@ a { color: var(--wuc-wolt-ink); }
 .seg [aria-checked="true"] { background: var(--wuc-raised); color: var(--wuc-ink); font-weight: 650; box-shadow: 0 1px 0 var(--wuc-rule); }
 .btn { display: block; margin: 0 16px 8px; border: 0; border-radius: 11px; padding: 10px 14px; font-weight: 680; text-align: center; text-decoration: none; }
 .btn.u { background: var(--wuc-uber); color: #04140a; }
+.btn.w { background: var(--wuc-wolt); color: #02121c; }
+.cmp { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12.5px; color: var(--wuc-muted); }
+.cmp .cmp-t { min-width: 0; overflow-wrap: anywhere; }
+.cmp b { color: var(--wuc-ink); font-weight: 600; }
+.chg { margin-left: auto; flex: none; border: 0; border-radius: 8px; padding: 3px 9px; background: var(--wuc-page); color: var(--wuc-ink); font-size: 12px; font-weight: 650; }
+.branches { margin: 2px 16px 8px; }
+.branches .bh { font-size: 12px; color: var(--wuc-muted); margin: 6px 0 4px; }
+.branches .bl { border: 1px solid var(--wuc-rule); border-radius: 12px; overflow: hidden; max-height: 168px; overflow-y: auto; }
+.branches button { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; border-top: 1px solid var(--wuc-rule); background: transparent;
+  padding: 8px 10px; font-size: 13px; text-align: left; }
+.branches button:first-child { border-top: 0; }
+.branches button.cur { background: var(--wuc-page); font-weight: 650; }
+.branches .chk { flex: none; width: 14px; }
+.branches .bn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.branches .d { margin-left: auto; flex: none; color: var(--wuc-muted); font-variant-numeric: tabular-nums; }
 .foot { padding: 2px 16px 12px; font-size: 12px; color: var(--wuc-muted); }
 .foot p + p { margin-top: 4px; }
 [hidden] { display: none !important; }
@@ -101,13 +116,15 @@ function syncList<T>(parent: HTMLElement, items: T[], key: string, make: (x: T) 
   items.forEach((x, i) => update(parent.children[i] as HTMLElement, x));
 }
 
-export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (doc: Document) => Element | null): {
+export interface Widget {
   element: HTMLElement;
   render(view: WidgetView, ui: WidgetUi, lang: Lang, theme: Theme): void;
   place(): void;
   setHidden(hidden: boolean): void;
   destroy(): void;
-} {
+}
+
+export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (doc: Document) => Element | null): Widget {
   const win = doc.defaultView!;
   const host = h(doc, 'div', { 'data-wuc': 'widget' });
   const shadow = host.attachShadow({ mode: 'open' });
@@ -134,7 +151,41 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (do
   const big = h(doc, 'p', { class: 'big num', 'aria-live': 'polite' });
   const x = h(doc, 'button', { type: 'button', class: 'x' }, '⌄');
   x.addEventListener('click', () => handlers.onToggle(true));
-  const head = h(doc, 'div', { class: 'head' }, kicker, big, x);
+  const cmpText = h(doc, 'span', { class: 'cmp-t' });
+  const chg = h(doc, 'button', { type: 'button', class: 'chg', 'aria-expanded': 'false' });
+  const cmp = h(doc, 'p', { class: 'cmp' }, cmpText, chg);
+  const head = h(doc, 'div', { class: 'head' }, kicker, big, cmp, x);
+  const bhead = h(doc, 'p', { class: 'bh' });
+  const blist = h(doc, 'div', { class: 'bl', role: 'group' });
+  const branches = h(doc, 'div', { class: 'branches' }, bhead, blist);
+  let branchesOpen = false;
+  let branchIds: string[] = [];
+  const closeList = (refocus: boolean) => {
+    branchesOpen = false;
+    setHidden(branches, true);
+    setAttr(chg, 'aria-expanded', 'false');
+    if (refocus) chg.focus();
+  };
+  chg.addEventListener('click', () => {
+    if (branchesOpen) return closeList(true), lastRender?.();
+    branchesOpen = true;
+    lastRender?.();
+  });
+  blist.addEventListener('click', (e) => {
+    const i = [...blist.children].indexOf((e.target as Element).closest('button')!);
+    if (i < 0) return;
+    branchesOpen = false;
+    handlers.onPickBranch(branchIds[i]!);
+  });
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !branchesOpen) return;
+    e.stopPropagation();
+    closeList(true);
+    lastRender?.();
+  };
+  branches.addEventListener('keydown', onEscape);
+  chg.addEventListener('keydown', onEscape);
+  let lastRender: (() => void) | null = null;
   const tbl = h(doc, 'div', { class: 'tbl', role: 'table' });
   const hintText = h(doc, 'p');
   const hintSettings = h(doc, 'button', { type: 'button', class: 'link' });
@@ -143,9 +194,9 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (do
   hintOk.addEventListener('click', () => handlers.onDismissHint());
   const hint = h(doc, 'div', { class: 'hint' }, hintText, h(doc, 'div', { class: 'acts' }, hintSettings, hintOk));
   const seg = h(doc, 'div', { class: 'seg', role: 'radiogroup' });
-  const uberBtn = h(doc, 'a', { class: 'btn u', target: '_blank', rel: 'noopener' });
+  const awayBtn = h(doc, 'a', { class: 'btn u', target: '_blank', rel: 'noopener' });
   const foot = h(doc, 'div', { class: 'foot' });
-  const card = h(doc, 'div', { class: 'w card' }, head, tbl, seg, uberBtn, foot);
+  const card = h(doc, 'div', { class: 'w card' }, head, branches, tbl, seg, awayBtn, foot);
 
   let segFilters: Filter[] = [];
   const pick = (i: number) => {
@@ -265,12 +316,45 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (do
       },
     );
 
-    setHidden(uberBtn, !c.uberButton);
-    setAttr(uberBtn, 'href', c.store.href);
-    setText(uberBtn, t.openUber);
+    setHidden(awayBtn, !c.awayButton);
+    setAttr(awayBtn, 'class', c.away.app === 'wolt' ? 'btn w' : 'btn u');
+    setAttr(awayBtn, 'href', c.away.href);
+    setText(awayBtn, c.away.app === 'wolt' ? t.openWolt : t.openUber);
 
-    const lines = [`${c.store.name} · ${c.store.distance}`, ...c.notes];
-    syncList(foot, lines, 'foot', () => h(doc, 'p'), (el, s) => setText(el, s));
+    // "Compared with <name> · <distance>" and, with two or more branches, the Change button and list
+    const full = t.comparedWith(c.away.name);
+    const at = full.indexOf(c.away.name);
+    const parts = at < 0 ? [full] : [full.slice(0, at), c.away.name, full.slice(at + c.away.name.length)];
+    const key = `${parts.join('|')}·${c.away.distance}`;
+    if (cmpText.dataset.key !== key) {
+      cmpText.dataset.key = key;
+      cmpText.replaceChildren(...(at < 0 ? [full] : [parts[0]!, h(doc, 'b', {}, c.away.name), parts[2]!]), ` · ${c.away.distance}`);
+    }
+    const list = c.branches;
+    if (!list) branchesOpen = false;
+    branchIds = list?.map((b) => b.id) ?? [];
+    setHidden(chg, !list);
+    setText(chg, branchesOpen ? t.closeBranches : t.change);
+    setAttr(chg, 'aria-expanded', String(branchesOpen));
+    setHidden(branches, !list || !branchesOpen);
+    setText(bhead, t.branchListLabel);
+    setAttr(blist, 'aria-label', t.branchListLabel);
+    syncList(
+      blist,
+      list ?? [],
+      branchIds.join(','),
+      () => h(doc, 'button', { type: 'button' }, h(doc, 'span', { class: 'chk', 'aria-hidden': 'true' }), h(doc, 'span', { class: 'bn' }), h(doc, 'span', { class: 'd' })),
+      (el, b) => {
+        setAttr(el, 'class', b.current ? 'cur' : '');
+        if (b.current) setAttr(el, 'aria-current', 'true');
+        else el.removeAttribute('aria-current');
+        setText(el.children[0]!, b.current ? '✓' : '');
+        setText(el.children[1]!, b.name);
+        setText(el.children[2]!, b.distance);
+      },
+    );
+
+    syncList(foot, c.notes, 'foot', () => h(doc, 'p'), (el, s) => setText(el, s));
   }
 
   function place(): void {
@@ -289,7 +373,7 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (do
   }
   win.addEventListener('resize', place);
 
-  return {
+  const api: Widget = {
     element: host,
     render(view, ui, lang, theme) {
       const t = S[lang];
@@ -301,6 +385,7 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (do
       const showCard = view.card != null && !ui.collapsed;
       const next = showCard ? card : dock;
       const hadFocus = section.contains(shadow.activeElement);
+      lastRender = () => api.render(view, ui, lang, theme);
       if (showCard) renderCard(view.card!, ui, t);
       else renderPill(view.pill, view.activeFilter, t);
       if (section.firstElementChild !== next) {
@@ -322,4 +407,5 @@ export function mountWidget(doc: Document, handlers: WidgetHandlers, anchor: (do
       host.remove();
     },
   };
+  return api;
 }

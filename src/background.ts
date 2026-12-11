@@ -204,10 +204,10 @@ export async function handleCompare(req: CompareRequest, deps: CompareDeps): Pro
 
   if (lookup.kind === 'no-branch') return { kind: 'no-branch', home, venue: lookup.venue };
   if (req.home === 'uber') {
-    return { kind: 'result', comparison: buildComparison(lookup.wolt, lookup.uber, lookup.branch, null, lookup.uberLoc, 'uber', lookup.candidates) };
+    return { kind: 'result', comparison: buildComparison(lookup.wolt, lookup.uber, lookup.branch, null, lookup.uberLoc, 'uber', lookup.candidates, lookup.awayId) };
   }
   const wolt = mergeWoltMenu(lookup.wolt, req.woltMenu);
-  return { kind: 'result', comparison: buildComparison(wolt, lookup.uber, lookup.branch, req.woltAddr, lookup.uberLoc, 'wolt', lookup.candidates) };
+  return { kind: 'result', comparison: buildComparison(wolt, lookup.uber, lookup.branch, req.woltAddr, lookup.uberLoc, 'wolt', lookup.candidates, lookup.awayId) };
 }
 
 /** In-memory cache mirrored to chrome.storage.session so it survives service-worker restarts. */
