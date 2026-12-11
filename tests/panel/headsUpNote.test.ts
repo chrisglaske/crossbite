@@ -110,7 +110,8 @@ describe('mountHeadsUpNote', () => {
     expect(css).not.toContain('position: fixed');
     expect(css).not.toContain('top: 80px');
     expect(css).not.toContain('translateX');
-    expect(css).toContain('margin: 0 0 12px');
+    expect(css).toContain('.note { margin: 16px 0 4px; }');
+    expect(css).not.toMatch(/:host \{[^}]*margin/);
     expect(css).toContain('width: 100%');
   });
 

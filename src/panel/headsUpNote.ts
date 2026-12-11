@@ -6,7 +6,9 @@ import { TOKENS, type Theme } from './theme';
 
 const FIXED = `:host { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483000; max-width: min(480px, calc(100vw - 32px)); }
 .note { background: var(--wuc-raised); border: 1px solid var(--wuc-rule); box-shadow: 0 10px 30px rgba(0,0,0,.25); }`;
-const INLINE = `:host { position: static; margin: 0 0 12px; width: 100%; }`;
+// Spacing lives on .note: Wolt's page CSS overrides margins set on the host from :host.
+const INLINE = `:host { position: static; width: 100%; }
+.note { margin: 16px 0 4px; }`;
 
 const STYLE = `
 :host { all: initial; display: block; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
