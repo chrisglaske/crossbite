@@ -7,6 +7,7 @@ import { createWoltClient, type WoltClient } from './wolt/client';
 import type { WoltPageInfo } from './wolt/parse';
 import type { WoltMenuRead } from './wolt/dom';
 import { mergeWoltMenu } from './wolt/merge';
+import { headsUpStore, type HeadsUpEntry } from './headsUp';
 
 export const CACHE_MS = 10 * 60_000;
 export const UPDATE_HINT = 'Wolt or Uber Eats changed their data format — this extension may need an update.';
@@ -24,6 +25,11 @@ export type CompareRequest = {
 };
 
 export type OpenSettingsRequest = { type: 'open-settings' };
+
+export type RememberRequest = { type: 'heads-up-remember'; entry: Omit<HeadsUpEntry, 'dismissed'> };
+export type RecallRequest = { type: 'heads-up-recall'; slug: string };
+export type DismissRequest = { type: 'heads-up-dismiss'; slug: string };
+export type HeadsUpRequest = RememberRequest | RecallRequest | DismissRequest;
 
 /** Page to open after an install event; only a fresh install gets the welcome. */
 export function welcomeUrlFor(reason: string): string | null {
@@ -114,6 +120,13 @@ function isOpenSettingsRequest(m: unknown): m is OpenSettingsRequest {
   return typeof m === 'object' && m !== null && (m as { type?: unknown }).type === 'open-settings';
 }
 
+export function isHeadsUpRequest(m: unknown): m is HeadsUpRequest {
+  if (typeof m !== 'object' || m === null) return false;
+  const r = m as { type?: unknown; slug?: unknown; entry?: unknown };
+  if (r.type === 'heads-up-remember') return typeof r.entry === 'object' && r.entry !== null;
+  return (r.type === 'heads-up-recall' || r.type === 'heads-up-dismiss') && typeof r.slug === 'string';
+}
+
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   // A new version must not serve what an older one cached.
   chrome.runtime.onInstalled.addListener((details) => {
@@ -131,7 +144,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     }),
     now: () => Date.now(),
   };
+  const headsUp = headsUpStore(chrome.storage.session);
   chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
+    if (isHeadsUpRequest(msg)) {
+      if (msg.type === 'heads-up-recall') {
+        void headsUp.recall(msg.slug).then(sendResponse, () => sendResponse(null));
+        return true; // async response
+      }
+      void (msg.type === 'heads-up-remember' ? headsUp.remember(msg.entry) : headsUp.dismiss(msg.slug)).catch(() => {});
+      return false;
+    }
     if (isOpenSettingsRequest(msg)) {
       void chrome.runtime.openOptionsPage();
       return false;

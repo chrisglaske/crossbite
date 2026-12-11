@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleCompare, memoryCache, welcomeUrlFor, type CompareRequest, type CompareDeps } from '../src/background';
+import { handleCompare, isHeadsUpRequest, memoryCache, welcomeUrlFor, type CompareRequest, type CompareDeps } from '../src/background';
 import { NoUberAddress } from '../src/ubereats/client';
 import { ParseError, type BranchCandidate, type MenuItem, type Venue } from '../src/model';
 
@@ -158,5 +158,22 @@ describe('welcomeUrlFor', () => {
     expect(welcomeUrlFor('install')).toBe('options.html?welcome=1');
     expect(welcomeUrlFor('update')).toBeNull();
     expect(welcomeUrlFor('chrome_update')).toBeNull();
+  });
+});
+
+describe('isHeadsUpRequest', () => {
+  it('accepts the three message shapes', () => {
+    expect(isHeadsUpRequest({ type: 'heads-up-remember', entry: { slug: 'x' } })).toBe(true);
+    expect(isHeadsUpRequest({ type: 'heads-up-recall', slug: 'x' })).toBe(true);
+    expect(isHeadsUpRequest({ type: 'heads-up-dismiss', slug: 'x' })).toBe(true);
+  });
+  it('rejects everything else', () => {
+    expect(isHeadsUpRequest({ type: 'compare' })).toBe(false);
+    expect(isHeadsUpRequest({ type: 'heads-up-recall' })).toBe(false);
+    expect(isHeadsUpRequest({ type: 'heads-up-dismiss', slug: 1 })).toBe(false);
+    expect(isHeadsUpRequest({ type: 'heads-up-remember', entry: null })).toBe(false);
+    expect(isHeadsUpRequest({ type: 'heads-up-remember' })).toBe(false);
+    expect(isHeadsUpRequest(null)).toBe(false);
+    expect(isHeadsUpRequest('heads-up-recall')).toBe(false);
   });
 });
