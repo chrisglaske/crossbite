@@ -189,6 +189,6 @@ describe('mountOptions', () => {
       expect(fs.querySelector('legend')!.textContent!.trim()).not.toBe('');
     }
     const box = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    expect(box.closest('label')!.textContent!.trim()).toBe('Show the Uber Eats price on every item');
+    expect(box.closest('label')!.textContent!.trim()).toBe("Show the other app's price on every item");
   });
 });
