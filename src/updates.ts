@@ -113,3 +113,17 @@ export async function refreshUpdate(
   }
   return next;
 }
+
+type BadgeAction = {
+  setBadgeText(details: { text: string }): unknown;
+  setBadgeBackgroundColor(details: { color: string }): unknown;
+  setBadgeTextColor(details: { color: string }): unknown;
+  setTitle(details: { title: string }): unknown;
+};
+
+export function applyBadge(action: BadgeAction, badge: Badge): void {
+  void action.setBadgeText({ text: badge.text });
+  void action.setBadgeBackgroundColor({ color: badge.color });
+  void action.setBadgeTextColor({ color: badge.textColor });
+  void action.setTitle({ title: badge.title });
+}

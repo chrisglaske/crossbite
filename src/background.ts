@@ -11,6 +11,7 @@ import type { WoltPageInfo } from './wolt/parse';
 import type { WoltMenuRead } from './wolt/dom';
 import { mergeWoltMenu } from './wolt/merge';
 import { headsUpStore, type HeadsUpEntry } from './headsUp';
+import { applyBadge, badgeFor, loadUpdate, refreshUpdate } from './updates';
 
 export const CACHE_MS = 10 * 60_000;
 export const UPDATE_HINT = 'Wolt or Uber Eats changed their data format — this extension may need an update.';
@@ -50,8 +51,10 @@ export type DismissRequest = { type: 'heads-up-dismiss'; key: string };
 export type HeadsUpRequest = RememberRequest | RecallRequest | DismissRequest;
 
 /** Page to open after an install event; only a fresh install gets the welcome. */
-export function welcomeUrlFor(reason: string): string | null {
-  return reason === 'install' ? 'options.html?welcome=1' : null;
+export function welcomeUrlFor(reason: string, version: string): string | null {
+  if (reason === 'install') return 'options.html?welcome=1';
+  if (reason === 'update') return `options.html?updated=${encodeURIComponent(version)}`;
+  return null;
 }
 
 export type CompareResponse =
@@ -263,10 +266,17 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   // A new version must not serve what an older one cached.
   chrome.runtime.onInstalled.addListener((details) => {
     void chrome.storage.session.clear();
-    const url = welcomeUrlFor(details.reason);
+    const url = welcomeUrlFor(details.reason, chrome.runtime.getManifest().version);
     if (url) void chrome.tabs.create({ url: chrome.runtime.getURL(url) });
   });
   chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage());
+  // Badge from what we already know first (clears offline after an update), then ask GitHub (once a day).
+  const running = chrome.runtime.getManifest().version;
+  void loadUpdate(chrome.storage.local)
+    .then((s) => applyBadge(chrome.action, badgeFor(s, running)))
+    .then(() => refreshUpdate({ store: chrome.storage.local, fetch: fetch.bind(globalThis), now: () => Date.now() }))
+    .then((s) => applyBadge(chrome.action, badgeFor(s, running)))
+    .catch(() => {});
   const cacheReady = sessionCache();
   const deps = {
     wolt: createWoltClient(fetch.bind(globalThis)),

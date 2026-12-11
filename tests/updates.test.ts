@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyBadge,
   badgeFor,
   compareVersions,
   DAY_MS,
@@ -113,5 +114,24 @@ describe('loadUpdate', () => {
     expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: { version: 1 } } }))).toBeNull();
     expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: R030 } }))).toEqual({ checkedAt: 5, latest: R030 });
     expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: null } }))).toEqual({ checkedAt: 5, latest: null });
+  });
+});
+
+describe('applyBadge', () => {
+  it('sets text, colours and title', () => {
+    const calls: [string, unknown][] = [];
+    const action = {
+      setBadgeText: (d: unknown) => void calls.push(['text', d]),
+      setBadgeBackgroundColor: (d: unknown) => void calls.push(['bg', d]),
+      setBadgeTextColor: (d: unknown) => void calls.push(['fg', d]),
+      setTitle: (d: unknown) => void calls.push(['title', d]),
+    };
+    applyBadge(action, badgeFor({ checkedAt: 0, latest: R030 }, '0.2.0'));
+    expect(calls).toEqual([
+      ['text', { text: '↑' }],
+      ['bg', { color: '#FFD23F' }],
+      ['fg', { color: '#1B1D2A' }],
+      ['title', { title: 'Crossbite — v0.3.0 available' }],
+    ]);
   });
 });
