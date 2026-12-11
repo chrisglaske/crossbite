@@ -16,6 +16,8 @@ export interface Release {
 export interface UpdateState {
   checkedAt: number;
   latest: Release | null;
+  /** Whether the last check got an answer from GitHub. */
+  ok: boolean;
 }
 
 export interface Badge {
@@ -76,10 +78,11 @@ function parseState(raw: unknown): UpdateState | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const s = raw as { checkedAt?: unknown; latest?: unknown };
   if (typeof s.checkedAt !== 'number') return null;
-  if (s.latest === null) return { checkedAt: s.checkedAt, latest: null };
+  const ok = (s as { ok?: unknown }).ok === true;
+  if (s.latest === null) return { checkedAt: s.checkedAt, latest: null, ok };
   const l = s.latest as Partial<Release> | undefined;
   if (!l || typeof l.version !== 'string' || !isRepoUrl(l.pageUrl) || !isRepoUrl(l.downloadUrl)) return null;
-  return { checkedAt: s.checkedAt, latest: { version: l.version, pageUrl: l.pageUrl, downloadUrl: l.downloadUrl } };
+  return { checkedAt: s.checkedAt, latest: { version: l.version, pageUrl: l.pageUrl, downloadUrl: l.downloadUrl }, ok };
 }
 
 export async function loadUpdate(store: PrefStore): Promise<UpdateState | null> {
@@ -105,7 +108,7 @@ export async function refreshUpdate(
   } catch {
     // offline or rate-limited: keep what we knew
   }
-  const next: UpdateState = { checkedAt: now, latest: latest ?? previous?.latest ?? null };
+  const next: UpdateState = { checkedAt: now, latest: latest ?? previous?.latest ?? null, ok: latest !== null };
   try {
     await deps.store.set({ [UPDATE_KEY]: next });
   } catch {

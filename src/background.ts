@@ -51,9 +51,10 @@ export type DismissRequest = { type: 'heads-up-dismiss'; key: string };
 export type HeadsUpRequest = RememberRequest | RecallRequest | DismissRequest;
 
 /** Page to open after an install event; only a fresh install gets the welcome. */
-export function welcomeUrlFor(reason: string, version: string): string | null {
+export function welcomeUrlFor(reason: string, version: string, previousVersion?: string): string | null {
   if (reason === 'install') return 'options.html?welcome=1';
-  if (reason === 'update') return `options.html?updated=${encodeURIComponent(version)}`;
+  // A plain reload of an unpacked extension also reports 'update': only a real version change counts.
+  if (reason === 'update' && previousVersion !== version) return `options.html?updated=${encodeURIComponent(version)}`;
   return null;
 }
 
@@ -266,7 +267,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   // A new version must not serve what an older one cached.
   chrome.runtime.onInstalled.addListener((details) => {
     void chrome.storage.session.clear();
-    const url = welcomeUrlFor(details.reason, chrome.runtime.getManifest().version);
+    const url = welcomeUrlFor(details.reason, chrome.runtime.getManifest().version, details.previousVersion);
     if (url) void chrome.tabs.create({ url: chrome.runtime.getURL(url) });
   });
   chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage());

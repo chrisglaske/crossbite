@@ -357,10 +357,13 @@ describe('pairs across sides', () => {
 describe('welcomeUrlFor', () => {
   it('opens the welcome page only on a fresh install', () => {
     expect(welcomeUrlFor('install', '0.3.0')).toBe('options.html?welcome=1');
-    expect(welcomeUrlFor('chrome_update', '0.3.0')).toBeNull();
+    expect(welcomeUrlFor('chrome_update', '0.3.0', '0.3.0')).toBeNull();
   });
   it('opens the settings page with the new version after an update', () => {
-    expect(welcomeUrlFor('update', '0.3.0')).toBe('options.html?updated=0.3.0');
+    expect(welcomeUrlFor('update', '0.3.0', '0.2.0')).toBe('options.html?updated=0.3.0');
+  });
+  it('stays quiet when a reload did not change the version', () => {
+    expect(welcomeUrlFor('update', '0.2.0', '0.2.0')).toBeNull();
   });
 });
 

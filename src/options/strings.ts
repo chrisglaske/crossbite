@@ -37,6 +37,8 @@ export interface OptionsStrings {
   upToDate: string;
   checkNow: string;
   checking: string;
+  version: string;
+  checkFailed: string;
 }
 
 const en: OptionsStrings = {
@@ -76,6 +78,8 @@ const en: OptionsStrings = {
   upToDate: "You're up to date (v{v})",
   checkNow: "Check now",
   checking: "Checking…",
+  version: "Crossbite v{v}",
+  checkFailed: "Couldn't check for updates (v{v})",
 };
 
 const de: OptionsStrings = {
@@ -115,6 +119,8 @@ const de: OptionsStrings = {
   upToDate: "Du bist auf dem neuesten Stand (v{v})",
   checkNow: "Jetzt prüfen",
   checking: "Wird geprüft…",
+  version: "Crossbite v{v}",
+  checkFailed: "Update-Prüfung gerade nicht möglich (v{v})",
 };
 
 export const O: Record<Lang, OptionsStrings> = { de, en };

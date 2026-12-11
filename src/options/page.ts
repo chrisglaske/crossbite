@@ -80,6 +80,7 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
   const lastWolt = await deps.lastWoltLang().catch(() => undefined);
   const { updates } = deps;
   let upd: UpdateState | null = null;
+  let loaded = false;
   let checking = false;
 
   doc.head.append(h(doc, 'style', {}, STYLE));
@@ -164,16 +165,21 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
       updates.checkNow().then(
         (s) => {
           upd = s ?? upd;
+          loaded = true;
           checking = false;
           render();
         },
         () => {
+          upd = upd && { ...upd, ok: false };
+          loaded = true;
           checking = false;
           render();
         },
       );
     });
-    return h(doc, 'p', { class: 'uptodate', 'data-uptodate': '' }, h(doc, 'span', {}, fill(t.upToDate, updates.running)), check);
+    // Only claim "up to date" after GitHub actually answered.
+    const text = !loaded ? t.version : upd?.ok ? t.upToDate : t.checkFailed;
+    return h(doc, 'p', { class: 'uptodate', 'data-uptodate': '' }, h(doc, 'span', {}, fill(text, updates.running)), check);
   }
 
   /** Re-renders in place, keeping keyboard focus on the same control. */
@@ -230,9 +236,13 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
   updates.load().then(
     (s) => {
       upd = s;
+      loaded = true;
       render();
     },
-    () => {},
+    () => {
+      loaded = true;
+      render();
+    },
   );
   let checkSeq = 0;
   deps.setup.onChange(() => {

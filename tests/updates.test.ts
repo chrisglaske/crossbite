@@ -58,7 +58,7 @@ describe('parseRelease', () => {
 });
 
 describe('badgeFor', () => {
-  const s: UpdateState = { checkedAt: 0, latest: R030 };
+  const s: UpdateState = { checkedAt: 0, latest: R030, ok: true };
   it('shows ↑ only when newer', () => {
     expect(badgeFor(s, '0.2.0')).toEqual({ text: '↑', title: 'Crossbite — v0.3.0 available', color: '#FFD23F', textColor: '#1B1D2A' });
   });
@@ -85,11 +85,11 @@ describe('refreshUpdate', () => {
     t = DAY_MS - 1 + DAY_MS;
     await refreshUpdate(deps);
     expect(urls).toHaveLength(3);
-    expect(store.data[UPDATE_KEY]).toEqual({ checkedAt: t, latest: R030 });
+    expect(store.data[UPDATE_KEY]).toEqual({ checkedAt: t, latest: R030, ok: true });
   });
 
   it('keeps last state on errors', async () => {
-    const store = memStore({ [UPDATE_KEY]: { checkedAt: 0, latest: R030 } });
+    const store = memStore({ [UPDATE_KEY]: { checkedAt: 0, latest: R030, ok: true } });
     const answers: (() => Promise<Response>)[] = [
       async () => new Response('', { status: 403 }),
       async () => { throw new Error('offline'); },
@@ -100,8 +100,8 @@ describe('refreshUpdate', () => {
     for (const at of [DAY_MS, 2 * DAY_MS, 3 * DAY_MS]) {
       t = at;
       const s = await refreshUpdate(deps);
-      expect(s).toEqual({ checkedAt: at, latest: R030 });
-      expect(store.data[UPDATE_KEY]).toEqual({ checkedAt: at, latest: R030 });
+      expect(s).toEqual({ checkedAt: at, latest: R030, ok: false });
+      expect(store.data[UPDATE_KEY]).toEqual({ checkedAt: at, latest: R030, ok: false });
     }
   });
 });
@@ -112,8 +112,9 @@ describe('loadUpdate', () => {
     expect(await loadUpdate(memStore({ [UPDATE_KEY]: 'x' }))).toBeNull();
     expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 'a', latest: null } }))).toBeNull();
     expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: { version: 1 } } }))).toBeNull();
-    expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: R030 } }))).toEqual({ checkedAt: 5, latest: R030 });
-    expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: null } }))).toEqual({ checkedAt: 5, latest: null });
+    expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: R030, ok: true } }))).toEqual({ checkedAt: 5, latest: R030, ok: true });
+    expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: null, ok: false } }))).toEqual({ checkedAt: 5, latest: null, ok: false });
+    expect(await loadUpdate(memStore({ [UPDATE_KEY]: { checkedAt: 5, latest: null } }))).toEqual({ checkedAt: 5, latest: null, ok: false });
   });
 });
 
@@ -126,7 +127,7 @@ describe('applyBadge', () => {
       setBadgeTextColor: (d: unknown) => void calls.push(['fg', d]),
       setTitle: (d: unknown) => void calls.push(['title', d]),
     };
-    applyBadge(action, badgeFor({ checkedAt: 0, latest: R030 }, '0.2.0'));
+    applyBadge(action, badgeFor({ checkedAt: 0, latest: R030, ok: true }, '0.2.0'));
     expect(calls).toEqual([
       ['text', { text: '↑' }],
       ['bg', { color: '#FFD23F' }],

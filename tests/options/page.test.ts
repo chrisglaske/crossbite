@@ -197,7 +197,7 @@ describe('mountOptions', () => {
 
 const PAGE = 'https://github.com/chrisglaske/crossbite/releases/tag/v0.3.0';
 const ZIP = 'https://github.com/chrisglaske/crossbite/releases/download/v0.3.0/crossbite-v0.3.0.zip';
-const has = (v: string): UpdateState => ({ checkedAt: 1, latest: { version: v, pageUrl: PAGE, downloadUrl: v === '0.3.0' ? ZIP : PAGE } });
+const has = (v: string): UpdateState => ({ checkedAt: 1, ok: true, latest: { version: v, pageUrl: PAGE, downloadUrl: v === '0.3.0' ? ZIP : PAGE } });
 const updates = (over: Partial<OptionsDeps['updates']> = {}): OptionsDeps['updates'] => ({
   running: '0.2.0', updatedTo: null, load: async () => null, checkNow: async () => null, reload: () => {}, ...over,
 });
@@ -273,10 +273,39 @@ describe('update notice', () => {
     expect(document.querySelector('[data-update]')!.textContent).toContain('Crossbite v0.3.0 ist da');
   });
 
-  it('load failing shows the up-to-date line', async () => {
+  it('load failing says the check failed, not up to date', async () => {
     const t = setup({ updates: updates({ load: async () => { throw new Error('x'); } }) });
     await mountOptions(t.deps);
     await flush();
-    expect(document.querySelector('[data-uptodate]')).not.toBeNull();
+    const line = document.querySelector('[data-uptodate]')!.textContent!;
+    expect(line).toContain("Couldn't check for updates (v0.2.0)");
+    expect(line).not.toContain('up to date');
+  });
+
+  it('a failed check (rate limit, offline) says so', async () => {
+    const failed: UpdateState = { checkedAt: 1, ok: false, latest: null };
+    const t = setup({ updates: updates({ load: async () => failed, checkNow: async () => failed }) });
+    await mountOptions(t.deps);
+    await flush();
+    expect(document.querySelector('[data-uptodate]')!.textContent).toContain("Couldn't check for updates (v0.2.0)");
+    click(button(/Check now/));
+    await flush();
+    expect(document.querySelector('[data-uptodate]')!.textContent).toContain("Couldn't check for updates (v0.2.0)");
+  });
+
+  it('does not claim up to date before the first answer', async () => {
+    const t = setup({ updates: updates({ load: () => new Promise(() => {}) }) });
+    await mountOptions(t.deps);
+    await flush();
+    const line = document.querySelector('[data-uptodate]')!.textContent!;
+    expect(line).toContain('Crossbite v0.2.0');
+    expect(line).not.toContain('up to date');
+  });
+
+  it('German failed-check line', async () => {
+    const t = setup({ lastWoltLang: async () => 'de', updates: updates({ load: async () => ({ checkedAt: 1, ok: false, latest: null }) }) });
+    await mountOptions(t.deps);
+    await flush();
+    expect(document.querySelector('[data-uptodate]')!.textContent).toContain('Update-Prüfung gerade nicht möglich (v0.2.0)');
   });
 });
