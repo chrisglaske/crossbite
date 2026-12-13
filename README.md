@@ -39,11 +39,6 @@ you've saved by ordering on the cheaper app.
 
 Crossbite isn't in the Chrome Web Store, so you install it from this page.
 
-> **1.0 is a pre-release for now.** This page describes Crossbite 1.0. Until it's promoted, **Latest** (and the
-> download links here) still point to 0.3.0. To get 1.0, download `crossbite-v1.0.0.zip` from the
-> [v1.0.0 release](https://github.com/chrisglaske/crossbite/releases/tag/v1.0.0) instead. Crossbite 0.3.0 doesn't
-> show its **↑** for a pre-release, so update from 0.3.0 by hand, as described for 0.2.0 under [Updating](#updating).
-
 1. **Download** `crossbite-v….zip` from the [latest release](https://github.com/chrisglaske/crossbite/releases/latest)
    and unzip it. You get a folder called `crossbite`.
 2. In Chrome, open **`chrome://extensions`** and turn on **Developer mode** (top right).
