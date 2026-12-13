@@ -23,19 +23,26 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/menu-and-widget.png" alt="A Wolt menu with Crossbite tags next to each price, and the Crossbite widget comparing the order on both apps" width="900">
+  <img src="assets/screenshots/menu-and-widget.png" alt="The PIA Beef Kebab menu on Wolt in dark mode. Crossbite tags put the Uber Eats price next to each Wolt price: Döner im Brot €9.90 on Wolt against €13.90 on Uber Eats, Dürüm-Döner €8.72 with Wolt's 20% off against €10.90, Döner-Bowl €13.52 with 20% off against €19.90, a few items the same and Soßenbrot not on Uber Eats. The Crossbite card at the right sums up the menu: 10 items cheaper on Wolt, Wolt faster at 70–80 min against Uber Eats' 85–117 min" width="900">
 </p>
 
 Crossbite is a Chrome extension for people who order on Wolt and Uber Eats and wonder which one is cheaper.
 Open a restaurant on either app and Crossbite finds the same restaurant on the other one. It puts the other
 app's price next to every item and tells you which app is cheaper for the order in your cart, with each app's
-deals taken into account. On restaurant lists, a small badge on each restaurant says what's better on the other app.
+deals, delivery and service fees taken into account. On restaurant lists, a small badge on each restaurant says
+what's better on the other app. The Crossbite panel in Chrome's toolbar keeps the restaurants you starred and what
+you've saved by ordering on the cheaper app.
 
 > Unofficial, and not affiliated with Wolt or Uber. See the [Disclaimer](#disclaimer).
 
 ## Install in a minute
 
-Crossbite isn't in the Chrome Web Store, so you install it from this page:
+Crossbite isn't in the Chrome Web Store, so you install it from this page.
+
+> **1.0 is a pre-release for now.** This page describes Crossbite 1.0. Until it's promoted, **Latest** (and the
+> download links here) still point to 0.3.0. To get 1.0, download `crossbite-v1.0.0.zip` from the
+> [v1.0.0 release](https://github.com/chrisglaske/crossbite/releases/tag/v1.0.0) instead. Crossbite 0.3.0 doesn't
+> show its **↑** for a pre-release, so update from 0.3.0 by hand, as described for 0.2.0 under [Updating](#updating).
 
 1. **Download** `crossbite-v….zip` from the [latest release](https://github.com/chrisglaske/crossbite/releases/latest)
    and unzip it. You get a folder called `crossbite`.
@@ -52,8 +59,6 @@ Keep the `crossbite` folder where it is: Chrome loads the extension from it.
 ## What you get
 
 ### A price tag on every item
-
-<img src="assets/screenshots/widget.png" alt="The Crossbite widget: an order of one Baba Teller costs the same on both apps after a 20% deal" width="300" align="right">
 
 Next to each price, Crossbite shows the other app's price and deal: the Uber Eats price on Wolt, the Wolt
 price on Uber Eats. The colours always mean the same app:
@@ -98,6 +103,9 @@ A small widget at the bottom right opens into a card:
   paired with the branch it showed when you starred it, on both apps and in the list badges (a branch you picked
   with **Change** still wins). Click it again to remove the star.
 
+With nothing in your cart, the card sums up the menu instead, such as "On this menu: 10 cheaper on Wolt", with
+both apps' delivery times and delivery fees.
+
 On an Uber Eats restaurant that isn't on Wolt nearby, the widget stays a small "Not on Wolt" pill.
 
 Collapse it into a pill and it stays collapsed on the next restaurant. The pill opens by itself once when you add
@@ -112,9 +120,9 @@ the app's order tracking page opens after checkout. It notes what you paid and w
 cost on the other app, from the last comparison for that cart. Ordering on the pricier app counts against your
 total, so the figure stays honest. Each order is counted only once.
 
-<br clear="right">
-
 ### Badges on restaurant lists
+
+<img src="assets/screenshots/list-badges.png" alt="Wolt's Recommended for you list in dark mode. Crossbite badges read Better on Wolt on Falafel Baba and Koco Chicken and Uber Eats: 10 min faster on Sushi Yana, and a Better on Uber Eats (1) button sits at the bottom right" width="400" align="right">
 
 On Wolt's restaurant lists (the city page, discovery, category and search pages) and on Uber Eats' feed, search and category
 pages, each restaurant card gets one badge with the most useful thing about the other app. Each badge names the
@@ -137,7 +145,11 @@ Only restaurants you scroll past are looked up, and only from each app's restaur
 their menus. Answers are reused for 10 minutes. Badges for restaurants on both apps show as soon as the first part of
 the Uber Eats feed is in; **Only on …** waits until Crossbite has read the rest, a few seconds later.
 
+<br clear="right">
+
 ### The Crossbite panel
+
+<img src="assets/screenshots/panel.png" alt="The Crossbite panel in dark mode: This tab shows McDonald's Berlin Schloßstraße on Wolt, about the same on both apps, Wolt 25–35 min and Uber Eats 61–90 min; Saved with Crossbite shows €9.80 over 4 orders; Your restaurants lists the starred McDonald's with one item deal on each app" width="260" align="right">
 
 Click the Crossbite icon in Chrome's toolbar to open the Crossbite panel. It speaks the language of the Wolt or
 Uber Eats tab you're on (elsewhere, the language of your last Wolt visit), unless you picked one in the settings.
@@ -155,28 +167,33 @@ Uber Eats tab you're on (elsewhere, the language of your last Wolt visit), unles
 - **Update**: when a new Crossbite version is out, this shows first (see [Updating](#updating)).
 - **⚙ Settings**: the gear at the top right opens Crossbite's settings.
 
+<br clear="right">
+
 ### Settings
 
-<img src="assets/screenshots/welcome.png" alt="The Crossbite welcome and settings page" width="300" align="right">
+<img src="assets/screenshots/settings.png" alt="The top of Crossbite's settings page in dark mode: Setup with both checks done and a Try it on Wolt button; Your savings with four sample orders, a bar per month and Export CSV and Forget everything buttons; and Is Crossbite working? with all eight checks" width="260" align="right">
 
-Open them from the **⚙** gear at the top right of the Crossbite panel (click the Crossbite icon in Chrome's toolbar):
+Open them from the **⚙** gear at the top right of the Crossbite panel. The same page opens as a welcome page
+when you install Crossbite. From top to bottom:
 
-- **Show the other app's price on every item**: the tags. Off also hides the widget's filter.
-- **Show badges on restaurant lists**: the badges and the **Better on …** button on restaurant lists. On by default.
-- **Language**: follow the page, English or Deutsch.
-- **Theme**: follow the page, Light or Dark.
-- **Is Crossbite working?**: checks, when you open the page or click **Check again**, that Crossbite can read
-  Wolt menus, that you're signed in to Uber Eats with a delivery address, that it can read your Uber Eats cart,
-  and how the last comparison on each app, badges on restaurant lists, the last checkout note and fee learning went. Each problem says in
-  one sentence what it means for you. **Copy report for GitHub** copies a short report (Crossbite and Chrome
-  version, which checks passed, error types, the name of the request that failed, and a few counts and rounded times)
-  with no addresses, names, ids or order details.
+- **Setup**: two ticks, signed in to Uber Eats and a delivery address set there, which update live while you fix
+  them, and **Try it on Wolt**.
 - **Your savings**: the orders Crossbite counted. A total, one bar per month for the last 12 months (months
   where you paid extra go left, in red), and the orders, newest first, 20 at a time: date, restaurant, app,
   what you paid and what you saved or paid extra ("≈" when the fees were estimated, "items only" when the
   comparison left the fees out). **Remove** drops a single order (say one you cancelled). **Export CSV** saves
   them as a spreadsheet file in the page's language (the German one uses semicolons and decimal commas, as
   German spreadsheet apps expect). **Forget everything** deletes them all after you confirm on the page.
+- **Is Crossbite working?**: checks, when you open the page or click **Check again**, that Crossbite can read
+  Wolt menus, that you're signed in to Uber Eats with a delivery address, that it can read your Uber Eats cart,
+  and how the last comparison on each app, badges on restaurant lists, the last checkout note and fee learning
+  went. Each problem says in one sentence what it means for you. **Copy report for GitHub** copies a short report
+  (Crossbite and Chrome version, which checks passed, error types, the name of the request that failed, and a few
+  counts and rounded times) with no addresses, names, ids or order details.
+- **Show the other app's price on every item**: the tags. Off also hides the widget's filter.
+- **Show badges on restaurant lists**: the badges and the **Better on …** button on restaurant lists. On by default.
+- **Language**: follow the page, English or Deutsch.
+- **Theme**: follow the page, Light or Dark.
 
 Settings save right away, sync with your Chrome profile, and apply to open Wolt and Uber Eats tabs without a
 reload.
