@@ -1,3 +1,6 @@
+import { classifyLine, moneyCents, sumFees, type FeeLine } from '../checkoutLabels';
+import type { CheckoutFees } from '../feeMemory';
+
 export interface CheckoutLine {
   name: string;
   qty: number;
@@ -51,4 +54,37 @@ export function findSummaryAnchor(doc: Document): Element | null {
     if (el.parentElement.querySelector('[data-test-id="PricePickerTotalRow"]')) return el;
   }
   return null;
+}
+
+/** The Summary card's total row in cents as shown (0 allowed), null when missing or unreadable. */
+function woltTotalCents(doc: Document): number | null {
+  const totalRow = doc.querySelector('[data-test-id="PricePickerTotalRow"]');
+  return totalRow ? moneyCents(totalRow.textContent ?? '') : null;
+}
+
+/** The checkout's total in cents, read even when the fee lines don't add up (tip, promo); null when unreadable or not positive. */
+export function readWoltCheckoutTotal(doc: Document): number | null {
+  const cents = woltTotalCents(doc);
+  return cents !== null && cents > 0 ? cents : null;
+}
+
+/**
+ * The fee lines of Wolt's checkout Summary card (reads the page only). Struck-through regular prices (<del>) are
+ * skipped. Null when a row or the total is unreadable or the lines don't pass the self-check (see sumFees).
+ */
+export function readWoltCheckoutFees(doc: Document): CheckoutFees | null {
+  const totalCents = woltTotalCents(doc);
+  if (totalCents === null) return null;
+  const lines: { kind: FeeLine; cents: number }[] = [];
+  for (const row of doc.querySelectorAll('[data-test-id="AmountRow"]')) {
+    const label = row.querySelector('dt')?.textContent?.trim();
+    const dd = row.querySelector('dd');
+    if (!label || !dd) return null;
+    const amount = dd.cloneNode(true) as Element;
+    amount.querySelectorAll('del').forEach((d) => d.remove());
+    const cents = moneyCents(amount.textContent ?? '');
+    if (cents === null) return null;
+    lines.push({ kind: classifyLine(label), cents });
+  }
+  return sumFees(lines, totalCents, doc.querySelector('[data-test-id="WoltPlusTextRow"]') !== null);
 }

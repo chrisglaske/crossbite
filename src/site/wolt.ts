@@ -1,7 +1,8 @@
 // Wolt as a site: venue and checkout URLs, the page reads behind a compare request, item cards, the cart button and dialogs.
 import type { WoltCompareRequest } from '../background';
 import { woltLang, woltTheme } from '../settings';
-import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart } from '../wolt/checkout';
+import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart, readWoltCheckoutFees, readWoltCheckoutTotal } from '../wolt/checkout';
+import { woltOrderId } from '../orders/urls';
 import { readWoltMenu, type WoltMenuRead } from '../wolt/dom';
 import { parseWoltHeader, type WoltPageInfo } from '../wolt/parse';
 import type { CardRef, SiteAdapter } from './types';
@@ -39,6 +40,61 @@ export function woltAddrFromResources(names: string[], slug: string): Point | nu
     if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
   }
   return null;
+}
+
+const WOLT_API_HOSTS = new Set(['consumer-api.wolt.com', 'restaurant-api.wolt.com']);
+
+/** Delivery address from the latest Wolt API request with numeric lat and lon (list pages have no venue request). */
+export function woltAddrFromAnyResource(names: string[]): Point | null {
+  for (let i = names.length - 1; i >= 0; i--) {
+    let u: URL;
+    try {
+      u = new URL(names[i]!);
+    } catch {
+      continue;
+    }
+    if (!WOLT_API_HOSTS.has(u.hostname)) continue;
+    // The basket request carries the saved address even where the page lists the city centre.
+    if (u.pathname.startsWith('/order-xp/')) continue;
+    const lat = Number.parseFloat(u.searchParams.get('lat') ?? '');
+    const lon = Number.parseFloat(u.searchParams.get('lon') ?? '');
+    if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
+  }
+  return null;
+}
+
+/** The saved delivery address from Wolt's `activeLocation` cookie ("[lon,lat]", URL-encoded), if it parses. */
+function activeLocationFromCookie(cookie: string): Point | null {
+  const m = cookie.match(/(?:^|;\s*)activeLocation=([^;]*)/);
+  if (!m) return null;
+  try {
+    const v: unknown = JSON.parse(decodeURIComponent(m[1]!));
+    if (!Array.isArray(v) || v.length < 2) return null;
+    const [lon, lat] = v as unknown[];
+    if (typeof lat !== 'number' || typeof lon !== 'number' || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { lat, lon };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The address a Wolt list page shows restaurants for. /<lang>/discovery and /<lang>/search use the saved address (the
+ * `activeLocation` cookie); city pages (/<lang>/<country>/<city>/…) use the city centre, which the page's own
+ * API requests carry. Seen live 2026-12-13: those requests carry the centre on discovery pages too.
+ */
+export function woltListAddr(url: string, cookie: string, names: string[]): Point | null {
+  let path = '';
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    // keep the request fallback
+  }
+  if (/^\/[a-z]{2}\/(?:discovery|search)(?:\/|$)/.test(path)) {
+    const saved = activeLocationFromCookie(cookie);
+    if (saved) return saved;
+  }
+  return woltAddrFromAnyResource(names);
 }
 
 /** Polls the venue page every 250 ms until the header, address and menu are in, or 5 s passed. */
@@ -98,7 +154,34 @@ function widgetAnchor(doc: Document): Element | null {
   return best;
 }
 
-export function woltSite(seen: string[]): SiteAdapter {
+/**
+ * Whether Wolt's own basket for this venue has items: Wolt keeps the cart client-side in localStorage
+ * `STORED_ORDERS` = { <venueSlug>: { cartItems: [{ id, quantity, … }] } } (seen 2026-12, move-cart spike). Null when
+ * it can't be read, so the caller falls back to the cards alone.
+ */
+export function storedBasketHasItems(raw: string | null, slug: string): boolean | null {
+  if (raw == null) return false;
+  try {
+    const all: unknown = JSON.parse(raw);
+    if (all == null || typeof all !== 'object') return null;
+    const venue = (all as Record<string, unknown>)[slug];
+    if (venue == null) return false;
+    const items = (venue as { cartItems?: unknown }).cartItems;
+    if (!Array.isArray(items)) return null;
+    return items.some((i) => typeof (i as { quantity?: unknown })?.quantity === 'number' && (i as { quantity: number }).quantity > 0);
+  } catch {
+    return null;
+  }
+}
+
+/** Where the adapter reads the page URL and Wolt's stored basket (the real page by default; tests pass their own). */
+export interface WoltEnv {
+  url(): string;
+  storedOrders(): string | null;
+}
+const pageEnv: WoltEnv = { url: () => location.href, storedOrders: () => localStorage.getItem('STORED_ORDERS') };
+
+export function woltSite(seen: string[], env: WoltEnv = pageEnv): SiteAdapter {
   const readPage = realReadPage(seen);
   let lastRead: WoltMenuRead | null = null;
   return {
@@ -114,12 +197,31 @@ export function woltSite(seen: string[]): SiteAdapter {
       return req;
     },
     // The content script calls readCart then readCartTotal: one pass over the cards serves both.
-    readCart: () => (lastRead = readWoltMenu(document)).cart,
+    // Wolt shows the cart as quantities on the item cards. Known once the cards render and agree with Wolt's stored
+    // basket: while the basket has items the cards don't show yet (a restored basket still hydrating), it isn't known,
+    // so a restored cart is never taken for one the user just filled. Unreadable storage: the cards alone decide.
+    readCart: () => {
+      lastRead = readWoltMenu(document);
+      if (!document.querySelector(CARD)) return null;
+      if (lastRead.cart.length > 0) return lastRead.cart;
+      const slug = venueSlugFromUrl(env.url());
+      let stored: boolean | null = null;
+      try {
+        stored = slug ? storedBasketHasItems(env.storedOrders(), slug) : null;
+      } catch {
+        stored = null;
+      }
+      return stored === true ? null : lastRead.cart;
+    },
     readCartTotal: () => lastRead?.cartTotalCents ?? null,
     cards: (root): CardRef[] => [...root.querySelectorAll(CARD)].map((el) => ({ el, name: cardName(el), anchor: priceAnchor(el) })),
     widgetAnchor,
     dialogOpen,
     readCheckoutCart,
+    isCheckout: (url) => checkoutSlugFromUrl(url) != null,
+    readCheckoutFees: readWoltCheckoutFees,
+    readCheckoutTotal: readWoltCheckoutTotal,
+    orderId: woltOrderId,
     checkoutAnchor: findSummaryAnchor,
   };
 }

@@ -65,11 +65,29 @@ describe('uberSite', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('exposes the tracking order id and the checkout total', () => {
+    const { site } = make();
+    expect(site.orderId('https://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d')).toBe('0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d');
+    expect(site.orderId(A)).toBeNull();
+    const checkout = readFileSync('tests/fixtures/ubereats/checkout-page.html', 'utf8');
+    expect(site.readCheckoutTotal(new DOMParser().parseFromString(checkout, 'text/html'))).toBe(1899);
+  });
+
   it('is the uber app', () => {
     const { site } = make();
     expect(site.app).toBe('uber');
     expect(site.storeId(A)).toBe(ID);
     expect(site.widgetAnchor(document)).toBeNull();
+  });
+
+  it('knows its checkout page and reads its fare breakdown', () => {
+    const { site } = make();
+    expect(site.isCheckout('https://www.ubereats.com/de/checkout')).toBe(true);
+    expect(site.isCheckout('https://www.ubereats.com/de/checkout?mod=upsell')).toBe(true);
+    expect(site.isCheckout(A)).toBe(false);
+    expect(site.readCheckoutFees(document)).toBeNull();
+    document.documentElement.innerHTML = new DOMParser().parseFromString(readFileSync('tests/fixtures/ubereats/checkout-page.html', 'utf8'), 'text/html').documentElement.innerHTML;
+    expect(site.readCheckoutFees(document)).toEqual({ subtotalCents: 1337, serviceCents: 149, smallOrderCents: 0, deliveryCents: 449, otherCents: -36, totalCents: 1899, member: true });
   });
 
   it('follows the page language and theme unless overridden', () => {
@@ -107,7 +125,7 @@ describe('uberSite', () => {
 
   it("reads the store's cart from Uber's draft orders on store entry", async () => {
     const { site, changed } = make();
-    expect(site.readCart()).toEqual([]);
+    expect(site.readCart()).toBeNull(); // no draft orders read yet: the cart isn't known
     expect(site.readCartTotal()).toBeNull();
     await site.compareRequest(ID, A);
     await vi.advanceTimersByTimeAsync(0);
@@ -122,6 +140,24 @@ describe('uberSite', () => {
     expect(site.readCart()).toEqual(FIXTURE_LINES);
     expect(site.readCartTotal()).toBe(1337);
     expect(changed).toHaveBeenCalledTimes(1); // the cart differs from the empty cache: re-fire once
+  });
+
+  it('the cart stays unknown while the draft orders cannot be read (signed out)', async () => {
+    answer = async () => new Response('{}', { status: 401 });
+    const { site } = make();
+    await site.compareRequest(ID, A);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveLength(1);
+    expect(site.readCart()).toBeNull();
+    expect(site.readCartTotal()).toBeNull();
+  });
+
+  it('a store without a draft order is a known empty cart', async () => {
+    answer = ok({ data: { draftOrders: [] } });
+    const { site } = make();
+    await site.compareRequest(ID, A);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(site.readCart()).toEqual([]);
   });
 
   it('asks in the page language', async () => {
@@ -339,7 +375,7 @@ describe('uberSite', () => {
   it("shows another store's cart only for that store, and reads nothing off store and checkout pages", async () => {
     const { site } = await entered();
     url = B;
-    expect(site.readCart()).toEqual([]); // the cache belongs to store A
+    expect(site.readCart()).toBeNull(); // the cache belongs to store A: B's cart isn't known yet
     expect(site.readCartTotal()).toBeNull();
     await site.compareRequest('00000000-0000-0000-0000-000000000000', B);
     await vi.advanceTimersByTimeAsync(0);

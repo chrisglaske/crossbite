@@ -1,10 +1,19 @@
-// The welcome / settings page: setup checklist, "Try it", and the tags, language and theme settings.
+// The welcome / settings page: setup checklist, "Try it", your savings, and the tags, badges, language and theme settings.
 import { h } from '../panel/dom';
 import { TOKENS } from '../panel/theme';
 import { pageLang, pageTheme, type LangSetting, type Settings, type ThemeSetting } from '../settings';
 import { tryUrl, UBER_URL, type SetupStatus } from './setup';
 import { fill, O, type OptionsStrings } from './strings';
 import { isNewer, type UpdateState } from '../updates';
+import { buildReport } from '../health/report';
+import { ago, H, say, type HealthTextKey } from '../health/strings';
+import type { CheckRun, CheckState, CheckText } from '../health/types';
+import type { Lang } from '../panel/strings';
+import type { SavedOrder } from '../savings';
+import { csvFileName, savingsCsv } from '../savingsCsv';
+import { ORDERS_PAGE, SAVINGS_STYLE, savingsCard } from './savings';
+
+const ISSUES_URL = 'https://github.com/chrisglaske/crossbite/issues';
 
 export interface OptionsDeps {
   doc: Document;
@@ -22,6 +31,44 @@ export interface OptionsDeps {
     checkNow(): Promise<UpdateState | null>;
     reload(): void;
   };
+  /** "Is Crossbite working?": runs the registered checks (read-only) and copies the report. */
+  health: {
+    run(): Promise<CheckRun[]>;
+    copy(text: string): Promise<void>;
+    meta: { version: string; chrome: string };
+  };
+  /** "Your savings": the counted orders on this computer */
+  savings: {
+    list(): Promise<SavedOrder[]>;
+    remove(key: string): Promise<void>;
+    forget(): Promise<void>;
+    onChange(cb: () => void): void;
+    /** hands the finished file to the browser (Blob + temporary <a download>) */
+    download(name: string, text: string): void;
+  };
+  now(): number;
+  /** location.hash at load ("#savings" focuses the section heading once) */
+  hash: string;
+}
+
+const MARKS: Record<CheckState, { glyph: string; cls: string; label: HealthTextKey }> = {
+  ok: { glyph: '✓', cls: 'ok', label: 'stateOk' },
+  warn: { glyph: '!', cls: 'warn', label: 'stateWarn' },
+  problem: { glyph: '✗', cls: 'bad', label: 'stateProblem' },
+  'not-yet': { glyph: '–', cls: 'no', label: 'stateNotYet' },
+};
+
+/** A check's sentence in the page language: relative times and fee counts are worded here, so checks stay language-free. */
+function words(lang: Lang, text: CheckText): string {
+  const vars: Record<string, string | number> = { ...text.vars };
+  if (typeof vars.agoMs === 'number') vars.ago = ago(vars.agoMs, lang);
+  if (text.key === 'feesCounts') {
+    for (const k of ['w', 'u']) {
+      const n = typeof vars[k] === 'number' ? (vars[k] as number) : 0;
+      vars[k] = say(lang, n === 1 ? 'feesLearnedOne' : n > 1 ? 'feesLearned' : 'feesNotYet', { n });
+    }
+  }
+  return say(lang, text.key, vars);
 }
 
 const STYLE = `
@@ -52,6 +99,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .try { margin-top: 12px; border: 0; border-radius: 11px; padding: 10px 16px; font-weight: 680; cursor: pointer;
   background: #FFD23F; color: #1B1D2A; }
 label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+label + label { margin-top: 10px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--wuc-wolt); width: 18px; height: 18px; margin: 0; }
 fieldset { border: 0; margin: 0; padding: 6px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 legend { float: left; width: 6.5em; padding: 0; color: var(--wuc-muted); }
@@ -71,6 +119,24 @@ footer { font-size: 13px; color: var(--wuc-muted); padding: 0 4px; }
 .link:hover { text-decoration: underline; }
 .uptodate { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--wuc-muted); padding: 0 4px; }
 .uptodate .link { margin-left: auto; }
+:root[data-theme="dark"] { --wuc-warn: #f6c453; --wuc-bad: #ff7b7b; --wuc-on-bad: #1B1D2A; }
+:root[data-theme="light"] { --wuc-warn: #b7791f; --wuc-bad: #c53030; --wuc-on-bad: #fff; }
+.mark.warn { color: var(--wuc-warn); }
+.mark.bad { color: var(--wuc-bad); }
+.health-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.health-head h2 { margin: 0; }
+.health-head .muted { margin-left: auto; font-size: 13px; }
+.hrow { display: grid; grid-template-columns: 1.2em 1fr auto; column-gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--wuc-rule); }
+.hrow:last-child { border-bottom: 0; }
+.hrow .mark { grid-row: span 2; width: auto; }
+.hrow .detail { grid-column: 2 / 4; font-size: 13px; }
+.hrow a { color: var(--wuc-wolt-ink); font-weight: 600; text-decoration: none; }
+.hrow a:hover { text-decoration: underline; }
+[aria-disabled="true"] { opacity: .55; cursor: default; }
+.btns .link { margin-left: auto; align-self: center; }
+.report { width: 100%; min-height: 9em; margin-top: 10px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--wuc-page); color: var(--wuc-ink); border: 1px solid var(--wuc-rule); border-radius: 10px; padding: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 `;
 
 export async function mountOptions(deps: OptionsDeps): Promise<void> {
@@ -83,10 +149,222 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
   let loaded = false;
   let checking = false;
 
-  doc.head.append(h(doc, 'style', {}, STYLE));
+  doc.head.append(h(doc, 'style', {}, STYLE + SAVINGS_STYLE));
+  // The live region is created once and never detached: re-inserting it can make screen readers drop announcements.
+  const live = h(doc, 'p', { 'aria-live': 'polite', class: 'sr-only', 'data-health-live': '' });
+  doc.body.append(live);
+  let prevMain: HTMLElement | null = null;
+
+  let runs: CheckRun[] | null = null;
+  let running = false;
+  let runSeq = 0;
+  let copyFailed: string | null = null;
+  let copied = false;
+  const healthLang = (): Lang => pageLang(settings, lastWolt, deps.uiLang);
+
+  // ---- Your savings ----
+  let orders: SavedOrder[] | null = null;
+  let shownOrders = ORDERS_PAGE;
+  let confirming = false;
+  let listSeq = 0;
+
+  /** the order keys the list shows, top to bottom */
+  const visibleKeys = () => [...(orders ?? [])].sort((a, b) => b.at - a.at).slice(0, shownOrders).map((o) => o.key);
+
+  function loadOrders() {
+    const mine = ++listSeq;
+    deps.savings.list().then(
+      (next) => {
+        if (mine !== listSeq) return;
+        orders = next;
+        if (next.length === 0) confirming = false;
+        render();
+      },
+      () => {
+        if (mine !== listSeq) return;
+        orders = orders ?? []; // a failed first load counts as no orders
+        render();
+      },
+    );
+  }
+
+  const savingsActions = {
+    remove(key: string) {
+      const before = visibleKeys().indexOf(key);
+      deps.savings.remove(key).then(
+        () => {
+          listSeq++; // an older list() answer must not bring the row back
+          orders = (orders ?? []).filter((o) => o.key !== key);
+          if (orders.length === 0) confirming = false;
+          live.textContent = O[healthLang()].orderRemoved;
+          const keys = visibleKeys();
+          const next = keys[Math.min(Math.max(before, 0), keys.length - 1)];
+          render(next ? `remove-${next}` : 'savings-head');
+        },
+        () => {}, // not removed: keep the list as it is
+      );
+    },
+    showMore() {
+      const first = shownOrders;
+      shownOrders += ORDERS_PAGE;
+      const key = visibleKeys()[first];
+      render(key ? `remove-${key}` : undefined);
+    },
+    exportCsv() {
+      if (!orders || orders.length === 0) return;
+      deps.savings.download(csvFileName(deps.now()), savingsCsv(orders, healthLang()));
+    },
+    askForget() {
+      confirming = true;
+      render('forget-no');
+    },
+    cancelForget() {
+      confirming = false;
+      render('savings-forget');
+    },
+    forget() {
+      deps.savings.forget().then(
+        () => {
+          listSeq++;
+          orders = [];
+          confirming = false;
+          shownOrders = ORDERS_PAGE;
+          live.textContent = O[healthLang()].forgotten;
+          render('savings-head');
+        },
+        () => {
+          confirming = false;
+          render('savings-forget');
+        },
+      );
+    },
+  };
+
+  function savingsSection(lang: Lang) {
+    const el = savingsCard(doc, lang, deps.now(), { orders, shown: shownOrders, confirming }, savingsActions);
+    el.querySelector('[data-confirm]')?.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key === 'Escape') {
+        e.preventDefault();
+        savingsActions.cancelForget();
+      }
+    });
+    return el;
+  }
+
+  function startRun() {
+    const mine = ++runSeq;
+    running = true;
+    // a copied or shown report describes the old results: drop it so nobody pastes an out-of-date report
+    copyFailed = null;
+    copied = false;
+    live.textContent = H[healthLang()].checking;
+    render();
+    deps.health.run().then(
+      (next) => {
+        if (mine !== runSeq) return; // a newer run started
+        runs = next;
+        running = false;
+        const problems = next.filter((r) => r.result.state === 'problem').length;
+        const lang = healthLang();
+        live.textContent = problems === 0 ? H[lang].allGood : problems === 1 ? H[lang].problemsOne : say(lang, 'problemsMany', { n: problems });
+        render();
+      },
+      () => {
+        if (mine !== runSeq) return;
+        running = false; // keep the previous results
+        live.textContent = '';
+        render();
+      },
+    );
+  }
+
+  function copyReport() {
+    if (!runs) return;
+    const lang = healthLang();
+    const text = buildReport(runs, { ...deps.health.meta, lang });
+    deps.health.copy(text).then(
+      () => {
+        copyFailed = null;
+        copied = true;
+        live.textContent = H[healthLang()].copied;
+        render();
+      },
+      () => {
+        copyFailed = text;
+        copied = false;
+        live.textContent = H[healthLang()].copyFailed;
+        render();
+        const box = doc.querySelector<HTMLTextAreaElement>('textarea[data-health-report]');
+        box?.focus();
+        box?.select();
+      },
+    );
+  }
+
+  // each check text is a sentence: end it with a full stop unless it already ends in punctuation
+  const sentence = (s: string) => (/[.!?…]$/.test(s.trim()) ? s : `${s}.`);
+
+  function healthRow(lang: Lang, run: CheckRun) {
+    const hs = H[lang];
+    const r = run.result;
+    const m = MARKS[r.state] ?? MARKS.problem;
+    const mark = h(doc, 'span', { class: `mark ${m.cls}`, 'data-mark': '', role: 'img', 'aria-label': hs[m.label] }, m.glyph);
+    let link: HTMLElement | null = null;
+    if (r.link === 'uber') {
+      link = h(doc, 'a', { href: UBER_URL, 'data-focus': 'health-uber' }, hs.openUberLink);
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        deps.openTab(UBER_URL);
+      });
+    }
+    const sentences = [r.text, ...(r.more ?? [])].filter((x): x is CheckText => !!x).map((x) => words(lang, x));
+    return h(
+      doc,
+      'div',
+      { class: 'hrow', 'data-health-row': run.id },
+      mark,
+      h(doc, 'span', {}, hs[run.title] ?? run.id),
+      link ?? h(doc, 'span', {}),
+      sentences.length > 0 && h(doc, 'span', { class: 'detail muted' }, sentences.map(sentence).join(' ')),
+    );
+  }
+
+  function healthCard(lang: Lang) {
+    const hs = H[lang];
+    const again = h(doc, 'button', { type: 'button', class: 'try', 'data-focus': 'health-again' }, hs.checkAgain);
+    if (running) again.setAttribute('aria-disabled', 'true');
+    again.addEventListener('click', () => {
+      if (!running) startRun();
+    });
+    const copy = h(doc, 'button', { type: 'button', class: 'plain', 'data-focus': 'health-copy' }, hs.copyReport);
+    if (!runs) copy.setAttribute('aria-disabled', 'true');
+    copy.addEventListener('click', copyReport);
+    const rows = runs
+      ? runs.map((r) => healthRow(lang, r))
+      : [h(doc, 'div', { class: 'hrow' }, h(doc, 'span', { class: 'mark no', 'aria-hidden': 'true' }, '–'), h(doc, 'span', { class: 'muted' }, hs.checking))];
+    let box: HTMLElement | null = null;
+    if (copyFailed) {
+      box = h(doc, 'textarea', { class: 'report', readonly: '', 'data-health-report': '', 'data-focus': 'health-report', 'aria-label': hs.copyReport, rows: '9' });
+      (box as HTMLTextAreaElement).value = copyFailed;
+    }
+    return h(
+      doc,
+      'section',
+      { class: 'card', 'data-health': '' },
+      h(doc, 'div', { class: 'health-head' }, h(doc, 'h2', {}, hs.section), h(doc, 'span', { class: 'muted' }, running || !runs ? hs.checking : hs.checkedNow)),
+      h(doc, 'div', { class: 'hrows' }, ...rows),
+      h(doc, 'div', { class: 'btns' }, again, copy, linkButton(hs.openIssues, 'health-issues', () => deps.openTab(ISSUES_URL))),
+      copied && h(doc, 'p', { class: 'muted', 'data-health-copied': '' }, hs.copied),
+      copyFailed && h(doc, 'p', { class: 'muted' }, hs.copyFailed),
+      box,
+    );
+  }
 
   const update = (next: Settings) => {
+    const before = healthLang();
     settings = next;
+    // the spoken summary is in the old language: clear it (clearing is not announced) rather than speak it again
+    if (healthLang() !== before) live.textContent = '';
     render();
     void deps.settings.save(next);
   };
@@ -182,9 +460,12 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
     return h(doc, 'p', { class: 'uptodate', 'data-uptodate': '' }, h(doc, 'span', {}, fill(text, updates.running)), check);
   }
 
-  /** Re-renders in place, keeping keyboard focus on the same control. */
-  function render() {
-    const focused = doc.activeElement?.getAttribute('data-focus');
+  /** Re-renders in place, keeping keyboard focus on the same control (or moving it to `focusTo`, a data-focus key). */
+  function render(focusTo?: string) {
+    const active = doc.activeElement;
+    const focused = focusTo ?? active?.getAttribute('data-focus');
+    // the fallback report box keeps its selection, so "select the report below" survives a re-render
+    const sel = active instanceof HTMLTextAreaElement ? [active.selectionStart, active.selectionEnd] : null;
     const lang = pageLang(settings, lastWolt, deps.uiLang);
     const t = O[lang];
     doc.documentElement.lang = lang;
@@ -197,6 +478,9 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
     const tags = h(doc, 'input', { type: 'checkbox', 'data-focus': 'tags' }) as HTMLInputElement;
     tags.checked = settings.tags;
     tags.addEventListener('change', () => update({ ...settings, tags: tags.checked }));
+    const badges = h(doc, 'input', { type: 'checkbox', 'data-focus': 'badges' }) as HTMLInputElement;
+    badges.checked = settings.badges;
+    badges.addEventListener('change', () => update({ ...settings, badges: badges.checked }));
 
     const main = h(
       doc,
@@ -215,7 +499,9 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
         checkRow(status.address, t.address, t, { text: t.openUber, url: UBER_URL }),
         tryBtn,
       ),
-      h(doc, 'section', { class: 'card' }, h(doc, 'h2', {}, t.onWolt), h(doc, 'label', {}, tags, t.tags)),
+      savingsSection(lang),
+      healthCard(lang),
+      h(doc, 'section', { class: 'card' }, h(doc, 'h2', {}, t.onWolt), h(doc, 'label', {}, tags, t.tags), h(doc, 'label', {}, badges, t.badges)),
       h(
         doc,
         'section',
@@ -228,11 +514,24 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
       upToDateLine(t),
       h(doc, 'footer', {}, t.unofficial),
     );
-    doc.body.replaceChildren(main);
-    if (focused) main.querySelector<HTMLElement>(`[data-focus="${focused}"]`)?.focus();
+    // swap only <main>: the live region next to it must stay in place
+    if (prevMain?.isConnected) prevMain.replaceWith(main);
+    else doc.body.prepend(main);
+    prevMain = main;
+    if (focused) {
+      const el = main.querySelector<HTMLElement>(`[data-focus="${focused}"]`);
+      el?.focus();
+      if (sel && !focusTo && el instanceof HTMLTextAreaElement) el.setSelectionRange(sel[0], sel[1]);
+    }
   }
 
   render();
+  // opened from the toolbar panel's "See all": the heading is there before the orders load
+  if (deps.hash === '#savings') doc.querySelector<HTMLElement>('[data-focus="savings-head"]')?.focus();
+  loadOrders();
+  deps.savings.onChange(loadOrders);
+  // after the first render, so the page never waits for the network
+  startRun();
   updates.load().then(
     (s) => {
       upd = s;
@@ -250,8 +549,12 @@ export async function mountOptions(deps: OptionsDeps): Promise<void> {
     deps.setup.check().then(
       (next) => {
         if (mine !== checkSeq) return; // a newer check is in flight or done
+        // rerun the health checks only when Setup really changed: the Uber cart probe's answer can itself set Uber
+        // cookies, so rerunning on every cookie event could loop probes against Uber
+        const changed = next.address !== status.address || next.signedIn !== status.signedIn;
         status = next;
-        render();
+        if (changed) startRun();
+        else render();
       },
       () => {},
     );

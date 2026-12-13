@@ -1,0 +1,8 @@
+{
+  "data": {
+    "uuid": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+    "title": "McDonald's® (Titania Palast)",
+    "etaRange": { "text": "32–62 Min.", "iconUrl": "", "accessibilityText": "Lieferung in 32 bis 62 Min." },
+    "fareInfo": { "serviceFee": 4.49, "serviceFeeCents": 449 }
+  }
+}

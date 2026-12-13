@@ -19,15 +19,30 @@ function setFaded(el: Element, fade: boolean): void {
   }
 }
 
+function ensureStyle(doc: Document): void {
+  const head = doc.head;
+  if (head && !head.querySelector(STYLE_SEL)) head.append(h(doc, 'style', { 'data-wuc': 'filter-style' }, FADE_CSS));
+}
+
+/** Fades (true) or unfades (false) each element; shared by the menu filter and the list chip. */
+export function fadeElements(doc: Document, els: Iterable<[Element, boolean]>): void {
+  ensureStyle(doc);
+  for (const [el, fade] of els) setFaded(el, fade);
+}
+
+/** Removes every fade and the fade style. */
+export function clearFades(doc: Document): void {
+  for (const el of doc.querySelectorAll(`[${FADE_ATTR}]`)) el.removeAttribute(FADE_ATTR);
+  doc.querySelector(STYLE_SEL)?.remove();
+}
+
 // Writes an attribute only when its state is wrong, so our writes can't loop a MutationObserver.
 export function applyFilter(cards: CardRef[], c: Comparison, filter: Filter, doc: Document): void {
   if (filter === 'all') {
     for (const el of doc.querySelectorAll(`[${FADE_ATTR}]`)) el.removeAttribute(FADE_ATTR);
     return;
   }
-  const head = doc.head;
-  if (head && !head.querySelector(STYLE_SEL)) head.append(h(doc, 'style', { 'data-wuc': 'filter-style' }, FADE_CSS));
-  for (const { el, name } of cards) setFaded(el, (name ? itemBucket(name, c) : null) !== filter);
+  fadeElements(doc, cards.map(({ el, name }): [Element, boolean] => [el, (name ? itemBucket(name, c) : null) !== filter]));
 }
 
 export function clearFilter(root: ParentNode): void {

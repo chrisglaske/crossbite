@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createWoltClient, WoltBusy } from '../../src/wolt/client';
+import { createWoltClient, WOLT_CLIENT_VERSION, WoltBusy } from '../../src/wolt/client';
+import { HttpError, ParseError } from '../../src/model';
 
 const raw = (name: string) => readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt', name), 'utf8');
 
@@ -77,6 +78,61 @@ describe('createWoltClient', () => {
     await expect(other).rejects.toThrow(/500/);
     await expect(other).rejects.not.toBeInstanceOf(WoltBusy);
   });
+  describe('venue cache', () => {
+    const SLUG = 'mcdonalds-berlin-schlossstr';
+    const reads = (urls: string[]) => urls.filter((u) => u.includes(`/slug/${SLUG}/`)).length;
+
+    it('shares one set of venue requests between concurrent calls', async () => {
+      const { fn, urls } = stubFetch();
+      const c = createWoltClient(fn, () => 0);
+      const [a, b] = await Promise.all([c.venue(SLUG, URL_, at, page), c.venue(SLUG, URL_, at, page)]);
+      expect(a.items.length).toBeGreaterThan(0);
+      expect(b.items).toEqual(a.items);
+      expect(reads(urls)).toBe(3); // static, assortment, dynamic once
+    });
+
+    it('answers the same slug at the same rounded address from memory for 60 s, then reads again', async () => {
+      const { fn, urls } = stubFetch();
+      let t = 0;
+      const c = createWoltClient(fn, () => t);
+      await c.venue(SLUG, URL_, at, page);
+      t = 59_999;
+      await c.venue(SLUG, URL_, { lat: at.lat + 0.0001, lon: at.lon - 0.0001 }, page);
+      expect(reads(urls)).toBe(3);
+      t = 60_000;
+      await c.venue(SLUG, URL_, at, page);
+      expect(reads(urls)).toBe(6);
+    });
+
+    it('reads again for another address or another slug', async () => {
+      const { fn, urls } = stubFetch();
+      const c = createWoltClient(fn, () => 0);
+      await c.venue(SLUG, URL_, at, page);
+      await c.venue(SLUG, URL_, { lat: at.lat + 0.01, lon: at.lon }, page);
+      expect(reads(urls)).toBe(6);
+    });
+
+    it('parses each call with its own url and page facts (only the raw answers are shared)', async () => {
+      const { fn } = stubFetch();
+      const c = createWoltClient(fn, () => 0);
+      const a = await c.venue(SLUG, URL_, at, { hasMembership: true, feeText: '0 € - 1,29 €' });
+      const b = await c.venue(SLUG, 'https://wolt.com/en/x', at, { hasMembership: null, feeText: null });
+      expect(a.url).toBe(URL_);
+      expect(b.url).toBe('https://wolt.com/en/x');
+      expect(b.hasMembership).not.toBe(true);
+    });
+
+    it('does not keep a failed read', async () => {
+      let fail = true;
+      const ok = stubFetch();
+      const fn = (async (u: string) => (fail ? new Response('nope', { status: 500 }) : ok.fn(u))) as unknown as typeof fetch;
+      const c = createWoltClient(fn, () => 0);
+      await expect(c.venue(SLUG, URL_, at, page)).rejects.toThrow(/500/);
+      fail = false;
+      await expect(c.venue(SLUG, URL_, at, page)).resolves.toBeDefined();
+    });
+  });
+
   describe('restaurant list cache', () => {
     const listJson = raw('search.json');
     function listFetch(failFirst = false) {
@@ -126,6 +182,21 @@ describe('createWoltClient', () => {
       expect(count()).toBe(1);
     });
 
+    it('list() and search() share one fetch within 10 minutes', async () => {
+      const { fn, count } = listFetch();
+      let t = 0;
+      const c = createWoltClient(fn, () => t);
+      const l = await c.list(at);
+      expect(l.places.length).toBeGreaterThan(0);
+      t = 10 * MIN - 1;
+      await c.search("McDonald's", at);
+      expect(count()).toBe(1);
+    });
+
+    it('list() throws WoltBusy on 429', async () => {
+      await expect(createWoltClient(stubFetch(429).fn).list(at)).rejects.toBeInstanceOf(WoltBusy);
+    });
+
     it('does not cache a failed fetch', async () => {
       const { fn, count } = listFetch(true);
       const c = createWoltClient(fn, () => 0);
@@ -145,6 +216,87 @@ describe('createWoltClient', () => {
       await expect(c.search("McDonald's", at)).rejects.toThrow(/offline/);
       await c.search("McDonald's", at);
       expect(n).toBe(2);
+    });
+  });
+
+  describe('health details', () => {
+    it('names the endpoint and status of a failed request', async () => {
+      const e = await createWoltClient(stubFetch(500).fn).venue('x', 'u', at, page).catch((x) => x);
+      expect(e).toBeInstanceOf(HttpError);
+      expect(e.status).toBe(500);
+      expect(['wolt static', 'wolt assortment', 'wolt dynamic']).toContain(e.endpoint);
+      expect(e.message).toBe('Wolt request failed: HTTP 500');
+      const busy = await createWoltClient(stubFetch(429).fn).search('x', at).catch((x) => x);
+      expect(busy).toBeInstanceOf(WoltBusy);
+      expect([busy.endpoint, busy.status]).toEqual(['wolt restaurants', 429]);
+    });
+
+    it('tags a venue parse error with the venue endpoint', async () => {
+      const fn = (async (url: string) => {
+        if (url.includes('/static')) return new Response('{}');
+        if (url.includes('/assortment')) return new Response(raw('assortment-schlossstr.json'));
+        return new Response(raw('dynamic-schlossstr-anon.json'));
+      }) as unknown as typeof fetch;
+      const e = await createWoltClient(fn).venue('x', 'u', at, page).catch((x) => x);
+      expect(e).toBeInstanceOf(ParseError);
+      expect(e.endpoint).toBe('wolt venue');
+    });
+
+    it('reads only the assortment for a menu probe', async () => {
+      const { fn, urls } = stubFetch();
+      const items = await createWoltClient(fn).assortment('mcdonalds-berlin-schlossstr');
+      expect(urls).toEqual(['https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/mcdonalds-berlin-schlossstr/assortment']);
+      expect(items.length).toBeGreaterThan(0);
+    });
+
+    it('tags an unreadable assortment with the assortment endpoint', async () => {
+      const fn = (async () => new Response('{}')) as unknown as typeof fetch;
+      const e = await createWoltClient(fn).assortment('x').catch((x) => x);
+      expect(e).toBeInstanceOf(ParseError);
+      expect(e.endpoint).toBe('wolt assortment');
+    });
+  });
+  describe('web-client headers on the assortment GET', () => {
+    function recordingFetch() {
+      const calls: { url: string; init?: RequestInit }[] = [];
+      const fn = (async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        if (url.includes('/static')) return new Response(raw('static-schlossstr.json'));
+        if (url.includes('/assortment')) return new Response(raw('assortment-schlossstr.json'));
+        return new Response(raw('dynamic-schlossstr-anon.json'));
+      }) as unknown as typeof fetch;
+      return { fn, calls };
+    }
+    const webHeaders = () => ({ platform: 'Web', 'client-version': WOLT_CLIENT_VERSION });
+
+    it('venue() sends platform Web and the client version on the assortment only, in 3 requests', async () => {
+      const { fn, calls } = recordingFetch();
+      await createWoltClient(fn).venue('mcdonalds-berlin-schlossstr', URL_, at, page);
+      expect(calls).toHaveLength(3);
+      const menu = calls.find((c) => c.url.includes('/assortment'))!;
+      expect(menu.init?.headers).toEqual(webHeaders());
+      for (const c of calls.filter((x) => !x.url.includes('/assortment'))) expect(c.init?.headers).toBeUndefined();
+    });
+
+    it('assortment() sends the same headers', async () => {
+      const { fn, calls } = recordingFetch();
+      await createWoltClient(fn).assortment('mcdonalds-berlin-schlossstr');
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.init?.headers).toEqual(webHeaders());
+    });
+
+    it('list requests stay without extra headers', async () => {
+      const calls: { url: string; init?: RequestInit }[] = [];
+      const fn = (async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        return new Response(raw('search.json'));
+      }) as unknown as typeof fetch;
+      await createWoltClient(fn).list(at);
+      expect(calls[0]!.init?.headers).toBeUndefined();
+    });
+
+    it('the client version is a 1.16+ web version', () => {
+      expect(WOLT_CLIENT_VERSION).toBe('1.16.166');
     });
   });
 });

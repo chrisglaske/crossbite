@@ -21,6 +21,8 @@ export interface HeadsUpEntry {
   savingsCents: number;
   exact: boolean;
   basis: 'all-in' | 'items';
+  /** the saving rests on estimated fees; missing (older entries) = false */
+  approx?: boolean;
   /** the other app's store page */
   awayUrl: string;
   /** the home store's display name, so a checkout that shows its store name can be checked against it */
@@ -36,6 +38,8 @@ export interface HeadsUpView {
   basis: 'all-in' | 'items';
   home: App;
   awayUrl: string;
+  /** the saving rests on estimated fees */
+  approx: boolean;
 }
 
 function totals(lines: Line[]): Map<string, number> {
@@ -56,16 +60,16 @@ export function cartsMatch(a: Line[], b: Line[]): boolean {
 }
 
 /**
- * The note for this checkout, or null. `storeName` is the store the checkout page shows: when given (Uber), it must
- * match the remembered store; null (unreadable) means no note. Undefined (Wolt) skips the check.
+ * The comparison that belongs to this checkout, or null: a matching cart priced less than an hour ago with a usable
+ * verdict. `storeName` is the store the checkout page shows: when given (Uber), it must match the remembered store;
+ * null (unreadable) means no match. Undefined (Wolt) skips the check. `dismissed` is ignored (it only hides the note).
  */
-export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number, storeName?: string | null): HeadsUpView | null {
+export function checkoutComparison(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number, storeName?: string | null): HeadsUpEntry | null {
   if (!entry || !checkout) return null;
   if (storeName !== undefined) {
     const shown = normalizeName(storeName ?? '');
     if (!shown || typeof entry.storeName !== 'string' || normalizeName(entry.storeName) !== shown) return null;
   }
-  if (entry.dismissed) return null;
   if (entry.home !== 'wolt' && entry.home !== 'uber') return null;
   const v = entry.verdict;
   if (v !== 'uber' && v !== 'wolt' && v !== 'same') return null;
@@ -73,7 +77,25 @@ export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, 
   if (v === 'wolt' && !(entry.savingsCents < 0)) return null;
   if (!(entry.at > now || now - entry.at < HEADS_UP_MAX_AGE_MS)) return null;
   if (!cartsMatch(entry.lines, checkout)) return null;
-  return { verdict: v, savingsCents: v === 'same' ? 0 : Math.abs(entry.savingsCents), exact: entry.exact, basis: entry.basis ?? 'all-in', home: entry.home, awayUrl: entry.awayUrl };
+  return entry;
+}
+
+/** The note for this checkout, or null: checkoutComparison's match unless the note was dismissed. */
+export function headsUpFor(entry: HeadsUpEntry | null, checkout: Line[] | null, now: number, storeName?: string | null): HeadsUpView | null {
+  if (entry?.dismissed) return null;
+  const e = checkoutComparison(entry, checkout, now, storeName);
+  if (!e) return null;
+  const v = e.verdict as HeadsUpView['verdict'];
+  return { verdict: v, savingsCents: v === 'same' ? 0 : Math.abs(e.savingsCents), exact: e.exact, basis: e.basis ?? 'all-in', home: e.home, awayUrl: e.awayUrl, approx: e.approx === true };
+}
+
+/**
+ * Signed saving of ordering on `entry.home`: positive when that was the cheaper app, negative when it was the pricier
+ * one, 0 for the same price. (`savingsCents` > 0 means Uber Eats was cheaper.)
+ */
+export function orderSavingCents(entry: HeadsUpEntry): number {
+  if (entry.verdict === 'same' || entry.savingsCents === 0) return 0;
+  return entry.home === 'uber' ? entry.savingsCents : -entry.savingsCents;
 }
 
 export interface HeadsUpStore {

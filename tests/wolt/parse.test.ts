@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const FIX = resolve(process.cwd(), 'tests/fixtures/wolt');
-import { parseWoltHeader, parseWoltSearch, parseWoltVenue } from '../../src/wolt/parse';
+import { assortmentPartial, parseWoltAssortment, parseWoltHeader, parseWoltList, parseWoltSearch, parseWoltVenue, woltVenueBrand } from '../../src/wolt/parse';
 import { ParseError } from '../../src/model';
 import { priceLine } from '../../src/deals';
 
@@ -336,5 +336,168 @@ describe('parseWoltSearch', () => {
   });
   it('throws ParseError on a malformed response', () => {
     expect(() => parseWoltSearch({})).toThrow(ParseError);
+  });
+});
+
+describe('parseWoltVenue delivery time, small-order threshold and service tiers', () => {
+  it('reads delivery time and the small-order threshold from dynamic', () => {
+    const v = parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url);
+    expect(v.eta).toEqual({ minMinutes: 20, maxMinutes: 30 });
+    expect(v.smallOrderFreeFromCents).toBe(1000);
+  });
+  it('falls back to preestimate_total and to null', () => {
+    const dyn = clone(mcd.dyn);
+    dyn.venue.delivery_configs = [];
+    delete dyn.venue_raw.delivery_specs.order_minimum_no_surcharge;
+    const v = parseWoltVenue(mcd.stat, mcd.menu, dyn, mcd.url);
+    expect(v.eta).toEqual({ minMinutes: 20, maxMinutes: 30 });
+    expect(v.smallOrderFreeFromCents).toBeNull();
+    delete dyn.venue_raw.preestimate_total;
+    expect(parseWoltVenue(mcd.stat, mcd.menu, dyn, mcd.url).eta).toBeNull();
+  });
+  it('reads Falafel Baba delivery time', () => {
+    expect(parseWoltVenue(baba.stat, baba.menu, baba.dyn, baba.url).eta).toEqual({ minMinutes: 15, maxMinutes: 25 });
+  });
+  it('reads the service-fee tiers', () => {
+    expect(parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url).serviceFeeTiers).toEqual([
+      { minCents: 0, maxCents: 1000, a: 1099, b: -1 },
+      { minCents: 1000, maxCents: 1238, a: 99, b: 0 },
+      { minCents: 1238, maxCents: 4488, a: 0, b: 0.08 },
+      { minCents: 4488, maxCents: null, a: 359, b: 0 },
+    ]);
+  });
+  it('drops malformed tiers to null', () => {
+    const dyn = clone(mcd.dyn);
+    dyn.venue_raw.delivery_specs.delivery_pricing.price_ranges[1].a = 'x';
+    expect(parseWoltVenue(mcd.stat, mcd.menu, dyn, mcd.url).serviceFeeTiers).toBeNull();
+    delete dyn.venue_raw.delivery_specs.delivery_pricing;
+    expect(parseWoltVenue(mcd.stat, mcd.menu, dyn, mcd.url).serviceFeeTiers).toBeNull();
+  });
+});
+
+describe('parseWoltAssortment', () => {
+  it('parses the assortment items alone', () => {
+    expect(parseWoltAssortment(fx('assortment-falafel-baba.json'))).toHaveLength(45);
+  });
+
+  it('throws a ParseError when the items are missing', () => {
+    expect(() => parseWoltAssortment({})).toThrow(ParseError);
+  });
+});
+
+describe('parseWoltList', () => {
+  const list = () => fx('restaurants-list.json');
+  const venueWith = (extra: Record<string, unknown>) => {
+    const json = list();
+    json.sections[0].items = [
+      { venue: { name: 'Test Kitchen', slug: 'test-kitchen', delivers: true, online: true, location: [13.32, 52.46], ...extra } },
+    ];
+    return json;
+  };
+
+  it('reads every venue with delivering and eta', () => {
+    const res = parseWoltList(list());
+    expect(res.city).toBe('berlin');
+    expect(res.places).toHaveLength(9);
+    const mcd = res.places.find((p) => p.id === 'mcdonalds-berlin-schlossstr')!;
+    expect(mcd).toMatchObject({
+      name: "McDonald's Berlin Schloßstraße",
+      brand: "McDonald's",
+      delivering: true,
+      eta: { minMinutes: 35, maxMinutes: 45 },
+      feeCents: null,
+      url: 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr',
+    });
+    expect(mcd.lat).toBeCloseTo(52.4638, 3);
+    expect(mcd.lon).toBeCloseTo(13.327, 3);
+    // An empty promotions list does not prove there is no deal.
+    expect(mcd.deal).toBeUndefined();
+    expect(res.places.find((p) => p.id === 'falafel-baba')!.delivering).toBe(false);
+    expect(res.places.find((p) => p.id === 'mymy-catering')!.delivering).toBe(false);
+  });
+
+  it('uses the requested language for urls', () => {
+    expect(parseWoltList(list(), 'en').places[0]!.url.startsWith('https://wolt.com/en/deu/berlin/restaurant/')).toBe(true);
+  });
+
+  it('eta falls back to estimate when estimate_range is missing', () => {
+    expect(parseWoltList(venueWith({ estimate: 30 })).places[0]!.eta).toEqual({ minMinutes: 30, maxMinutes: 30 });
+    expect(parseWoltList(venueWith({ estimate_range: 'soon' })).places[0]!.eta).toBeNull();
+    expect(parseWoltList(venueWith({ estimate_range: '45-35' })).places[0]!.eta).toBeNull();
+    expect(parseWoltList(venueWith({})).places[0]!.eta).toBeNull();
+  });
+
+  it('a malformed venue is skipped', () => {
+    const json = list();
+    const ok = { delivers: true, online: true, location: [13.32, 52.46] };
+    json.sections[0].items.unshift(
+      'junk',
+      { venue: { ...ok, name: 'No Slug' } },
+      { venue: { ...ok, name: 'Bad Location', slug: 'bad-location', location: ['a', 52.46] } },
+    );
+    expect(parseWoltList(json).places).toHaveLength(9);
+  });
+
+  it('deal and fee are read when present', () => {
+    const p = parseWoltList(venueWith({ promotions: [{ text: '20% off' }], delivery_price_int: 199 })).places[0]!;
+    expect(p.deal).toBe('20% off');
+    expect(p.feeCents).toBe(199);
+    expect(parseWoltList(venueWith({ promotions: [{ title: '2 for 1' }] })).places[0]!.deal).toBe('2 for 1');
+  });
+
+  it('throws ParseError on a malformed response', () => {
+    expect(() => parseWoltList({})).toThrow(ParseError);
+  });
+});
+
+describe('woltVenueBrand', () => {
+  it('cuts at the city word and honours the hint', () => {
+    expect(woltVenueBrand("Domino's Berlin Steglitz", 'berlin', "Domino's Berlin Steglitz")).toBe("Domino's Berlin Steglitz");
+    expect(woltVenueBrand("McDonald's Berlin Schloßstraße", 'berlin')).toBe("McDonald's");
+    expect(woltVenueBrand("Domino's Pizza Berlin Steglitz", 'berlin', 'Samakki Talad Thai')).toBe("Domino's Pizza");
+  });
+});
+
+describe('assortmentPartial', () => {
+  const partial = fx('assortment-partial.json');
+  const complete = {
+    categories: [
+      { id: 'c1', item_ids: ['a', 'b'], subcategories: [{ id: 'c1a', item_ids: ['c'], subcategories: [] }] },
+      { id: 'c2', item_ids: ['a'] },
+    ],
+    items: [
+      { id: 'a', name: 'A', price: 100, disabled_info: null },
+      { id: 'b', name: 'B', price: 100, disabled_info: null },
+      { id: 'c', name: 'C', price: 100, disabled_info: null },
+    ],
+  };
+
+  it('is true when categories list item ids the answer lacks (Wolt sent 131 of 218)', () => {
+    expect(partial.items).toHaveLength(131);
+    expect(assortmentPartial(partial)).toBe(true);
+  });
+
+  it('is false when every listed id is present', () => {
+    expect(assortmentPartial(complete)).toBe(false);
+  });
+
+  it('looks into subcategories', () => {
+    const c = clone(complete);
+    c.categories[0]!.subcategories![0]!.item_ids.push('zzz');
+    expect(assortmentPartial(c)).toBe(true);
+  });
+
+  it('is false for malformed answers or answers without categories', () => {
+    expect(assortmentPartial(null)).toBe(false);
+    expect(assortmentPartial({})).toBe(false);
+    expect(assortmentPartial({ items: [] })).toBe(false);
+    expect(assortmentPartial({ categories: 'x', items: [] })).toBe(false);
+    expect(assortmentPartial(mcd.menu)).toBe(false);
+  });
+
+  it('parseWoltVenue sets menuPartial from the assortment', () => {
+    expect(parseWoltVenue(mcd.stat, partial, mcd.dyn, mcd.url).menuPartial).toBe(true);
+    expect(parseWoltVenue(mcd.stat, complete, mcd.dyn, mcd.url).menuPartial).toBe(false);
+    expect(parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url).menuPartial).toBe(false);
   });
 });

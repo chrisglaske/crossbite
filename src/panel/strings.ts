@@ -50,10 +50,10 @@ export interface Strings {
   woltBusy: string;
 
   same: string;
-  someMissing(n: number): string;
-  someMissingWolt(n: number): string;
   noneMatched: string;
   noneMatchedWolt: string;
+  /** Uber home, Wolt sent only part of its menu: no line matched, but that proves nothing */
+  noneCheckableWolt: string;
   emptyCart(cheaperUber: number, cheaperWolt: number, same: number): string;
   freeFrom(threshold: string): string;
 
@@ -68,16 +68,19 @@ export interface Strings {
   branchListLabel: string;
   distanceUber(km: string): string;
   headsUpTitle: string;
-  headsUpAmount(amount: string, exact: boolean): string;
+  /** approx: the saving rests on estimated fees (wins over "at least") */
+  headsUpAmount(amount: string, exact: boolean, approx?: boolean): string;
   headsUpBasisAll: string;
   headsUpBasisItems: string;
   headsUpOpen: string;
   headsUpOpenLabel: string;
   headsUpSame: string;
+  /** a tie that rests on estimated fees */
+  headsUpSameAbout: string;
   headsUpSameBasisAll: string;
   headsUpSameBasisItems: string;
   headsUpWoltTitle: string;
-  headsUpWoltAmount(amount: string, exact: boolean): string;
+  headsUpWoltAmount(amount: string, exact: boolean, approx?: boolean): string;
   headsUpWoltBasis: string;
   /** Uber Eats checkout, cheaper on Uber Eats */
   headsUpUberBasis: string;
@@ -92,9 +95,30 @@ export interface Strings {
   woltPlus: string;
   uberOne: string;
   membershipUnknown: string;
+  /** foot of the all-in table and the menu view: what the totals include */
   footnote: string;
+  /** foot of the items-only table when a delivery fee isn't known */
+  footnoteItems: string;
+  /** foot of the items-only table when an item isn't on the other app */
+  footnoteIncomplete: string;
+  /** items-only footnote when Wolt's menu is partial, so an unmatched line may still be on Wolt */
+  footnotePartial: string;
+  /** shown under the footnote while a fee on the all-in table is an estimate */
+  approxNote: string;
+  serviceFee: string;
+  smallOrderFee: string;
+  deliveryTime: string;
+  minutes(min: number, max: number): string;
+  /** a cell whose amount is an estimate */
+  approxCell(a: string): string;
+  /** accessible name of an estimate cell */
+  about(a: string): string;
+  pillAbout(app: string, a: string): string;
+  /** same-price result while a fee is an estimate */
+  sameAbout: string;
 
   otherBranch(brand: string): string;
+  otherBranchListed(brand: string): string;
   addressDiffers: string;
 
   bogo(buy: number, get: number): string;
@@ -104,6 +128,8 @@ export interface Strings {
   soldOutUber: string;
   notOnWolt: string;
   soldOutWolt: string;
+  /** Uber page, Wolt sent only part of its menu: an unmatched item may still be on Wolt */
+  cantCheckWolt: string;
   tagSame: string;
   tagSameLabel: string;
   tagMaybe(price: string): string;
@@ -119,11 +145,7 @@ export interface Strings {
   samePrice: string;
   menuKicker: string;
   menuBig(n: number, app: string): string;
-  orderKicker(app: string): string;
   orderSameKicker: string;
-  save(a: string): string;
-  saveAtLeast(a: string): string;
-  itemsKicker(app: string): string;
   line(qty: number, name: string): string;
   total: string;
   unknown: string;
@@ -143,9 +165,44 @@ export interface Strings {
   settingsLink: string;
   openWidget: string;
   collapseWidget: string;
+  /** star button in the card head: off, on, and when 50 are already starred */
+  star: string;
+  starred: string;
+  starsFull: string;
   clearFilter: string;
   segLabel: string;
   tableLabel: string;
+
+  /** order card kicker when items, deals and every fee are compared */
+  kickerAllIn: string;
+  /** order card kicker when only items and deals are compared */
+  kickerItems: string;
+  verdictCheaper(app: string, a: string): string;
+  verdictAtLeast(app: string, a: string): string;
+  verdictAbout(app: string, a: string): string;
+  /** overlapping totals where one app can never be dearer */
+  verdictUpTo(app: string, a: string): string;
+  /** overlapping totals that could go either way */
+  tooClose: string;
+  pillUpTo(app: string, a: string): string;
+  rangeNote: string;
+  /** cart lines in the Items row: "3 items", or "2 of 3 items" when some aren't compared */
+  itemsCount(n: number, of: number): string;
+  itemsTotal: string;
+  showItems: string;
+  hideItems: string;
+  unsureLine: string;
+  sureExact(e: number, m: number): string;
+  sureUnsure(name: string, more: number): string;
+  sureMissingOne(name: string, app: string): string;
+  sureMissingMany(n: number, app: string): string;
+  sureCantCheckOne(name: string, app: string): string;
+  sureCantCheckMany(n: number, app: string): string;
+  onCheaper: string;
+  details: string;
+  faster: string;
+  memberDeliveryLearned(app: string, plan: string): string;
+  memberDeliveryGuess(app: string, plan: string, from: string): string;
 }
 
 const en: Strings = {
@@ -165,10 +222,9 @@ const en: Strings = {
   woltBusy: 'Wolt is busy right now. Try again in a minute.',
 
   same: 'Same price on both',
-  someMissing: (n) => (n === 1 ? "1 item isn't on Uber Eats, left out" : `${n} items aren't on Uber Eats, left out`),
-  someMissingWolt: (n) => (n === 1 ? "1 item isn't on Wolt, left out" : `${n} items aren't on Wolt, left out`),
   noneMatched: 'None of your items are on Uber Eats',
   noneMatchedWolt: 'None of your items are on Wolt',
+  noneCheckableWolt: "Can't check your items on Wolt",
   emptyCart: (x, y, same) => {
     const n = (k: number) => `${k} ${k === 1 ? 'item' : 'items'}`;
     if (x > 0 && y > 0) return `${n(x)} cheaper on Uber Eats, ${y} on Wolt`;
@@ -189,16 +245,17 @@ const en: Strings = {
   branchListLabel: 'Other branches',
   distanceUber: (km) => `${km} km from this Uber Eats store`,
   headsUpTitle: 'Uber Eats',
-  headsUpAmount: (a, exact) => `${exact ? '' : 'at least '}${a} cheaper`,
-  headsUpBasisAll: 'Items & delivery compared',
+  headsUpAmount: (a, exact, approx = false) => `${approx ? 'about ' : exact ? '' : 'at least '}${a} cheaper`,
+  headsUpBasisAll: 'Items, delivery & fees compared',
   headsUpBasisItems: 'Items only compared',
   headsUpOpen: 'Open ↗',
   headsUpOpenLabel: 'Open on Uber Eats',
   headsUpSame: 'Same price',
-  headsUpSameBasisAll: 'Good to order here · items & delivery compared',
+  headsUpSameAbout: 'About the same',
+  headsUpSameBasisAll: 'Good to order here · items, delivery & fees compared',
   headsUpSameBasisItems: 'Good to order here · items only compared',
   headsUpWoltTitle: 'Wolt',
-  headsUpWoltAmount: (a, exact) => `${exact ? '' : 'at least '}${a} cheaper`,
+  headsUpWoltAmount: (a, exact, approx = false) => `${approx ? 'about ' : exact ? '' : 'at least '}${a} cheaper`,
   headsUpWoltBasis: 'Than Uber Eats · good to order here',
   headsUpUberBasis: 'Than Wolt · good to order here',
   headsUpOpenWoltLabel: 'Open on Wolt',
@@ -211,9 +268,22 @@ const en: Strings = {
   woltPlus: 'Wolt+',
   uberOne: 'Uber One',
   membershipUnknown: 'membership status unknown',
-  footnote: 'Item prices, delivery and deals — service & small-order fees not included.',
+  footnote: 'Includes items, deals, delivery, service and small-order fees. Not included: tips, credits and promo codes.',
+  footnoteItems: "Items and deals only: delivery isn't known for this order yet, so fees aren't counted either.",
+  footnoteIncomplete: "Items and deals only: an item isn't on both apps, so delivery and fees aren't counted.",
+  footnotePartial: "Items and deals only: Wolt didn't send its full menu, so an item can't be checked and delivery and fees aren't counted.",
+  approxNote: "≈ is an estimate. Crossbite learns each app's fees when you open its checkout.",
+  serviceFee: 'Service fee',
+  smallOrderFee: 'Small-order fee',
+  deliveryTime: 'Delivery time',
+  minutes: (min, max) => (min === max ? `${min} min` : `${min}–${max} min`),
+  approxCell: (a) => `≈ ${a}`,
+  about: (a) => `about ${a}`,
+  pillAbout: (app, a) => `${app} about ${MINUS}${a}`,
+  sameAbout: 'About the same on both',
 
   otherBranch: (brand) => `Another ${brand} branch is close by — check this is the one you want.`,
+  otherBranchListed: (brand) => `Another ${brand} branch is close by — open Details to check or change it.`,
   addressDiffers: 'Uber Eats is set to a different address than Wolt, so prices and fees may not match your order.',
 
   bogo: (buy, get) => `${buy + get}-for-${buy}`,
@@ -223,6 +293,7 @@ const en: Strings = {
   soldOutUber: 'Sold out on Uber Eats',
   notOnWolt: 'Not on Wolt',
   soldOutWolt: 'Sold out on Wolt',
+  cantCheckWolt: "Can't check on Wolt",
   tagSame: 'Same',
   tagSameLabel: 'same price',
   tagMaybe: (price) => `≈ ${price}?`,
@@ -237,11 +308,7 @@ const en: Strings = {
   samePrice: 'Same price',
   menuKicker: 'On this menu',
   menuBig: (n, app) => `${n} cheaper on ${app}`,
-  orderKicker: (app) => `Your order is cheaper on ${app}`,
   orderSameKicker: 'Your order',
-  save: (a) => `Save ${a}`,
-  saveAtLeast: (a) => `Save at least ${a}`,
-  itemsKicker: (app) => `Items cheaper on ${app} by`,
   line: (qty, name) => `${qty}× ${name}`,
   total: 'Total',
   unknown: 'unknown',
@@ -260,9 +327,38 @@ const en: Strings = {
   settingsLink: 'Settings',
   openWidget: 'Open price comparison',
   collapseWidget: 'Collapse',
+  star: 'Star this restaurant',
+  starred: 'Starred — click to remove',
+  starsFull: 'You can star up to 50 restaurants. Remove one in the Crossbite panel.',
   clearFilter: 'Clear filter',
   segLabel: 'Filter menu items',
   tableLabel: 'Price breakdown',
+
+  kickerAllIn: 'Your order, everything included',
+  kickerItems: 'Your order, items and deals only',
+  verdictCheaper: (app, a) => `${app} is ${a} cheaper`,
+  verdictAtLeast: (app, a) => `${app} is at least ${a} cheaper`,
+  verdictAbout: (app, a) => `${app} is about ${a} cheaper`,
+  verdictUpTo: (app, a) => `${app} is up to ${a} cheaper`,
+  tooClose: 'Too close to call',
+  pillUpTo: (app, a) => `${app} up to ${MINUS}${a}`,
+  rangeNote: 'The delivery fee is a range, so the total is too.',
+  itemsCount: (n, of) => (n === of ? `${n} ${n === 1 ? 'item' : 'items'}` : `${n} of ${of} ${of === 1 ? 'item' : 'items'}`),
+  itemsTotal: 'Items total',
+  showItems: 'Show items',
+  hideItems: 'Hide items',
+  unsureLine: 'Not sure this is the same item',
+  sureExact: (e, m) => `Exact for ${e} of ${m} ${m === 1 ? 'item' : 'items'}`,
+  sureUnsure: (name, more) => `not sure about ${name}${more > 0 ? ` and ${more} more` : ''}`,
+  sureMissingOne: (name, app) => `${name} isn't on ${app}`,
+  sureMissingMany: (n, app) => `${n} items aren't on ${app}`,
+  sureCantCheckOne: (name, app) => `${name} can't be checked on ${app}`,
+  sureCantCheckMany: (n, app) => `${n} items can't be checked on ${app}`,
+  onCheaper: "You're on the cheaper app",
+  details: 'Details',
+  faster: 'Faster',
+  memberDeliveryLearned: (app, plan) => `${app}: €0 delivery with ${plan} at this order size, as at your earlier checkouts.`,
+  memberDeliveryGuess: (app, plan, from) => `${app}: delivery counted as €0 with ${plan} from ${from} (≈: none of your ${app} checkouts confirms it for this order size yet).`,
 };
 
 const de: Strings = {
@@ -282,10 +378,9 @@ const de: Strings = {
   woltBusy: 'Wolt ist gerade ausgelastet. Versuch es in einer Minute noch einmal.',
 
   same: 'Gleicher Preis bei beiden',
-  someMissing: (n) => (n === 1 ? '1 Artikel ist nicht bei Uber Eats, ausgelassen' : `${n} Artikel sind nicht bei Uber Eats, ausgelassen`),
-  someMissingWolt: (n) => (n === 1 ? '1 Artikel ist nicht bei Wolt, ausgelassen' : `${n} Artikel sind nicht bei Wolt, ausgelassen`),
   noneMatched: 'Keiner deiner Artikel ist bei Uber Eats',
   noneMatchedWolt: 'Keiner deiner Artikel ist bei Wolt',
+  noneCheckableWolt: 'Deine Artikel sind auf Wolt nicht prüfbar',
   emptyCart: (x, y, same) => {
     if (x > 0 && y > 0) return `${x} Artikel günstiger bei Uber Eats, ${y} bei Wolt`;
     if (x > 0) return `${x} Artikel günstiger bei Uber Eats`;
@@ -305,16 +400,17 @@ const de: Strings = {
   branchListLabel: 'Andere Filialen',
   distanceUber: (km) => `${km} km von dieser Uber-Eats-Filiale`,
   headsUpTitle: 'Uber Eats',
-  headsUpAmount: (a, exact) => `${exact ? '' : 'mindestens '}${a} günstiger`,
-  headsUpBasisAll: 'Artikel & Lieferung verglichen',
+  headsUpAmount: (a, exact, approx = false) => `${approx ? 'ca. ' : exact ? '' : 'mindestens '}${a} günstiger`,
+  headsUpBasisAll: 'Artikel, Lieferung & Gebühren verglichen',
   headsUpBasisItems: 'Nur Artikel verglichen',
   headsUpOpen: 'Öffnen ↗',
   headsUpOpenLabel: 'Bei Uber Eats öffnen',
   headsUpSame: 'Gleicher Preis',
-  headsUpSameBasisAll: 'Hier gut bestellen · Artikel & Lieferung verglichen',
+  headsUpSameAbout: 'Etwa gleich',
+  headsUpSameBasisAll: 'Hier gut bestellen · Artikel, Lieferung & Gebühren verglichen',
   headsUpSameBasisItems: 'Hier gut bestellen · nur Artikel verglichen',
   headsUpWoltTitle: 'Wolt',
-  headsUpWoltAmount: (a, exact) => `${exact ? '' : 'mindestens '}${a} günstiger`,
+  headsUpWoltAmount: (a, exact, approx = false) => `${approx ? 'ca. ' : exact ? '' : 'mindestens '}${a} günstiger`,
   headsUpWoltBasis: 'Als bei Uber Eats · hier gut bestellen',
   headsUpUberBasis: 'Als bei Wolt · hier gut bestellen',
   headsUpOpenWoltLabel: 'Bei Wolt öffnen',
@@ -327,9 +423,22 @@ const de: Strings = {
   woltPlus: 'Wolt+',
   uberOne: 'Uber One',
   membershipUnknown: 'Mitgliedschaftsstatus unbekannt',
-  footnote: 'Artikelpreise, Lieferung und Deals — Service- und Mindestbestellgebühren nicht enthalten.',
+  footnote: 'Enthält Artikel, Deals, Lieferung, Service- und Kleinbestellgebühren. Nicht enthalten: Trinkgeld, Guthaben und Gutscheincodes.',
+  footnoteItems: 'Nur Artikel und Deals: Die Lieferung ist für diese Bestellung noch nicht bekannt, daher sind auch keine Gebühren eingerechnet.',
+  footnoteIncomplete: 'Nur Artikel und Deals: Ein Artikel ist nicht bei beiden Apps, daher sind Lieferung und Gebühren nicht eingerechnet.',
+  footnotePartial: 'Nur Artikel und Deals: Wolt hat nicht das ganze Menü geschickt, daher ist ein Artikel nicht prüfbar und Lieferung und Gebühren sind nicht eingerechnet.',
+  approxNote: '≈ ist geschätzt. Crossbite lernt die Gebühren jeder App, wenn du dort die Kasse öffnest.',
+  serviceFee: 'Servicegebühr',
+  smallOrderFee: 'Kleinbestellzuschlag',
+  deliveryTime: 'Lieferzeit',
+  minutes: (min, max) => (min === max ? `${min} Min.` : `${min}–${max} Min.`),
+  approxCell: (a) => `≈ ${a}`,
+  about: (a) => `ca. ${a}`,
+  pillAbout: (app, a) => `${app} ca. ${MINUS}${a}`,
+  sameAbout: 'Etwa gleich bei beiden',
 
   otherBranch: (brand) => `Eine weitere ${brand}-Filiale ist in der Nähe — prüfe, ob es die richtige ist.`,
+  otherBranchListed: (brand) => `Eine weitere ${brand}-Filiale ist in der Nähe — unter Details prüfen oder ändern.`,
   addressDiffers: 'Uber Eats nutzt eine andere Adresse als Wolt, daher können Preise und Gebühren von deiner Bestellung abweichen.',
 
   bogo: (buy, get) => `${buy + get} für ${buy}`,
@@ -339,6 +448,7 @@ const de: Strings = {
   soldOutUber: 'Bei Uber Eats ausverkauft',
   notOnWolt: 'Nicht bei Wolt',
   soldOutWolt: 'Bei Wolt ausverkauft',
+  cantCheckWolt: 'Auf Wolt nicht prüfbar',
   tagSame: 'Gleich',
   tagSameLabel: 'gleicher Preis',
   tagMaybe: (price) => `≈ ${price}?`,
@@ -353,11 +463,7 @@ const de: Strings = {
   samePrice: 'Gleicher Preis',
   menuKicker: 'Auf dieser Karte',
   menuBig: (n, app) => `${n} günstiger bei ${app}`,
-  orderKicker: (app) => `Deine Bestellung ist bei ${app} günstiger`,
   orderSameKicker: 'Deine Bestellung',
-  save: (a) => `${a} sparen`,
-  saveAtLeast: (a) => `Mindestens ${a} sparen`,
-  itemsKicker: (app) => `Artikel bei ${app} günstiger um`,
   line: (qty, name) => `${qty}× ${name}`,
   total: 'Gesamt',
   unknown: 'unbekannt',
@@ -376,9 +482,38 @@ const de: Strings = {
   settingsLink: 'Einstellungen',
   openWidget: 'Preisvergleich öffnen',
   collapseWidget: 'Einklappen',
+  star: 'Restaurant merken',
+  starred: 'Gemerkt — klicken zum Entfernen',
+  starsFull: 'Du kannst bis zu 50 Restaurants merken. Entferne eins im Crossbite-Panel.',
   clearFilter: 'Filter entfernen',
   segLabel: 'Menüartikel filtern',
   tableLabel: 'Preisaufschlüsselung',
+
+  kickerAllIn: 'Deine Bestellung, alles inklusive',
+  kickerItems: 'Deine Bestellung, nur Artikel und Deals',
+  verdictCheaper: (app, a) => `${app} ist ${a} günstiger`,
+  verdictAtLeast: (app, a) => `${app} ist mindestens ${a} günstiger`,
+  verdictAbout: (app, a) => `${app} ist ca. ${a} günstiger`,
+  verdictUpTo: (app, a) => `${app} ist bis zu ${a} günstiger`,
+  tooClose: 'Zu knapp für ein Urteil',
+  pillUpTo: (app, a) => `${app} bis zu ${MINUS}${a}`,
+  rangeNote: 'Die Liefergebühr ist eine Spanne, daher auch die Summe.',
+  itemsCount: (n, of) => (n === of ? `${n} Artikel` : `${n} von ${of} ${of === 1 ? 'Artikel' : 'Artikeln'}`),
+  itemsTotal: 'Artikel gesamt',
+  showItems: 'Artikel anzeigen',
+  hideItems: 'Artikel ausblenden',
+  unsureLine: 'Unsicher, ob es derselbe Artikel ist',
+  sureExact: (e, m) => `Exakt für ${e} von ${m} ${m === 1 ? 'Artikel' : 'Artikeln'}`,
+  sureUnsure: (name, more) => `unsicher bei ${name}${more > 0 ? ` und ${more} weiteren` : ''}`,
+  sureMissingOne: (name, app) => `${name} gibt es nicht bei ${app}`,
+  sureMissingMany: (n, app) => `${n} Artikel gibt es nicht bei ${app}`,
+  sureCantCheckOne: (name, app) => `${name} ist auf ${app} nicht prüfbar`,
+  sureCantCheckMany: (n, app) => `${n} Artikel sind auf ${app} nicht prüfbar`,
+  onCheaper: 'Du bist schon in der günstigeren App',
+  details: 'Details',
+  faster: 'Schneller',
+  memberDeliveryLearned: (app, plan) => `${app}: 0 € Lieferung mit ${plan} bei dieser Bestellgröße, wie bei deinen früheren Bestellungen.`,
+  memberDeliveryGuess: (app, plan, from) => `${app}: Lieferung mit ${plan} ab ${from} als 0 € gerechnet (≈: noch keine deiner Bestellungen bei ${app} bestätigt das für diese Bestellgröße).`,
 };
 
 export const S: Record<Lang, Strings> = { de, en };

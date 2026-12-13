@@ -18,13 +18,25 @@ export function distanceKm(a: Point, b: Point): number {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-function sameBrand(brand: string, c: BranchCandidate): boolean {
+/** The candidate carries `brand` (its own brand, else its name equals or starts with it). */
+export function sameBrand(brand: string, c: BranchCandidate): boolean {
   const b = normalizeName(brand);
   if (!b) return false;
   const cb = normalizeName(c.brand);
   if (cb) return cb === b;
   const name = normalizeName(c.name);
   return name === b || name.startsWith(`${b} `);
+}
+
+/**
+ * The brand to look a store up by on the other app. Uber's chain name is sometimes an internal key
+ * ("germany_dominos") and is empty for independent stores, so the chain counts only when the title starts with it,
+ * else the title does.
+ */
+export function searchBrand(chain: string, title: string): string {
+  const c = normalizeName(chain);
+  const t = normalizeName(title);
+  return c && (t === c || t.startsWith(`${c} `)) ? chain : title;
 }
 
 export interface RankedBranch {

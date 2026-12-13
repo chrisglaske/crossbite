@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   loadSettings,
   pageLang,
+  popupLang,
   pageTheme,
   parseSettings,
   saveSettings,
@@ -27,12 +28,19 @@ describe('parseSettings', () => {
   it('keeps valid fields and drops extras', () => {
     expect(parseSettings({ tags: false, lang: 'de', theme: 'dark', extra: 1 })).toEqual({
       tags: false,
+      badges: true,
       lang: 'de',
       theme: 'dark',
     });
   });
   it('fills missing fields', () => {
-    expect(parseSettings({ lang: 'en' })).toEqual({ tags: true, lang: 'en', theme: 'auto' });
+    expect(parseSettings({ lang: 'en' })).toEqual({ tags: true, badges: true, lang: 'en', theme: 'auto' });
+  });
+  it('defaults badges to true and keeps a stored false', () => {
+    expect(DEFAULT_SETTINGS.badges).toBe(true);
+    expect(parseSettings({}).badges).toBe(true);
+    expect(parseSettings({ badges: 'no' }).badges).toBe(true);
+    expect(parseSettings({ badges: false }).badges).toBe(false);
   });
 });
 
@@ -52,7 +60,7 @@ describe('loadSettings / saveSettings', () => {
   it('saves under settings.v1 and swallows errors', async () => {
     const calls: Record<string, unknown>[] = [];
     const store: PrefStore = { get: async () => ({}), set: async (i) => void calls.push(i) };
-    const s = { tags: false, lang: 'de' as const, theme: 'light' as const };
+    const s = { tags: false, badges: false, lang: 'de' as const, theme: 'light' as const };
     await saveSettings(store, s);
     expect(calls).toEqual([{ 'settings.v1': s }]);
     const bad: PrefStore = { get: async () => ({}), set: () => Promise.reject(new Error('x')) };
@@ -101,6 +109,28 @@ describe('pageLang', () => {
     expect(pageLang(DEFAULT_SETTINGS, 'en', 'de')).toBe('en');
     expect(pageLang(DEFAULT_SETTINGS, 'xx', 'de-AT')).toBe('de');
     expect(pageLang(DEFAULT_SETTINGS, undefined, 'en-US')).toBe('en');
+  });
+});
+
+describe('popupLang', () => {
+  it('EN Uber /de-en/ → en, even when the last Wolt language was de', () => {
+    expect(popupLang(DEFAULT_SETTINGS, 'https://www.ubereats.com/de-en/store/x/abc', 'de', 'de-DE')).toBe('en');
+  });
+
+  it('Wolt /de/ → de', () => {
+    expect(popupLang(DEFAULT_SETTINGS, 'https://wolt.com/de/deu/berlin/restaurant/x', 'en', 'en-US')).toBe('de');
+    expect(popupLang(DEFAULT_SETTINGS, 'https://www.ubereats.com/de/feed', 'en', 'en-US')).toBe('de');
+  });
+
+  it('non-app tab → last Wolt language, then the browser UI', () => {
+    expect(popupLang(DEFAULT_SETTINGS, 'https://example.com/de/', 'en', 'de-DE')).toBe('en');
+    expect(popupLang(DEFAULT_SETTINGS, 'https://ubereats.com/de-en/', 'de', 'en-US')).toBe('de'); // not the app's origin
+    expect(popupLang(DEFAULT_SETTINGS, undefined, undefined, 'de-AT')).toBe('de');
+    expect(popupLang(DEFAULT_SETTINGS, 'not a url', undefined, 'en-US')).toBe('en');
+  });
+
+  it("override 'de' wins on /de-en/", () => {
+    expect(popupLang({ ...DEFAULT_SETTINGS, lang: 'de' }, 'https://www.ubereats.com/de-en/store/x/abc', 'en', 'en-US')).toBe('de');
   });
 });
 

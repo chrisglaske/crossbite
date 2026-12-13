@@ -310,3 +310,43 @@ describe('on an Uber page', () => {
     expect(itemMarker('Halloumi Sandwiches Spezial', c, 'de')?.label).toBe('Vielleicht bei Wolt: Halloumi Sandwich 8,00 €');
   });
 });
+
+describe('partial Wolt menu', () => {
+  const build = (partial: boolean, home: 'uber' | 'wolt') => ({
+    ...buildComparison(
+      { ...venue('wolt', [item('w1', 'Big Mac', 599), item('w2', 'Fries', 300, { available: false }), item('w3', 'Ayran', 300)]), menuPartial: partial },
+      { ...venue('ubereats', [item('u1', 'Big Mac', 549), item('u2', 'Cheeseburger', 249), item('u3', 'Fries', 280)]), menuPartial: true },
+      { distanceKm: 0, ambiguous: false },
+      null,
+      here,
+    ),
+    home,
+  });
+
+  it("uber home, Wolt menu partial, no match: \"Can't check on Wolt\", no filter bucket", () => {
+    const c = build(true, 'uber');
+    expect(itemMarker('Cheeseburger', c, 'en')).toEqual({ tone: 'missing', text: "Can't check on Wolt", label: "Can't check on Wolt" });
+    expect(itemMarker('Cheeseburger', c, 'de')?.text).toBe('Auf Wolt nicht prüfbar');
+    expect(itemBucket('Cheeseburger', c)).toBeNull();
+    expect(bucketCounts(c).missing).toBe(1); // only Fries (sold out on Wolt), not Cheeseburger
+    expect(itemMarker('Big Mac', c, 'en')).toMatchObject({ tone: 'uber', text: '€5.99' });
+  });
+
+  it('uber home, Wolt menu complete, no match: still "Not on Wolt"', () => {
+    const c = build(false, 'uber');
+    expect(itemMarker('Cheeseburger', c, 'en')?.text).toBe('Not on Wolt');
+    expect(itemBucket('Cheeseburger', c)).toBe('missing');
+  });
+
+  it('a sold-out similar item on a partial menu still says "Sold out on Wolt"', () => {
+    const c = build(true, 'uber');
+    expect(itemMarker('Fries', c, 'en')?.text).toBe('Sold out on Wolt');
+    expect(itemBucket('Fries', c)).toBe('missing');
+  });
+
+  it('wolt home is unchanged whatever the flags say', () => {
+    const c = build(true, 'wolt');
+    expect(itemMarker('Ayran', c, 'en')?.text).toBe('Not on Uber Eats');
+    expect(itemBucket('Ayran', c)).toBe('missing');
+  });
+});

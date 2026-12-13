@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parseUberLocation, parseUberSearch, parseUberStore, uberStoreUrl } from '../../src/ubereats/parse';
+import { etaFromText, looksLikeShop, SHOP_WORDS, parseUberFeed, parseUberLocation, parseUberSearch, parseUberStore, uberStoreUrl } from '../../src/ubereats/parse';
 import { ParseError } from '../../src/model';
 
 const fx = (name: string) =>
@@ -191,5 +191,202 @@ describe('parseUberLocation', () => {
   it('returns null without coordinates', () => {
     expect(parseUberLocation({})).toBeNull();
     expect(parseUberLocation(null)).toBeNull();
+  });
+});
+
+describe('parseUberStore delivery time and service fee', () => {
+  const eta = fx('store-eta.json');
+  const withEta = { ...store, data: { ...store.data, etaRange: eta.data.etaRange, fareInfo: eta.data.fareInfo } };
+  it('reads etaRange and fareInfo', () => {
+    const v = parseUberStore(withEta, 'https://www.ubereats.com/store/x/y');
+    expect(v.eta).toEqual({ minMinutes: 32, maxMinutes: 62 });
+    expect(v.serviceFeeCents).toBe(449);
+  });
+  it('reads the saved store fixture fee', () => {
+    expect(parseUberStore(store, 'u').serviceFeeCents).toBe(349);
+  });
+  it('leaves eta and service fee null when missing', () => {
+    const { fareInfo: _f, ...rest } = store.data;
+    const v = parseUberStore({ ...store, data: rest }, 'u');
+    expect(v.eta).toBeNull();
+    expect(v.serviceFeeCents).toBeNull();
+  });
+  it('falls back to serviceFee in euros', () => {
+    expect(parseUberStore({ ...store, data: { ...store.data, fareInfo: { serviceFee: 1.49 } } }, 'u').serviceFeeCents).toBe(149);
+  });
+});
+
+describe('etaFromText', () => {
+  it.each([
+    ['32–62 Min.', { minMinutes: 32, maxMinutes: 62 }],
+    ['15-25 min', { minMinutes: 15, maxMinutes: 25 }],
+    ['20 Min.', { minMinutes: 20, maxMinutes: 20 }],
+    ['', null],
+    ['bald', null],
+    ['Öffnet um 11:00', null],
+    ['Opens at 11:00 AM', null],
+    ['1–2 Std.', null],
+    ['Geplant 12:30–13:00', null],
+    ['10–20 mins', { minMinutes: 10, maxMinutes: 20 }],
+  ])('%s', (text, want) => expect(etaFromText(text)).toEqual(want));
+});
+
+describe('parseUberFeed', () => {
+  const feed = fx('feed.json');
+  const byName = (name: string) => parseUberFeed(feed).stores.find((s) => s.name === name)!;
+  /** A one-store feed page around `store` (fields merged over a minimal valid store). */
+  const one = (store: Record<string, unknown>, meta: unknown = { offset: 1, hasMore: false }) => ({
+    data: {
+      feedItems: [
+        {
+          type: 'REGULAR_STORE',
+          store: {
+            storeUuid: 'aaaaaaaa-0000-4000-8000-000000000001',
+            title: { text: 'Test Store' },
+            actionUrl: '/store/test-store/qqqqqqqqQACAAAAAAAAAAQ',
+            mapMarker: { latitude: 52.46, longitude: 13.32 },
+            ...store,
+          },
+        },
+      ],
+      meta,
+    },
+  });
+
+  // feed.json: a real getFeedV1 first page (2026-12-13, localeCode=de), trimmed; feed-late-page.json: a later page.
+  it('reads stores from single items and carousels, de-duplicated', () => {
+    const { stores } = parseUberFeed(feed);
+    expect(stores).toHaveLength(9);
+    expect(new Set(stores.map((s) => s.id)).size).toBe(9);
+    const t = byName("McDonald's Titania Palast");
+    expect(t.id).toBe('c8b15df2-20a5-51fe-bde0-9579301185f8');
+    expect(t.lat).toBe(52.4639);
+    expect(t.lon).toBe(13.327);
+    expect(t.brand).toBe('');
+    expect(t.delivering).toBe(true);
+    expect(t.url.endsWith('/yLFd8iClUf694JV5MBGF-A')).toBe(true);
+  });
+
+  it('reads the fee from the plain Liefergebühr meta text; the Uber One member line is unknown', () => {
+    // "0 € Liefergebühr" as a MembershipBenefit (Uber One, text never names it): free only above a basket size
+    expect(byName("McDonald's Titania Palast").feeCents).toBeNull();
+    expect(byName('Yo Shi Sushi Steglitz').feeCents).toBe(0); // "0,00 € Liefergebühr", FARE
+    expect(byName('KIACHI').feeCents).toBe(449);
+    expect(byName('Suna Sushi').feeCents).toBeNull(); // too far: no fee line
+    expect(parseUberFeed(one({})).stores[0]!.feeCents).toBeNull();
+    expect(parseUberFeed(one({ meta: [{ text: '0 € Liefergebühr für 15 € oder mehr', badgeType: 'FARE' }] })).stores[0]!.feeCents).toBeNull();
+  });
+
+  it('skips an Uber One fee line', () => {
+    const s = parseUberFeed(one({ meta: [{ text: 'Mit Uber One 0 € Liefergebühr', badgeType: 'MembershipBenefit' }] })).stores[0]!;
+    expect(s.feeCents).toBeNull();
+  });
+
+  it('skips a membership fee line by its badge, not its text, and still reads a plain fee beside it', () => {
+    const member = { text: '0 € Liefergebühr', badgeType: 'MembershipBenefit', badgeDataWithFallback: { membership: { brandingType: 'UBER_ONE', originalDeliveryFee: '5,99 €' }, type: 'membership' } };
+    expect(parseUberFeed(one({ meta: [member] })).stores[0]!.feeCents).toBeNull();
+    expect(parseUberFeed(one({ meta: [{ ...member, badgeType: 'X' }] })).stores[0]!.feeCents).toBeNull();
+    expect(parseUberFeed(one({ meta: [member, { text: '1,99 € Liefergebühr', badgeType: 'FARE' }] })).stores[0]!.feeCents).toBe(199);
+  });
+
+  it('a single number in the ETD meta is the low end only, so it is no time', () => {
+    expect(parseUberFeed(one({ meta: [{ text: '59 Min.', badgeType: 'ETD' }] })).stores[0]!.eta).toBeNull();
+  });
+
+  it('stores of the shops carousel (FEATURED_STORES) are marked shop and listed in shops', () => {
+    const res = parseUberFeed(fx('feed.json'));
+    expect(res.stores.filter((s) => s.shop).map((s) => s.name).sort()).toEqual(['Diana Apotheke', 'Mitte Meer']);
+    expect(res.shops).toEqual(['81ebb8cc-435c-58a4-8d6c-015121c9124a', '71aaa9b1-0d10-5b2f-8a3b-e3d71aeca577']);
+    expect(byName('KIACHI').shop).toBeUndefined();
+  });
+
+  it('a grid store named like a shop is marked shop (Uber has no shop field)', () => {
+    const s = parseUberFeed(one({ title: { text: 'Edeka Center' } })).stores[0]!;
+    expect(s.shop).toBe(true);
+    const sale = parseUberFeed(one({ title: { text: 'Mitte Laden' }, signposts: [{ text: '100+ items on sale' }] })).stores[0]!;
+    expect(sale.shop).toBe(true);
+    expect(parseUberFeed(one({ title: { text: 'Saiko Sushi' } })).stores[0]!.shop).toBeUndefined();
+  });
+
+  it('reads the eta range from tracking.storePayload.etdInfo, not the shorter meta text', () => {
+    // the meta line says "59 Min." (the low end); the range is 59-88
+    expect(byName("McDonald's Titania Palast").eta).toEqual({ minMinutes: 59, maxMinutes: 88 });
+    expect(byName('Yo Shi Sushi Steglitz').eta).toEqual({ minMinutes: 15, maxMinutes: 15 });
+    expect(byName('Suna Sushi').eta).toBeNull(); // "Zu weit entfernt, um zu liefern"
+    expect(parseUberFeed(one({ meta: [{ text: '20–30 Min.', badgeType: 'ETD' }] })).stores[0]!.eta).toEqual({ minMinutes: 20, maxMinutes: 30 });
+  });
+
+  it('a store that is closed, too far, without couriers or unavailable is not delivering', () => {
+    expect(byName('Diana Apotheke').delivering).toBe(false); // STORE_CLOSED, "Geschlossen"
+    expect(byName('Suna Sushi').delivering).toBe(false); // TOO_FAR_TO_DELIVER
+    // every open store says NOT_ACCEPTING_ORDERS too: only isOrderable tells them apart
+    expect(byName('KIACHI').delivering).toBe(true);
+    const late = parseUberFeed(fx('feed-late-page.json')).stores;
+    expect(late.map((s) => s.delivering)).toEqual([false, false, false]); // "Currently unavailable"
+    expect(late.map((s) => s.eta)).toEqual([null, null, null]);
+  });
+
+  it('takes the deal from the first signpost that is not Uber One (trimmed; empty text is no deal)', () => {
+    expect(byName("McDonald's Titania Palast").deal).toBe('2 für 1 Deal');
+    expect(byName('Yo Shi Sushi Steglitz').deal).toBe('2 für 1 Deal'); // sent as " 2 für 1 Deal"
+    expect(byName('Any Sushi Berlin-Steglitz').deal).toBe('Kostenloser Artikel ab 30 €+');
+    expect(byName('KIACHI').deal).toBeNull();
+    expect(byName('Mitte Meer').deal).toBeNull(); // signposts: [{ text: '' }]
+    const s = parseUberFeed(one({ signposts: [{ text: 'Spare mit Uber One' }, { text: '20 % Rabatt' }] })).stores[0]!;
+    expect(s.deal).toBe('20 % Rabatt');
+  });
+
+  it('skips a store without a map position', () => {
+    expect(parseUberFeed(one({ mapMarker: null })).stores).toEqual([]);
+  });
+
+  it('reflects the paging flag and passes the next offset on', () => {
+    expect(parseUberFeed(feed)).toMatchObject({ more: true, next: 133 });
+    expect(parseUberFeed(fx('feed-late-page.json'))).toMatchObject({ more: true, next: 375 });
+    expect(parseUberFeed(one({})).more).toBe(false);
+    expect(parseUberFeed(one({}, undefined)).more).toBe(false);
+  });
+
+  it('throws a ParseError when feedItems is missing', () => {
+    expect(() => parseUberFeed({ data: {} })).toThrow(ParseError);
+  });
+});
+
+describe('looksLikeShop', () => {
+  it('knows shops by name', () => {
+    expect(looksLikeShop('Diana Apotheke', [])).toBe(true);
+    expect(looksLikeShop('REWE Schloßstraße', [])).toBe(true);
+    expect(looksLikeShop('Späti am Eck', [])).toBe(true);
+    expect(looksLikeShop('Flink Steglitz', [])).toBe(true);
+    expect(looksLikeShop('dm-drogerie markt', [])).toBe(true);
+    expect(looksLikeShop('Bio Company Steglitz', [])).toBe(true);
+    expect(looksLikeShop('Getränke Hoffmann', [])).toBe(true);
+    expect(looksLikeShop('Asia Markt', [])).toBe(true); // "Asia" is no food word on its own
+    expect(looksLikeShop('Vape Store', [])).toBe(true);
+  });
+
+  it("knows shops by Uber's sale signpost, in either language", () => {
+    expect(looksLikeShop('Mitte Laden', ['100+ Artikel im Angebot'])).toBe(true);
+    expect(looksLikeShop('Mitte Laden', ['100+ items on sale'])).toBe(true);
+    expect(looksLikeShop('Mitte Laden', ['2 für 1 Deal'])).toBe(false);
+  });
+
+  it('keeps restaurants: Markt/Store/Shop/Market/Kiosk/Drinks next to a food word are no shop', () => {
+    expect(looksLikeShop('Pizza Markt Grill', [])).toBe(false);
+    expect(looksLikeShop('Burger Store', [])).toBe(false);
+    expect(looksLikeShop('Saiko Sushi', [])).toBe(false);
+    expect(looksLikeShop('Döner Kiosk', [])).toBe(false);
+    expect(looksLikeShop('The Burger Shop', [])).toBe(false);
+    expect(looksLikeShop("McDonald's Titania Palast", [])).toBe(false);
+  });
+
+  it('matches whole words only', () => {
+    expect(looksLikeShop('Admiral Grill', [])).toBe(false); // "dm" inside a word
+    expect(looksLikeShop('Pennywise Pizza', [])).toBe(false);
+  });
+
+  it('keeps every shop word in one exported list', () => {
+    expect(SHOP_WORDS).toContain('apotheke');
+    expect(SHOP_WORDS).toContain('store');
   });
 });

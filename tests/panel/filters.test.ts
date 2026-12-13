@@ -111,3 +111,23 @@ describe('home-aware counts', () => {
     ]);
   });
 });
+
+describe('fadeElements / clearFades', () => {
+  it('fadeElements sets and clears data-wuc-fade and injects the style once', async () => {
+    const { fadeElements, clearFades } = await import('../../src/panel/filters');
+    document.head.innerHTML = '';
+    document.body.innerHTML = '<div id="a"></div><div id="b"></div>';
+    const a = document.getElementById('a')!;
+    const b = document.getElementById('b')!;
+    fadeElements(document, [[a, true], [b, false]]);
+    fadeElements(document, [[a, true], [b, true]]);
+    expect(a.hasAttribute('data-wuc-fade')).toBe(true);
+    expect(b.hasAttribute('data-wuc-fade')).toBe(true);
+    expect(document.head.querySelectorAll('style[data-wuc="filter-style"]')).toHaveLength(1);
+    fadeElements(document, [[b, false]]);
+    expect(b.hasAttribute('data-wuc-fade')).toBe(false);
+    clearFades(document);
+    expect(a.hasAttribute('data-wuc-fade')).toBe(false);
+    expect(document.head.querySelector('style[data-wuc="filter-style"]')).toBeNull();
+  });
+});

@@ -47,6 +47,14 @@ export function cartFromDraftOrders(json: unknown, storeUuid: string): UberCart 
   return { lines, totalCents: lines.length ? (total == null ? null : Math.round(total)) : null };
 }
 
+/** Number of unordered drafts in a draft-orders answer; null when `data.draftOrders` isn't an array. */
+export function countDrafts(json: unknown): number | null {
+  const data = isObj(json) ? json.data : null;
+  const drafts = isObj(data) ? data.draftOrders : null;
+  if (!Array.isArray(drafts)) return null;
+  return drafts.filter((d) => isObj(d) && (d.state === undefined || d.state === 'UNORDERED')).length;
+}
+
 const editedAt = (d: Record<string, unknown>): number => {
   const v = d.lastEditedAt;
   const t = typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : NaN;

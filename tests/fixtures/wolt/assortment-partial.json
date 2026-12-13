@@ -1,0 +1,1338 @@
+{
+ "loading_strategy": "full",
+ "categories": [
+  {
+   "id": "e214e37ad990ff86594f5f86",
+   "name": "Highlights",
+   "slug": "highlights-1",
+   "subcategories": [],
+   "item_ids": [
+    "9ef3f5fca48e26fb50dee14a",
+    "12caadbc143e2f5937274907",
+    "2754b28dd44460a50e830b2e",
+    "3f92665e29332be9f6bb2234",
+    "c85027d8b13f0defee5f6b9e",
+    "b63470edbd1e542629633452",
+    "e11455350ad73dfaa1115db0",
+    "4058ca358346f50af8b1a7fd",
+    "020658a21f2d7ef0d9c5e47b",
+    "75f4860a76b21ab5d72416b2",
+    "f12b06f2b4e3d82c1a5b3b0d",
+    "1131fae527b3077a8445e9e3",
+    "92c7a7c677fa6ceb40421186",
+    "7b6070914683e3fafafacd2a",
+    "45ce9a06b410b945fafa3385",
+    "b4f491329e30013c133e7aee",
+    "6955d47699928c8c9515eed3",
+    "6e7649f464a0d9ad960d4964",
+    "9a206d441a901163794dff06",
+    "16594de380e923cf903e312b",
+    "dc219feab29699d128d772c6",
+    "8c72b423a3db45dcee82fc22",
+    "56a04f49a5c780faf8147064"
+   ]
+  },
+  {
+   "id": "98f047f78c11a12c8389c00b",
+   "name": "McMenü®",
+   "slug": "mcmenu-2",
+   "subcategories": [],
+   "item_ids": [
+    "a5ac8b9e95a58dd385965ea9",
+    "5bdadf2335320b53d40a73e6",
+    "15552cc65d03fd5e6c527877",
+    "37c0456121f4d47fc411a043",
+    "f62a727f3da12d9aa24f6ef9",
+    "3fdaaa2e60b807859077ed72",
+    "531c048bc4eff4b6aff797b4",
+    "e7f8042b047860e4c9ca36e4",
+    "ffbe60196a1048d3597121ec",
+    "a964d572d4db49d6f59fecfd",
+    "a60074033f1cf586dcde18fd",
+    "695f091c748a1ea4cee8dec3",
+    "695f091c748a1ea4cee8dec5",
+    "695f091c748a1ea4cee8debd",
+    "6955d47699928c8c9515eefd",
+    "6955d47699928c8c9515ef05",
+    "695f091c748a1ea4cee8debf",
+    "6955d47699928c8c9515eeff",
+    "6955d47699928c8c9515ef09",
+    "6955d47699928c8c9515ef0b",
+    "6955d47699928c8c9515ef17",
+    "6955d47699928c8c9515ef19",
+    "71a83aeebdcf3b12d81b2ac6",
+    "81741c91948eb6a13a56b815"
+   ]
+  },
+  {
+   "id": "3ccc10fb28eaac716cc507ed",
+   "name": "McSmart Menü & Snacks",
+   "slug": "mcsmart-menu-snacks-3",
+   "subcategories": [],
+   "item_ids": [
+    "6955d47699928c8c9515ef1b",
+    "6955d47699928c8c9515ef1d",
+    "6955d47699928c8c9515ef1f",
+    "6955d47699928c8c9515ef21",
+    "6955d47699928c8c9515ef23",
+    "6955d47699928c8c9515ef25",
+    "6955d47699928c8c9515ef27",
+    "6955d47699928c8c9515ef29"
+   ]
+  },
+  {
+   "id": "92c162f03d7ad0fc96767f9f",
+   "name": "Bundle Deals",
+   "slug": "bundle-deals-4",
+   "subcategories": [],
+   "item_ids": [
+    "0ebcf040f0a57323a12daccf",
+    "3bbf489fcc4ee3d1e76552a2",
+    "72bcd1e634deebbfae5e9044",
+    "08ffb2823c9bf28dd5beaa92",
+    "f33b1d5f4287e41aeb9bf4d1",
+    "6955d47699928c8c9515ef2b",
+    "6955d47699928c8c9515ef2f",
+    "6955d47699928c8c9515ef33",
+    "6955d47699928c8c9515ef37",
+    "6955d47699928c8c9515ef3b",
+    "7e0725ae4d4c1b36ab28ff48",
+    "acb64fff0265e66ae740d6b7",
+    "d735a946a3215f1832fb149a",
+    "7d9b61efd8cbcf3d9ba420a0"
+   ]
+  },
+  {
+   "id": "7743d75d8051bfe4167ad4a0",
+   "name": "Burger",
+   "slug": "burger-5",
+   "subcategories": [],
+   "item_ids": [
+    "9ef3f5fca48e26fb50dee14a",
+    "12caadbc143e2f5937274907",
+    "2754b28dd44460a50e830b2e",
+    "3f92665e29332be9f6bb2234",
+    "c85027d8b13f0defee5f6b9e",
+    "b63470edbd1e542629633452",
+    "e11455350ad73dfaa1115db0",
+    "db96c14da89fdd5f4735b1d4",
+    "bcf08e35d25728e9083551ee",
+    "5fd7b2b94791b6bdd3ef4392",
+    "6955d47699928c8c9515eed9",
+    "695f091c748a1ea4cee8decb",
+    "695f091c748a1ea4cee8dea7",
+    "695f091c748a1ea4cee8ded1",
+    "6955d47699928c8c9515ef4d",
+    "6955d47699928c8c9515ef4f",
+    "69671ea5ff087f182a3c71ac",
+    "6955d47699928c8c9515ef55",
+    "6955d47699928c8c9515ef5b",
+    "6955d47699928c8c9515ef5d",
+    "6955d47699928c8c9515ef1d",
+    "6955d47699928c8c9515ef1b",
+    "6955d47699928c8c9515ef63",
+    "6955d47699928c8c9515ef1f"
+   ]
+  },
+  {
+   "id": "d654c9792946badb98ac9d00",
+   "name": "McWrap®",
+   "slug": "mcwrap-6",
+   "subcategories": [],
+   "item_ids": [
+    "6955d47699928c8c9515eedf",
+    "4058ca358346f50af8b1a7fd",
+    "695f091c748a1ea4cee8ded7"
+   ]
+  },
+  {
+   "id": "ae512f6a3d2a30592031a375",
+   "name": "Veggie & Plant-Based",
+   "slug": "veggie-plant-based-7",
+   "subcategories": [],
+   "item_ids": [
+    "e11455350ad73dfaa1115db0",
+    "695f091c748a1ea4cee8ded1",
+    "695f091c748a1ea4cee8ded7",
+    "c3d1314bcfc2af2decf7dcc0",
+    "8c37e54ee35266f9d02ca2f7",
+    "0e2feacb3244d6bf2e2ed260",
+    "695f091c748a1ea4cee8def7"
+   ]
+  },
+  {
+   "id": "a44ee7be42af5a63b8cf47a3",
+   "name": "McNuggets® & Fingerfood",
+   "slug": "mcnuggets-fingerfood-8",
+   "subcategories": [],
+   "item_ids": [
+    "020658a21f2d7ef0d9c5e47b",
+    "75f4860a76b21ab5d72416b2",
+    "f12b06f2b4e3d82c1a5b3b0d",
+    "41f4996afebd6d11c8d7d0c7",
+    "4babb58cb11ea3c2ceedceff",
+    "00f9141f112936a82dec4941",
+    "6955d47699928c8c9515ef7d",
+    "6955d47699928c8c9515ef7f",
+    "6955d47699928c8c9515ef81",
+    "c3d1314bcfc2af2decf7dcc0",
+    "8c37e54ee35266f9d02ca2f7",
+    "0e2feacb3244d6bf2e2ed260"
+   ]
+  },
+  {
+   "id": "4dd8c0e034add1e64c248e66",
+   "name": "Happy Meal®",
+   "slug": "happy-meal-9",
+   "subcategories": [],
+   "item_ids": [
+    "6955d47699928c8c9515ef89",
+    "6955d47699928c8c9515ef8b",
+    "2a9924ca79964ada296b96d1",
+    "6955d47699928c8c9515ef8f"
+   ]
+  },
+  {
+   "id": "b28c6289cd498a935c66945d",
+   "name": "Beilagen & Extras",
+   "slug": "beilagen-extras-10",
+   "subcategories": [],
+   "item_ids": [
+    "b4f491329e30013c133e7aee",
+    "6e7649f464a0d9ad960d4964",
+    "6955d47699928c8c9515eed3",
+    "6955d47699928c8c9515ef21",
+    "6955d47699928c8c9515ef23",
+    "6955d47699928c8c9515ef25",
+    "695f091c748a1ea4cee8def7",
+    "6955d47699928c8c9515eee3",
+    "6955d47699928c8c9515ef9f",
+    "404ee7e531d39b4b977e8b11",
+    "6955d47699928c8c9515efa5",
+    "6955d47699928c8c9515efa7",
+    "6955d47699928c8c9515efa9",
+    "6955d47699928c8c9515efab",
+    "6955d47699928c8c9515efad",
+    "6955d47699928c8c9515efaf",
+    "6955d47699928c8c9515efb1",
+    "6955d47699928c8c9515efb3",
+    "6955d47699928c8c9515efb5",
+    "6955d47699928c8c9515efb7"
+   ]
+  },
+  {
+   "id": "63edf59a4b73120c7e433a12",
+   "name": "Getränke",
+   "slug": "getranke-11",
+   "subcategories": [],
+   "item_ids": [
+    "1131fae527b3077a8445e9e3",
+    "92c7a7c677fa6ceb40421186",
+    "7b6070914683e3fafafacd2a",
+    "45ce9a06b410b945fafa3385",
+    "a9ab1b4abeecd77f62690d07",
+    "eeed9d757f41659f7723408a",
+    "4182ed159c0fe9c72b272f5a",
+    "f42286190d18cc13441d280c",
+    "f0e28cab5b734857e4aa2770",
+    "c09cfdb681643213c56a417e",
+    "d44bf43668a6cc2bd1ff88e6",
+    "0cfe9831bd060c74ea92adf3",
+    "05815ffd2b0412fb046c42dc",
+    "a56587ed8842615512eead29",
+    "1a7dff24be799233b61a9534",
+    "f80c83ec4079cfe7507d615d",
+    "640c8d1aa7ca66ce5979f3d8",
+    "c9eb7ddf81d24775bb9d6ed3",
+    "cdd4c96a02386b92e7cab64c",
+    "fa54508d715b69c4ed77e987",
+    "8c7b3681f6b712c857b401e7",
+    "98a0bf3935b4805cf667c637",
+    "989d184966d512e44a4caf95",
+    "d73e4d9322f8e670b1b153a4",
+    "2115c4696f364c48a534e138",
+    "d2cd0664d25e0157bd885030",
+    "8650f328653171ce35da4f0f",
+    "e451df6d4a5589ae2fa60d6e",
+    "39fa1e0830c9ccb8ed635f4d",
+    "57829037f97b375de1feeca7",
+    "98e3f536146c991f46b54370",
+    "f667e3a1363c560f5bee6a83",
+    "1410bbabd1fdff73f0c6dd79",
+    "b626d3e3483e0e340db57fb4",
+    "11d95ec608eabdb84f25036d",
+    "0aa07fa69bb3471c967f58a2",
+    "5249182ebe08b8d5d30dab09",
+    "9d845757fbf110386dae0a40",
+    "5abf818d8d601c1a39103862",
+    "2b2ca2e1c5da541c12fa5f39",
+    "adf45c9e6792034b8445ee3b",
+    "3f1e3fe95d82232d8127c065",
+    "e93f130aa4b79f6f18ae46f6",
+    "412dd24def5f60dc53d93b97",
+    "564f7f4998cac181a45714d1",
+    "1d19d8d87f611b6b130dc197",
+    "338fe2bae97e1d74f3d2c512",
+    "b76e4424156a384b71a07328",
+    "d3fcfb9b4b33f83d1482214f",
+    "596636aadad7947879b07d8a",
+    "5a23a908d594be1db4c8ebc7",
+    "013bb27b95010bc1139eeef4",
+    "92ce2096e58d2fb3e8b12ea0",
+    "86a059361ce26ce0bdf1c9ee",
+    "f4a169ddaec6701a79f8b3be",
+    "4e59f7f0c31ae760c6ab1c44",
+    "0bbd6ba5be8f570dbc657c14",
+    "0bcbac3be10dc31e8893f152",
+    "2aabe5ee0684e7a5006cedc7",
+    "b80dbc14eed8bd20ebeee766",
+    "5170700a07637943bbe6e32b",
+    "5d77ed4b9f4f7c7e8e88fa4e",
+    "3fee5b7fbeda218f5d16acf3",
+    "306803d5365b7f5c0743ac0c",
+    "59e70e0389bdbe1e78ccc4d1",
+    "6efeabf013737df09951050a",
+    "81c5d892538b74a74aa447df",
+    "06bc2f3dc69687ccf58a8ca9",
+    "87170a11e0e3fbaad3b92038",
+    "2f7fc64903044ee00bf130c8",
+    "8d3dff73211550bed03159f7",
+    "33aa0ee4ad2752cdc6001e0e",
+    "f5fcff42e181a5b39c2e6cc7",
+    "f1e362f781f16ea89a6465fa",
+    "606ca35d56fa906788011496",
+    "4e36e5089fe7f42e86a9c6c4",
+    "c53a266af87421d9fc6a116a",
+    "b0d81ad85bcd26b73fcc89db",
+    "32e27ba052b6d145d24d2ca1",
+    "41a249a6a7cea8741e37858d",
+    "eb8ae66a22090579eaf25d9e",
+    "5881db52d3305d7a9900ff1d",
+    "d07dd529422e20f9be5c986c",
+    "a50187eca771d48eb47bf6b4",
+    "820d2048b48a7ec4ef75b9fc",
+    "6955d47699928c8c9515efc7",
+    "32ab34fe8f86b8bc86c8ed68",
+    "6955d47699928c8c9515efc9"
+   ]
+  },
+  {
+   "id": "6ddce7d5998e922efd612066",
+   "name": "Desserts ",
+   "slug": "desserts-12",
+   "subcategories": [],
+   "item_ids": [
+    "9a206d441a901163794dff06",
+    "16594de380e923cf903e312b",
+    "dc219feab29699d128d772c6",
+    "8c72b423a3db45dcee82fc22",
+    "6955d47699928c8c9515ef27",
+    "6955d47699928c8c9515ef29",
+    "56a04f49a5c780faf8147064",
+    "6955d47699928c8c9515efe1",
+    "1ea0f5265b1f47cf81dfd08b",
+    "8f5fdd30cada1a488b79f053",
+    "f696216e2f063d5000bb681f",
+    "6955d47699928c8c9515efe3",
+    "6955d47699928c8c9515efe9",
+    "768064add2bac450a863c870",
+    "f8beef15e954cb70c77d860b",
+    "aa8e56f2c70ddfb3dcd8c50f",
+    "6955d47699928c8c9515eee7",
+    "6955d47699928c8c9515f015",
+    "c678128b1b27c6b1d8ef1f6e",
+    "69c3392733c0594277961c65",
+    "6955d47699928c8c9515f01b",
+    "6955d47699928c8c9515eff9",
+    "aaddabe35a889d53753da8f2",
+    "6955d47699928c8c9515eee9",
+    "6955d47699928c8c9515eeed",
+    "6955d47699928c8c9515f005",
+    "6955d47699928c8c9515efdb",
+    "6955d47699928c8c9515efdd"
+   ]
+  },
+  {
+   "id": "a45c60b1ebb8771d61708c10",
+   "name": "McCafé®",
+   "slug": "mccafe-13",
+   "subcategories": [],
+   "item_ids": [
+    "1131fae527b3077a8445e9e3",
+    "92c7a7c677fa6ceb40421186",
+    "7b6070914683e3fafafacd2a",
+    "45ce9a06b410b945fafa3385",
+    "a9ab1b4abeecd77f62690d07",
+    "eeed9d757f41659f7723408a",
+    "4182ed159c0fe9c72b272f5a",
+    "f42286190d18cc13441d280c",
+    "f0e28cab5b734857e4aa2770",
+    "c09cfdb681643213c56a417e",
+    "d44bf43668a6cc2bd1ff88e6",
+    "0cfe9831bd060c74ea92adf3",
+    "05815ffd2b0412fb046c42dc",
+    "a56587ed8842615512eead29",
+    "1a7dff24be799233b61a9534",
+    "f80c83ec4079cfe7507d615d",
+    "640c8d1aa7ca66ce5979f3d8",
+    "c9eb7ddf81d24775bb9d6ed3",
+    "cdd4c96a02386b92e7cab64c",
+    "fa54508d715b69c4ed77e987",
+    "8c7b3681f6b712c857b401e7",
+    "98a0bf3935b4805cf667c637",
+    "989d184966d512e44a4caf95",
+    "d73e4d9322f8e670b1b153a4",
+    "2115c4696f364c48a534e138",
+    "d2cd0664d25e0157bd885030",
+    "8650f328653171ce35da4f0f",
+    "e451df6d4a5589ae2fa60d6e",
+    "39fa1e0830c9ccb8ed635f4d",
+    "57829037f97b375de1feeca7",
+    "98e3f536146c991f46b54370",
+    "f667e3a1363c560f5bee6a83",
+    "1410bbabd1fdff73f0c6dd79",
+    "b626d3e3483e0e340db57fb4",
+    "11d95ec608eabdb84f25036d",
+    "0aa07fa69bb3471c967f58a2",
+    "1ea0f5265b1f47cf81dfd08b",
+    "8f5fdd30cada1a488b79f053",
+    "f696216e2f063d5000bb681f",
+    "6955d47699928c8c9515efe3",
+    "6955d47699928c8c9515efe9",
+    "768064add2bac450a863c870",
+    "f8beef15e954cb70c77d860b",
+    "aa8e56f2c70ddfb3dcd8c50f",
+    "6955d47699928c8c9515eee7",
+    "6955d47699928c8c9515f015",
+    "c678128b1b27c6b1d8ef1f6e",
+    "69c3392733c0594277961c65",
+    "6955d47699928c8c9515f01b",
+    "6955d47699928c8c9515eff9",
+    "aaddabe35a889d53753da8f2",
+    "6955d47699928c8c9515eee9",
+    "6955d47699928c8c9515f017",
+    "6955d47699928c8c9515eeed",
+    "6955d47699928c8c9515f005"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "00f9141f112936a82dec4941",
+   "name": "3 McWings",
+   "price": 429,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "013bb27b95010bc1139eeef4",
+   "name": "Mezzo Mix® 0,5l Mehrweg",
+   "price": 679,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "06bc2f3dc69687ccf58a8ca9",
+   "name": "Sprite® Zero Sugar 0,4l",
+   "price": 389,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "08ffb2823c9bf28dd5beaa92",
+   "name": "Doppelpack Menü",
+   "price": 1699,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "0bbd6ba5be8f570dbc657c14",
+   "name": "Lipton Ice Tea Zero Peach 0,25l",
+   "price": 349,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "0bcbac3be10dc31e8893f152",
+   "name": "Lipton Ice Tea Zero Peach 0,5l Mehrweg",
+   "price": 679,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "0ebcf040f0a57323a12daccf",
+   "name": "Big Rösti Sharing Bundle",
+   "price": 2399,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "15552cc65d03fd5e6c527877",
+   "name": "Big Rösti Alpenwinter McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "1d19d8d87f611b6b130dc197",
+   "name": "Coca-Cola® Zero Sugar 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "2a9924ca79964ada296b96d1",
+   "name": "4 McPlant® Nuggets Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "2aabe5ee0684e7a5006cedc7",
+   "name": "Lipton Ice Tea Zero Peach 0,4l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "2b2ca2e1c5da541c12fa5f39",
+   "name": "Coca-Cola® 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "2f7fc64903044ee00bf130c8",
+   "name": "Sprite® Zero Sugar 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "306803d5365b7f5c0743ac0c",
+   "name": "Fanta® 0,5l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "32ab34fe8f86b8bc86c8ed68",
+   "name": "Red Bull Zero 0,25l EINWEG",
+   "price": 444,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "32e27ba052b6d145d24d2ca1",
+   "name": "Wasser sprudel 0,5l",
+   "price": 359,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "338fe2bae97e1d74f3d2c512",
+   "name": "Coca-Cola® Zero Sugar 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "33aa0ee4ad2752cdc6001e0e",
+   "name": "Sprite® Zero Sugar 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "37c0456121f4d47fc411a043",
+   "name": "Big Rösti Chicken McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "3bbf489fcc4ee3d1e76552a2",
+   "name": "Big Rösti For Two Bundle",
+   "price": 2799,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "3f1e3fe95d82232d8127c065",
+   "name": "Coca-Cola® 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "3fdaaa2e60b807859077ed72",
+   "name": "McVeggie® Honig-Senf McMenü®",
+   "price": 1449,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "3fee5b7fbeda218f5d16acf3",
+   "name": "Fanta® 0,25l",
+   "price": 299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "404ee7e531d39b4b977e8b11",
+   "name": "Hüttengaudi Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "412dd24def5f60dc53d93b97",
+   "name": "Coca-Cola® Zero Sugar 0,4l",
+   "price": 389,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "41a249a6a7cea8741e37858d",
+   "name": "Wasser sprudel 0,4l",
+   "price": 319,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "41f4996afebd6d11c8d7d0c7",
+   "name": "Chicken Box",
+   "price": 1769,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "4babb58cb11ea3c2ceedceff",
+   "name": "5 McWings",
+   "price": 719,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "4e36e5089fe7f42e86a9c6c4",
+   "name": "Wasser still 0,5l Mehrweg",
+   "price": 559,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "4e59f7f0c31ae760c6ab1c44",
+   "name": "Lipton Ice Tea Zero Peach 0,4l ",
+   "price": 439,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5170700a07637943bbe6e32b",
+   "name": "Fanta® 0,5l",
+   "price": 599,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5249182ebe08b8d5d30dab09",
+   "name": "Coca-Cola® 0,5l",
+   "price": 599,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "531c048bc4eff4b6aff797b4",
+   "name": "McWrap® Chicken & Bacon McMenü®",
+   "price": 1499,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "564f7f4998cac181a45714d1",
+   "name": "Coca-Cola® Zero Sugar 0,25l",
+   "price": 299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5881db52d3305d7a9900ff1d",
+   "name": "Wasser sprudel 0,5l Mehrweg",
+   "price": 559,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "596636aadad7947879b07d8a",
+   "name": "Mezzo Mix® 0,4l",
+   "price": 439,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "59e70e0389bdbe1e78ccc4d1",
+   "name": "Fanta® 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5a23a908d594be1db4c8ebc7",
+   "name": "Mezzo Mix® 0,25l",
+   "price": 349,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5abf818d8d601c1a39103862",
+   "name": "Coca-Cola® 0,25l",
+   "price": 299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5bdadf2335320b53d40a73e6",
+   "name": "Big Rösti McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5d77ed4b9f4f7c7e8e88fa4e",
+   "name": "Fanta® 0,4l",
+   "price": 389,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "5fd7b2b94791b6bdd3ef4392",
+   "name": "Fish Filet Classic ",
+   "price": 599,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "606ca35d56fa906788011496",
+   "name": "Wasser still 0,25l",
+   "price": 229,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515eed9",
+   "name": "McCrispy®",
+   "price": 989,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515eedf",
+   "name": "McWrap® Chicken Honig-Senf",
+   "price": 629,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515eee3",
+   "name": "Big Chicken Salad",
+   "price": 789,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515eefd",
+   "name": "McCrispy® McMenü®",
+   "price": 1399,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515eeff",
+   "name": "Big Mac® McMenü®",
+   "price": 1459,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef05",
+   "name": "McWrap® Chicken Honig-Senf McMenü®",
+   "price": 1309,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef09",
+   "name": "Hamburger Royal TS McMenü®",
+   "price": 1479,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef0b",
+   "name": "Hamburger Royal Cheese McMenü®",
+   "price": 1389,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef17",
+   "name": "9 Chicken McNuggets® McMenü®",
+   "price": 1429,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef19",
+   "name": "6 Chicken McNuggets® McMenü®",
+   "price": 1379,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef2b",
+   "name": "Friends Party Bundle",
+   "price": 3199,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef2f",
+   "name": "Family Bundle",
+   "price": 3499,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef33",
+   "name": "Premium Bundle",
+   "price": 3399,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef37",
+   "name": "Friends Bundle",
+   "price": 4299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef3b",
+   "name": "Couple Bundle",
+   "price": 2999,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef4d",
+   "name": "Big Mac®",
+   "price": 999,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef4f",
+   "name": "Hamburger Royal TS",
+   "price": 1019,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef55",
+   "name": "Double Beef Classic",
+   "price": 829,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef5b",
+   "name": "McDouble® Chili Cheese",
+   "price": 639,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef5d",
+   "name": "Double Cheeseburger",
+   "price": 629,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef63",
+   "name": "Double Chickenburger",
+   "price": 629,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef7d",
+   "name": "20 Chicken McNuggets®",
+   "price": 1699,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef7f",
+   "name": "9 Chicken McNuggets®",
+   "price": 1049,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef81",
+   "name": "6 Chicken McNuggets®",
+   "price": 849,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef89",
+   "name": "Cheeseburger Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef8b",
+   "name": "Hamburger Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef8f",
+   "name": "4 Chicken McNuggets® Happy Meal®",
+   "price": 649,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515ef9f",
+   "name": "Snack Salad",
+   "price": 489,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efa5",
+   "name": "Sweet Chili Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efa7",
+   "name": "Sour Cream-Schnittlauch Dip 25ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efa9",
+   "name": "Ketchup 20ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efab",
+   "name": "Mayonnaise 20ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efad",
+   "name": "Curry Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efaf",
+   "name": "Süßsauer Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb1",
+   "name": "Barbecue Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb3",
+   "name": "Senf Sauce 25ml",
+   "price": 99,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb5",
+   "name": "Balsamico Dressing 30ml",
+   "price": 60,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efb7",
+   "name": "Honig-Senf Dressing 50ml",
+   "price": 119,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efc7",
+   "name": "Orangensaft 0,25l EINWEG",
+   "price": 464,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efc9",
+   "name": "Red Bull 0,25l EINWEG",
+   "price": 524,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efdb",
+   "name": "Bio Apfeltüte 60g",
+   "price": 289,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efdd",
+   "name": "Frucht-Quatsch 80g",
+   "price": 299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515efe1",
+   "name": "Heiße Apfeltasche",
+   "price": 299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6955d47699928c8c9515f017",
+   "name": "Buttercroissant",
+   "price": 299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8dea7",
+   "name": "Double Hamburger Royal Cheese",
+   "price": 1079,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8debd",
+   "name": "McVeggie® TS McMenü®",
+   "price": 1449,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8debf",
+   "name": "McWrap® Veggie Honig-Senf McMenü®",
+   "price": 1309,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8dec3",
+   "name": "Double Hamburger Royal TS McMenü®",
+   "price": 1669,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8dec5",
+   "name": "Double Hamburger Royal Cheese McMenü®",
+   "price": 1669,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "695f091c748a1ea4cee8decb",
+   "name": "Double Hamburger Royal TS",
+   "price": 1099,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "69671ea5ff087f182a3c71ac",
+   "name": "Hamburger Royal Cheese",
+   "price": 929,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "6efeabf013737df09951050a",
+   "name": "Fanta® 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "71a83aeebdcf3b12d81b2ac6",
+   "name": "9 McPlant® Nuggets McMenü®",
+   "price": 1429,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "72bcd1e634deebbfae5e9044",
+   "name": "Chicken Lovers Bundle",
+   "price": 2499,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "7d9b61efd8cbcf3d9ba420a0",
+   "name": "Family Menu mit 4 Plant McNuggets®",
+   "price": 2699,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "7e0725ae4d4c1b36ab28ff48",
+   "name": "Family Menu mit Hamburger",
+   "price": 2699,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "81741c91948eb6a13a56b815",
+   "name": "6 McPlant® Nuggets McMenü®",
+   "price": 1379,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "81c5d892538b74a74aa447df",
+   "name": "Sprite® Zero Sugar 0,5l",
+   "price": 439,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "820d2048b48a7ec4ef75b9fc",
+   "name": "Lift Apfelschorle 0,5l EINWEG",
+   "price": 504,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "86a059361ce26ce0bdf1c9ee",
+   "name": "Mezzo Mix® 0,25l Mehrweg",
+   "price": 549,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "87170a11e0e3fbaad3b92038",
+   "name": "Sprite® Zero Sugar 0,25l",
+   "price": 299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "8d3dff73211550bed03159f7",
+   "name": "Sprite® Zero Sugar 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "92ce2096e58d2fb3e8b12ea0",
+   "name": "Mezzo Mix® 0,4l Mehrweg",
+   "price": 639,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "9d845757fbf110386dae0a40",
+   "name": "Coca-Cola® 0,4l",
+   "price": 389,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "a50187eca771d48eb47bf6b4",
+   "name": "Wasser sprudel 0,25l Mehrweg",
+   "price": 429,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "a5ac8b9e95a58dd385965ea9",
+   "name": "McCrispy® Truffle Style McMenü®",
+   "price": 1649,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "a60074033f1cf586dcde18fd",
+   "name": "5 McWings McMenü®",
+   "price": 1279,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "a964d572d4db49d6f59fecfd",
+   "name": "Fish Filet Classic McMenü®",
+   "price": 1299,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "acb64fff0265e66ae740d6b7",
+   "name": "Family Menu mit Cheeseburger",
+   "price": 2699,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "adf45c9e6792034b8445ee3b",
+   "name": "Coca-Cola® 0,4l Mehrweg",
+   "price": 589,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "b0d81ad85bcd26b73fcc89db",
+   "name": "Wasser still 0,25l Mehrweg",
+   "price": 429,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "b76e4424156a384b71a07328",
+   "name": "Coca-Cola® Zero Sugar 0,25l Mehrweg",
+   "price": 499,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "b80dbc14eed8bd20ebeee766",
+   "name": "Lipton Ice Tea Zero Peach 0,25l Mehrweg",
+   "price": 549,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "bcf08e35d25728e9083551ee",
+   "name": "McChicken® Bacon Deluxe",
+   "price": 799,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "c53a266af87421d9fc6a116a",
+   "name": "Wasser still 0,4l Mehrweg",
+   "price": 519,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "d07dd529422e20f9be5c986c",
+   "name": "Wasser sprudel 0,4l Mehrweg",
+   "price": 519,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "d3fcfb9b4b33f83d1482214f",
+   "name": "Mezzo Mix® 0,5l",
+   "price": 479,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "d735a946a3215f1832fb149a",
+   "name": "Family Menu mit 4 Chicken McNuggets®",
+   "price": 2699,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "db96c14da89fdd5f4735b1d4",
+   "name": "McChicken® ",
+   "price": 659,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "e7f8042b047860e4c9ca36e4",
+   "name": "McChicken® McMenü®",
+   "price": 1159,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "e93f130aa4b79f6f18ae46f6",
+   "name": "Coca-Cola® Zero Sugar 0,5l",
+   "price": 439,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "eb8ae66a22090579eaf25d9e",
+   "name": "Wasser sprudel 0,25l",
+   "price": 229,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "f1e362f781f16ea89a6465fa",
+   "name": "Wasser still 0,4l",
+   "price": 319,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "f33b1d5f4287e41aeb9bf4d1",
+   "name": "Doppelpack Menü + McFlurry®",
+   "price": 1899,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "f4a169ddaec6701a79f8b3be",
+   "name": "Lipton Ice Tea Zero Peach 0,5l",
+   "price": 479,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "f5fcff42e181a5b39c2e6cc7",
+   "name": "Wasser still 0,5l",
+   "price": 359,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "f62a727f3da12d9aa24f6ef9",
+   "name": "Big Rösti No Bacon McMenü®",
+   "price": 1879,
+   "original_price": null,
+   "disabled_info": null
+  },
+  {
+   "id": "ffbe60196a1048d3597121ec",
+   "name": "McChicken® Bacon Deluxe McMenü®",
+   "price": 1299,
+   "original_price": null,
+   "disabled_info": null
+  }
+ ]
+}

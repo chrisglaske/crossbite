@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEADS_UP_KEY, HEADS_UP_MAX_AGE_MS, cartsMatch, headsUpFor, headsUpStore, type HeadsUpEntry } from '../src/headsUp';
+import { HEADS_UP_KEY, HEADS_UP_MAX_AGE_MS, cartsMatch, checkoutComparison, headsUpFor, headsUpStore, orderSavingCents, type HeadsUpEntry } from '../src/headsUp';
 
 const lines = [
   { name: 'Big Mac', qty: 2 },
@@ -33,7 +33,11 @@ describe('cartsMatch', () => {
 describe('headsUpFor', () => {
   const now = 1_000 + 5 * 60_000;
   it('returns the view when fresh, cheaper on Uber and the carts match', () =>
-    expect(headsUpFor(entry(), lines, now)).toEqual({ verdict: 'uber', savingsCents: 150, exact: true, basis: 'all-in', home: 'wolt', awayUrl: 'https://www.ubereats.com/store/x' }));
+    expect(headsUpFor(entry(), lines, now)).toEqual({ verdict: 'uber', savingsCents: 150, exact: true, basis: 'all-in', home: 'wolt', awayUrl: 'https://www.ubereats.com/store/x', approx: false }));
+  it('carries approx into the view (missing = false)', () => {
+    expect(headsUpFor(entry({ approx: true }), lines, now)!.approx).toBe(true);
+    expect(headsUpFor(entry(), lines, now)!.approx).toBe(false);
+  });
   describe("the checkout's store name (Uber checkout)", () => {
     const named = entry({ storeName: "McDonald's Titania Palast" });
     it('shows the note when the store name matches, ignoring case, accents and spacing', () => {
@@ -63,7 +67,7 @@ describe('headsUpFor', () => {
   it.each(['incomplete', 'empty'] as const)('is null for verdict %s', (verdict) =>
     expect(headsUpFor(entry({ verdict }), lines, now)).toBeNull());
   it('passes a same verdict through with zero savings', () =>
-    expect(headsUpFor(entry({ verdict: 'same', savingsCents: 0 }), lines, now)).toEqual({ verdict: 'same', savingsCents: 0, exact: true, basis: 'all-in', home: 'wolt', awayUrl: 'https://www.ubereats.com/store/x' }));
+    expect(headsUpFor(entry({ verdict: 'same', savingsCents: 0 }), lines, now)).toEqual({ verdict: 'same', savingsCents: 0, exact: true, basis: 'all-in', home: 'wolt', awayUrl: 'https://www.ubereats.com/store/x', approx: false }));
   it('shows a wolt verdict with the absolute saving', () =>
     expect(headsUpFor(entry({ verdict: 'wolt', savingsCents: -150 }), lines, now)).toMatchObject({ verdict: 'wolt', savingsCents: 150 }));
   it('is null for a wolt verdict with savings of zero or more', () => {
@@ -158,5 +162,30 @@ describe('headsUpStore', () => {
     expect(await store.recall('wolt:mcd')).toBeNull();
     await store.remember(fresh);
     expect(await store.recall('wolt:mcd')).toEqual(entry());
+  });
+});
+
+describe('checkoutComparison', () => {
+  it('checkoutComparison ignores dismissed but keeps every other rule', () => {
+    const e = entry({ dismissed: true });
+    expect(checkoutComparison(e, e.lines, e.at + 1)).toBe(e);
+    expect(headsUpFor(e, e.lines, e.at + 1)).toBeNull();
+    expect(checkoutComparison(e, [{ name: 'Other', qty: 1 }], e.at + 1)).toBeNull();
+    expect(checkoutComparison(e, e.lines, e.at + HEADS_UP_MAX_AGE_MS)).toBeNull();
+    expect(checkoutComparison(entry({ verdict: 'incomplete' }), e.lines, e.at)).toBeNull();
+    expect(checkoutComparison(e, e.lines, e.at, 'Another store')).toBeNull();
+    expect(checkoutComparison(entry({ storeName: 'Store' }), e.lines, e.at, 'Store')).not.toBeNull();
+    expect(checkoutComparison(null, e.lines, e.at)).toBeNull();
+    expect(checkoutComparison(e, null, e.at)).toBeNull();
+  });
+});
+
+describe('orderSavingCents', () => {
+  it('orderSavingCents signs the saving from the app ordered on', () => {
+    expect(orderSavingCents(entry({ home: 'uber', verdict: 'uber', savingsCents: 230 }))).toBe(230);
+    expect(orderSavingCents(entry({ home: 'wolt', verdict: 'uber', savingsCents: 230 }))).toBe(-230);
+    expect(orderSavingCents(entry({ home: 'wolt', verdict: 'wolt', savingsCents: -150 }))).toBe(150);
+    expect(orderSavingCents(entry({ home: 'uber', verdict: 'wolt', savingsCents: -150 }))).toBe(-150);
+    expect(orderSavingCents(entry({ verdict: 'same', savingsCents: 0 }))).toBe(0);
   });
 });
