@@ -1,5 +1,5 @@
 name: Bug report
-description: A wrong price, a missing tag, or something that breaks
+description: A wrong price, a missing tag or badge, or something that breaks
 labels: [bug]
 body:
   - type: markdown
@@ -9,7 +9,7 @@ body:
   - type: input
     id: restaurant
     attributes:
-      label: Wolt restaurant link
+      label: Restaurant link (Wolt or Uber Eats)
       placeholder: https://wolt.com/en/deu/berlin/restaurant/...
     validations:
       required: true
@@ -20,14 +20,20 @@ body:
       description: For a price, name the item and what each app actually charges.
     validations:
       required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from Crossbite
+      description: "Open Crossbite's settings (the gear in the Crossbite panel), find **Is Crossbite working?**, click **Copy report for GitHub** and paste it here. It holds no addresses, names or order details."
+      render: text
   - type: input
     id: version
     attributes:
       label: Crossbite version
-      description: Shown on the extension's card in chrome://extensions
-      placeholder: 0.1.0
+      description: Shown at the bottom of Crossbite's settings page and on its card in chrome://extensions
+      placeholder: 1.0.0
   - type: dropdown
     id: lang
     attributes:
-      label: Wolt language
+      label: Page language
       options: [English, Deutsch, Other]
