@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/menu-and-widget.png" alt="A McDonald's menu on Wolt in dark mode. Every burger has a Crossbite tag saying Uber Eats charges the same, and the Crossbite card at the right compares a three-item order: about the same total on both apps, with Wolt's delivery 25–35 min against Uber Eats' 61–90 min" width="900">
+  <img src="assets/screenshots/menu-and-widget.png" alt="The PIA Beef Kebab menu on Wolt in dark mode. Crossbite tags put the Uber Eats price next to each Wolt price: Döner im Brot €9.90 on Wolt against €13.90 on Uber Eats, Dürüm-Döner €8.72 with Wolt's 20% off against €10.90, Döner-Bowl €13.52 with 20% off against €19.90, a few items the same and Soßenbrot not on Uber Eats. The Crossbite card at the right sums up the menu: 10 items cheaper on Wolt, Wolt faster at 70–80 min against Uber Eats' 85–117 min" width="900">
 </p>
 
 Crossbite is a Chrome extension for people who order on Wolt and Uber Eats and wonder which one is cheaper.
@@ -102,6 +102,9 @@ A small widget at the bottom right opens into a card:
   [Crossbite panel](#the-crossbite-panel); ★ shows it's starred, on both apps. A star also keeps the restaurant
   paired with the branch it showed when you starred it, on both apps and in the list badges (a branch you picked
   with **Change** still wins). Click it again to remove the star.
+
+With nothing in your cart, the card sums up the menu instead, such as "On this menu: 10 cheaper on Wolt", with
+both apps' delivery times and delivery fees.
 
 On an Uber Eats restaurant that isn't on Wolt nearby, the widget stays a small "Not on Wolt" pill.
 
