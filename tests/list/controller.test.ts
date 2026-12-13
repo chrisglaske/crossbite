@@ -48,8 +48,9 @@ const ALSO = (): ListResult => match();
 
 type Pending = { req: ListBadgesRequest; resolve(r: ListBadgesResponse): void; reject(e: unknown): void };
 
-function harness(o: { url?: string; settings?: Settings | null; answer?: (req: ListBadgesRequest) => ListBadgesResponse | null; woltAddr?: { lat: number; lon: number } | null } = {}) {
+function harness(o: { url?: string; settings?: Settings | null; answer?: (req: ListBadgesRequest) => ListBadgesResponse | null; woltAddr?: { lat: number; lon: number } | null; theme?: () => 'light' | 'dark' } = {}) {
   const urlCbs: ((u: string) => void)[] = [];
+  const themeCbs: (() => void)[] = [];
   const pageCbs: (() => void)[] = [];
   const sent: Pending[] = [];
   let settingsCb: ((s: Settings) => void) | null = null;
@@ -72,7 +73,8 @@ function harness(o: { url?: string; settings?: Settings | null; answer?: (req: L
       }),
     settings: settings ? { load: async () => settings, onChange: (cb) => void (settingsCb = cb) } : null,
     lang: (): Lang => 'en',
-    theme: () => 'light',
+    theme: o.theme ?? (() => 'light'),
+    onThemeChange: (cb) => void themeCbs.push(cb),
     woltAddr: () => (o.woltAddr === undefined ? { lat: 52.46, lon: 13.32 } : o.woltAddr),
     observe: (cb) => {
       ioCb = cb;
@@ -97,6 +99,9 @@ function harness(o: { url?: string; settings?: Settings | null; answer?: (req: L
     go(url: string) {
       for (const cb of urlCbs) cb(url);
     },
+    themeChanged() {
+      for (const cb of themeCbs) cb();
+    },
     setSettings(s: Settings) {
       settingsCb?.(s);
     },
@@ -112,7 +117,15 @@ function harness(o: { url?: string; settings?: Settings | null; answer?: (req: L
 const ok = (fn: (id: string) => ListResult = FASTER) => (req: ListBadgesRequest): ListBadgesResponse => ({
   kind: 'ok',
   awayComplete: true,
+  final: true,
   results: Object.fromEntries(req.cards.map((c) => [c.id, fn(c.id)])),
+});
+/** An answer while Uber's feed is still loading: the given ids match, the rest wait as pending. */
+const provisional = (matched: string[]) => (req: ListBadgesRequest): ListBadgesResponse => ({
+  kind: 'ok',
+  awayComplete: false,
+  final: false,
+  results: Object.fromEntries(req.cards.map((c) => [c.id, matched.includes(c.id) ? FASTER() : { kind: 'pending' as const }])),
 });
 const ids = (req: ListBadgesRequest) => req.cards.map((c) => c.id);
 
@@ -140,8 +153,24 @@ describe('startListBadges', () => {
     expect(h.sent[0]!.req).toMatchObject({ type: 'list-badges', home: 'wolt', woltAddr: { lat: 52.46, lon: 13.32 } });
     expect(h.sent[0]!.req.cards[0]).toEqual({ id: 'r-2', name: 'Place 2' });
     await h.reply(ok());
-    expect(badgeText(2)).toContain('25 min faster there');
+    expect(badgeText(2)).toContain('Uber Eats: 25 min faster');
     expect(badgeText(0)).toBeNull();
+  });
+
+  it("sends the page's language (from the URL, not the display setting) so Uber's deal text matches the page", async () => {
+    render(3);
+    const h = harness({ url: 'https://wolt.com/de/discovery' });
+    await settle();
+    h.show(0);
+    await settle();
+    expect(h.sent[0]!.req.lang).toBe('de'); // display language is 'en' in this harness
+    await h.reply(ok());
+    render(3);
+    const e = harness({ url: 'https://wolt.com/en/discovery' });
+    await settle();
+    e.show(1);
+    await settle();
+    expect(e.sent.at(-1)!.req.lang).toBe('en');
   });
 
   it('scrolling 200 cards sends batches of at most 40, one at a time, each id once', async () => {
@@ -296,7 +325,7 @@ describe('startListBadges', () => {
     await settle();
     // the snapshot says home fee 0 and away fee 0; the card shows 1,99 € here
     await h.reply(ok(() => match({ feeCents: 0 }, { delivering: true, eta: null, feeCents: 0, deal: undefined })));
-    expect(badgeText(0)).toContain('Free delivery there');
+    expect(badgeText(0)).toContain('Uber Eats: free delivery');
   });
 
   it('snapshot facts fill what the card does not show', async () => {
@@ -306,7 +335,7 @@ describe('startListBadges', () => {
     h.show(0);
     await settle();
     await h.reply(ok(() => match({ eta: { minMinutes: 10, maxMinutes: 20 } }, { delivering: true, eta: { minMinutes: 40, maxMinutes: 50 }, feeCents: null, deal: undefined })));
-    expect(badgeText(0)).toContain('30 min faster there');
+    expect(badgeText(0)).toContain('Uber Eats: 30 min faster');
   });
 
   it('turning badges off removes everything and stops requests', async () => {
@@ -361,6 +390,25 @@ describe('startListBadges', () => {
     expect(chipButton()).toBeNull();
     expect(faded()).toHaveLength(0);
     expect(h.watched.size).toBe(0);
+  });
+
+  it('a theme change re-renders badges and the chip in the new theme', async () => {
+    render(2);
+    let theme: 'light' | 'dark' = 'light';
+    const h = harness({ theme: () => theme });
+    await settle();
+    h.show(0, 1);
+    await settle();
+    await h.reply(ok());
+    const badgeHost = () => cardEl(0).querySelector<HTMLElement>('[data-wuc="list-badge"]')!;
+    const chipHost = () => document.querySelector<HTMLElement>('[data-wuc="list-chip"]')!;
+    expect(badgeHost().dataset.theme).toBe('light');
+    expect(chipHost().dataset.theme).toBe('light');
+    theme = 'dark';
+    h.themeChanged();
+    expect(badgeHost().dataset.theme).toBe('dark');
+    expect(chipHost().dataset.theme).toBe('dark');
+    expect(h.sent).toHaveLength(0);
   });
 
   it("a settings change on a menu page leaves the menu widget's fades alone", async () => {
@@ -423,6 +471,140 @@ describe('startListBadges', () => {
     expect(faded()).toEqual([cardEl(2)]);
     chipButton()!.click();
     expect(faded()).toHaveLength(0);
+  });
+
+  it('counts each restaurant once when the same place shows on several cards', async () => {
+    // Uber and Wolt show one place in several carousels; the chip counts places, not cards.
+    document.body.innerHTML = [0, 1, 2].map(() => `<ul>${card(1)}</ul>`).join('') + `<ul>${card(2)}</ul>`;
+    const h = harness();
+    await settle();
+    h.show(1, 2);
+    await settle();
+    await h.reply(ok());
+    expect(badges()).toHaveLength(4);
+    expect(chipButton()!.textContent).toBe('Better on Uber Eats (2)');
+  });
+
+  it('the chip fades while the page scrolls and comes back 500 ms after the last scroll', async () => {
+    render(2);
+    const h = harness();
+    await settle();
+    h.show(0);
+    await settle();
+    await h.reply(ok());
+    const chipHost = () => document.querySelector<HTMLElement>('[data-wuc="list-chip"]')!;
+    expect(chipHost().hasAttribute('data-scrolling')).toBe(false);
+    window.dispatchEvent(new Event('scroll'));
+    expect(chipHost().hasAttribute('data-scrolling')).toBe(true);
+    await vi.advanceTimersByTimeAsync(300);
+    window.dispatchEvent(new Event('scroll'));
+    await vi.advanceTimersByTimeAsync(499);
+    expect(chipHost().hasAttribute('data-scrolling')).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(chipHost().hasAttribute('data-scrolling')).toBe(false);
+  });
+
+  describe('while the other app is still loading (final: false)', () => {
+    it('shows the matches at once and asks again after 3 s for the pending cards only', async () => {
+      render(3);
+      const h = harness();
+      await settle();
+      h.show(0, 1, 2);
+      await settle();
+      await h.reply(provisional(['r-0']));
+      expect(badgeText(0)).toContain('Uber Eats: 25 min faster');
+      expect(badgeText(1)).toBeNull(); // pending shows nothing, no "checking" state
+      await vi.advanceTimersByTimeAsync(2_999);
+      expect(h.sent).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1);
+      await settle();
+      expect(h.sent).toHaveLength(1);
+      // the provisional match is asked again too: it was worked out from part of the feed
+      expect(ids(h.sent[0]!.req).sort()).toEqual(['r-0', 'r-1', 'r-2']);
+      await h.reply(ok((id) => (id === 'r-0' ? FASTER() : id === 'r-1' ? ALSO() : { kind: 'none' })));
+      expect(badgeText(0)).toContain('Uber Eats: 25 min faster');
+      expect(badgeText(1)).toContain('Also on Uber Eats');
+      expect(badgeText(2)).toContain('Only on Wolt');
+    });
+
+    it('a provisional match is not kept as fresh: the final answer replaces it', async () => {
+      render(1);
+      const h = harness();
+      await settle();
+      h.show(0);
+      await settle();
+      await h.reply(provisional(['r-0']));
+      expect(badgeText(0)).toContain('Uber Eats: 25 min faster');
+      await vi.advanceTimersByTimeAsync(3_000);
+      await settle();
+      expect(h.sent).toHaveLength(1);
+      expect(ids(h.sent[0]!.req)).toEqual(['r-0']);
+      // page 3 brought the nearer, delivering branch: a different answer
+      await h.reply(ok(() => ALSO()));
+      expect(badgeText(0)).toContain('Also on Uber Eats');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(h.sent).toHaveLength(0);
+    });
+
+    it('scrolling a provisional match back into view asks for it again', async () => {
+      render(2);
+      const h = harness();
+      await settle();
+      h.show(0);
+      await settle();
+      await h.reply(provisional(['r-0']));
+      h.show(0, 1);
+      await settle();
+      expect(h.sent).toHaveLength(1);
+      expect(ids(h.sent[0]!.req).sort()).toEqual(['r-0', 'r-1']);
+    });
+
+    it('a final answer ends the asking', async () => {
+      render(2);
+      const h = harness();
+      await settle();
+      h.show(0, 1);
+      await settle();
+      await h.reply(ok());
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(h.sent).toHaveLength(0);
+    });
+
+    it('leaving the page stops the loop', async () => {
+      render(2);
+      const h = harness();
+      await settle();
+      h.show(0, 1);
+      await settle();
+      await h.reply(provisional([]));
+      h.go(MENU);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(h.sent).toHaveLength(0);
+    });
+
+    it('a feed that stays incomplete stops being asked once its read is done (final), and never loops after', async () => {
+      render(2);
+      const h = harness();
+      await settle();
+      h.show(0, 1);
+      await settle();
+      await h.reply(provisional([]));
+      for (let i = 0; i < 3; i++) {
+        await vi.advanceTimersByTimeAsync(3_000);
+        await settle();
+        expect(h.sent).toHaveLength(1);
+        await h.reply(provisional([]));
+      }
+      await vi.advanceTimersByTimeAsync(3_000);
+      await settle();
+      // max pages reached with more to come: done, so final; "unknown" is a real answer now
+      await h.reply(ok(() => ({ kind: 'unknown' })));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(h.sent).toHaveLength(0);
+      h.show(0, 1); // scrolling back asks nothing either
+      await settle();
+      expect(h.sent).toHaveLength(0);
+    });
   });
 
   it('records health once after the first good batch, after an error, and after busy as rate-limited with its endpoint', async () => {

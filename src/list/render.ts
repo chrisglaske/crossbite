@@ -1,4 +1,4 @@
-// One badge per restaurant card, in the inline tags' look (shadow DOM, the other app's mark, then the text).
+// One badge per restaurant card, in the inline tags' look (shadow DOM, the mark of the app the badge is about, then the text).
 // Applying is idempotent (a badge that is already right is not touched), so our writes can't loop a MutationObserver.
 import { away, type App } from '../compare';
 import { MARK, TAG_STYLE, type Mark } from '../panel/markers';
@@ -19,7 +19,7 @@ function toneClass(badge: Badge, home: App): string {
   return 'same';
 }
 
-const markFor = (badge: Badge, home: App): Mark => MARK[badge.kind === 'only-home' ? home : away(home)];
+const markFor = (badge: Badge): Mark => MARK[badge.app];
 const keyOf = (badge: Badge, theme: Theme, mark: Mark) => `${mark.letter}|${badge.tone}|${theme}|${badge.text}|${badge.label}`;
 
 function makeHost(doc: Document, badge: Badge, home: App, theme: Theme, mark: Mark, key: string): HTMLElement {
@@ -48,7 +48,7 @@ function makeHost(doc: Document, badge: Badge, home: App, theme: Theme, mark: Ma
 export function applyBadge(card: ListCardRef, badge: Badge | null, home: App, theme: Theme, doc: Document): void {
   const { el, anchor } = card;
   const existing = [...el.querySelectorAll(SEL)];
-  const mark = badge && markFor(badge, home);
+  const mark = badge && markFor(badge);
   const want = badge && mark && keyOf(badge, theme, mark);
   const placed = (b: Element) => (anchor ? b.previousElementSibling === anchor : b.parentElement === el);
   if (want && existing.length === 1 && existing[0]!.getAttribute(KEY_ATTR) === want && placed(existing[0]!)) return;

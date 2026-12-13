@@ -75,6 +75,25 @@ export function pageLang(s: Settings, lastWolt: unknown, uiLang: string): Lang {
   return uiLang.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
+/** Origins whose pages carry the language in the path, as the widget reads it (content script match origins). */
+const APP_ORIGINS = new Set(['https://wolt.com', 'https://www.ubereats.com']);
+
+/**
+ * The toolbar panel's language: the override; on auto, the active Wolt or Uber Eats tab's language (as its widget
+ * shows it, so /de-en/ is English); for any other tab the extension pages' rule (pageLang).
+ */
+export function popupLang(s: Settings, tabUrl: string | undefined, lastWolt: unknown, uiLang: string): Lang {
+  if (s.lang !== 'auto') return s.lang;
+  let origin: string | null = null;
+  try {
+    origin = tabUrl ? new URL(tabUrl).origin : null;
+  } catch {
+    origin = null;
+  }
+  if (origin && APP_ORIGINS.has(origin)) return langFromUrl(tabUrl!);
+  return pageLang(s, lastWolt, uiLang);
+}
+
 export function pageTheme(s: Settings, prefersDark: boolean): Theme {
   if (s.theme !== 'auto') return s.theme;
   return prefersDark ? 'dark' : 'light';

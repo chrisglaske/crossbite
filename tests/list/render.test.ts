@@ -7,7 +7,8 @@ import { readListCards } from '../../src/list/cards';
 import { applyBadge, BADGE_ATTR, clearBadges } from '../../src/list/render';
 
 const html = readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt/discovery-cards.html'), 'utf8');
-const badge = (b: Partial<Badge> = {}): Badge => ({ kind: 'faster', tone: 'away', text: '15 min faster there', label: 'Uber Eats: 15 min faster there', better: true, ...b });
+const badge = (b: Partial<Badge> = {}): Badge => ({ kind: 'faster', tone: 'away', text: 'Uber Eats: 15 min faster', label: 'Uber Eats: 15 min faster', better: true, app: 'uber', ...b });
+const uberFeed = () => readFileSync(resolve(process.cwd(), 'tests/fixtures/ubereats/feed-cards.html'), 'utf8');
 const hosts = () => [...document.querySelectorAll(`[${BADGE_ATTR}="list-badge"]`)];
 const shadowText = (el: Element) => el.shadowRoot!.textContent ?? '';
 
@@ -23,16 +24,36 @@ describe('applyBadge', () => {
     const host = hosts()[0]!;
     expect(host.previousElementSibling).toBe(card!.anchor);
     const tag = host.shadowRoot!.querySelector('.tag')!;
-    expect(tag.getAttribute('aria-label')).toBe('Uber Eats: 15 min faster there');
-    expect(tag.getAttribute('title')).toBe('Uber Eats: 15 min faster there');
+    expect(tag.getAttribute('aria-label')).toBe('Uber Eats: 15 min faster');
+    expect(tag.getAttribute('title')).toBe('Uber Eats: 15 min faster');
     expect(tag.classList.contains('uber')).toBe(true);
     expect(host.shadowRoot!.querySelector('.u')!.textContent).toBe('U');
-    expect(shadowText(host)).toContain('15 min faster there');
+    expect(shadowText(host)).toContain('Uber Eats: 15 min faster');
+  });
+
+  it('on Uber pages a faster badge shows the W mark and a home-better badge the Uber mark', () => {
+    document.body.innerHTML = uberFeed();
+    const [a, b] = readListCards('uber', document);
+    applyBadge(a!, badge({ text: 'Wolt: 42 min faster', label: 'Wolt: 42 min faster', app: 'wolt' }), 'uber', 'light', document);
+    applyBadge(b!, badge({ kind: 'home-better', tone: 'home', text: 'Better on Uber Eats', label: 'Better on Uber Eats', better: false, app: 'uber' }), 'uber', 'light', document);
+    const [fa, hb] = hosts().map((h) => h.shadowRoot!);
+    expect(fa!.querySelector('.u')!.textContent).toBe('W');
+    expect(fa!.querySelector('.tag')!.getAttribute('aria-label')).toBe('Wolt: 42 min faster');
+    expect(hb!.querySelector('.u')!.textContent).toBe('U');
+    expect(hb!.querySelector('.tag')!.getAttribute('aria-label')).toBe('Better on Uber Eats');
+    expect(hb!.querySelector('.tag')!.getAttribute('title')).toBe('Better on Uber Eats');
+    expect(hb!.querySelector('.tag')!.classList.contains('uber')).toBe(true);
+  });
+
+  it('on Wolt pages a home-better badge shows the W mark', () => {
+    const [card] = readListCards('wolt', document);
+    applyBadge(card!, badge({ kind: 'home-better', tone: 'home', text: 'Better on Wolt', label: 'Better on Wolt', better: false, app: 'wolt' }), 'wolt', 'light', document);
+    expect(hosts()[0]!.shadowRoot!.querySelector('.u')!.textContent).toBe('W');
   });
 
   it('only-home shows the home mark and the home tone', () => {
     const [card] = readListCards('wolt', document);
-    applyBadge(card!, badge({ kind: 'only-home', tone: 'home', text: 'Only on Wolt', label: 'Not found on Uber Eats', better: false }), 'wolt', 'light', document);
+    applyBadge(card!, badge({ kind: 'only-home', tone: 'home', text: 'Only on Wolt', label: 'Not found on Uber Eats', better: false, app: 'wolt' }), 'wolt', 'light', document);
     const root = hosts()[0]!.shadowRoot!;
     expect(root.querySelector('.u')!.textContent).toBe('W');
     expect(root.querySelector('.tag')!.classList.contains('wolt')).toBe(true);
@@ -40,11 +61,11 @@ describe('applyBadge', () => {
 
   it('muted and same tones use the muted look', () => {
     const [card] = readListCards('uber', (document.body.innerHTML = readFileSync(resolve(process.cwd(), 'tests/fixtures/ubereats/feed-cards.html'), 'utf8'), document));
-    applyBadge(card!, badge({ kind: 'closed-away', tone: 'muted', text: 'Closed on Wolt now', better: false }), 'uber', 'dark', document);
+    applyBadge(card!, badge({ kind: 'closed-away', tone: 'muted', text: 'Closed on Wolt now', better: false, app: 'wolt' }), 'uber', 'dark', document);
     const host = hosts()[0]!;
     expect(host.shadowRoot!.querySelector('.u')!.textContent).toBe('W');
     expect(host.shadowRoot!.querySelector('.tag')!.classList.contains('same')).toBe(true);
-    expect(host.getAttribute('data-wuc-key')).toBe('W|muted|dark|Closed on Wolt now|Uber Eats: 15 min faster there');
+    expect(host.getAttribute('data-wuc-key')).toBe('W|muted|dark|Closed on Wolt now|Uber Eats: 15 min faster');
   });
 
   it('a card without an anchor gets the badge appended at its end', () => {
@@ -73,9 +94,9 @@ describe('applyBadge', () => {
   it('a changed badge replaces the old one; null removes it', () => {
     const [card] = readListCards('wolt', document);
     applyBadge(card!, badge(), 'wolt', 'light', document);
-    applyBadge(card!, badge({ text: 'Free delivery there', label: 'Uber Eats: Free delivery there' }), 'wolt', 'light', document);
+    applyBadge(card!, badge({ text: 'Uber Eats: free delivery', label: 'Uber Eats: free delivery' }), 'wolt', 'light', document);
     expect(hosts()).toHaveLength(1);
-    expect(shadowText(hosts()[0]!)).toContain('Free delivery there');
+    expect(shadowText(hosts()[0]!)).toContain('Uber Eats: free delivery');
     applyBadge(card!, badge(), 'wolt', 'dark', document);
     expect(hosts()[0]!.getAttribute('data-theme')).toBe('dark');
     applyBadge(card!, null, 'wolt', 'light', document);

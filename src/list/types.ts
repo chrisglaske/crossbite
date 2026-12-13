@@ -32,4 +32,6 @@ export type ListResult =
   /** no same-brand branch on the other app (only sent when the away snapshot is complete) */
   | { kind: 'none' }
   /** can't tell (away snapshot incomplete, or only a loose name match) */
-  | { kind: 'unknown' };
+  | { kind: 'unknown' }
+  /** not known yet: the other app's list is still loading (shows nothing; the page asks again) */
+  | { kind: 'pending' };

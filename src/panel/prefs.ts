@@ -39,20 +39,26 @@ export async function savePrefs(store: PrefStore | null, prefs: Prefs): Promise<
 
 export interface Visit {
   autoOpenUsed: boolean;
-  cartWasEmpty: boolean;
+  /** whether the cart was empty at the last read where it was known; null until the site knows its cart */
+  cartWasEmpty: boolean | null;
 }
 
 export function newVisit(): Visit {
-  return { autoOpenUsed: false, cartWasEmpty: true };
+  return { autoOpenUsed: false, cartWasEmpty: null };
 }
 
-/** Opens a collapsed widget once per visit, on the first empty to non-empty cart transition. */
+/**
+ * Opens a collapsed widget once per visit, on the first empty to non-empty cart change. The first read where the
+ * cart is known only sets the baseline, so a cart restored from an earlier visit never pops the card open; an
+ * unknown read (null) changes nothing, and a cart that never becomes known never opens the card.
+ */
 export function onCart(
   visit: Visit,
   collapsed: boolean,
-  cartEmpty: boolean,
+  cartEmpty: boolean | null,
 ): { visit: Visit; collapsed: boolean } {
-  const transition = visit.cartWasEmpty && !cartEmpty && !visit.autoOpenUsed;
+  if (cartEmpty === null) return { visit: { ...visit }, collapsed };
+  const transition = visit.cartWasEmpty === true && !cartEmpty && !visit.autoOpenUsed;
   return {
     visit: { autoOpenUsed: visit.autoOpenUsed || transition, cartWasEmpty: cartEmpty },
     collapsed: transition ? false : collapsed,

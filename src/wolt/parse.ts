@@ -160,6 +160,24 @@ export function parseWoltAssortment(menuJson: unknown): MenuItem[] {
   return arr(obj(menuJson, 'assortment').items, 'assortment.items').map(parseItem);
 }
 
+/**
+ * True when the assortment's categories (incl. subcategories) list item ids its `items` lack, i.e. Wolt sent only
+ * part of the menu. Malformed answers or answers without categories count as complete (nothing to compare).
+ */
+export function assortmentPartial(menuJson: unknown): boolean {
+  if (!isObj(menuJson) || !Array.isArray(menuJson.categories) || !Array.isArray(menuJson.items)) return false;
+  const have = new Set<string>();
+  for (const it of menuJson.items) if (isObj(it) && typeof it.id === 'string') have.add(it.id);
+  const missing = (cats: unknown[]): boolean =>
+    cats.some(
+      (c) =>
+        isObj(c) &&
+        ((Array.isArray(c.item_ids) && c.item_ids.some((id) => typeof id === 'string' && !have.has(id))) ||
+          (Array.isArray(c.subcategories) && missing(c.subcategories))),
+    );
+  return missing(menuJson.categories);
+}
+
 export function parseWoltVenue(
   venueJson: unknown,
   menuJson: unknown,
@@ -220,6 +238,7 @@ export function parseWoltVenue(
     eta: woltEta(dyn),
     smallOrderFreeFromCents: smallOrderFreeFrom(dyn),
     serviceFeeTiers: serviceFeeTiers(dyn),
+    menuPartial: assortmentPartial(menuJson),
   };
 }
 

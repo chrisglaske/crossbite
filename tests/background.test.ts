@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { compareErrorResponse, handleCompare, isHeadsUpRequest, memoryCache, welcomeUrlFor, type WoltCompareRequest, type UberCompareRequest, type CompareDeps } from '../src/background';
+import { compareErrorResponse, handleCompare, isHeadsUpRequest, memoryCache, watchStarPairs, welcomeUrlFor, type WoltCompareRequest, type UberCompareRequest, type CompareDeps } from '../src/background';
 import { NoUberAddress } from '../src/ubereats/client';
 import { WoltBusy } from '../src/wolt/client';
 import { pairStore } from '../src/pairs';
+import { syncStarPairs } from '../src/starPairs';
+import { STARS_KEY, type Star } from '../src/stars';
 import { woltPlusStore } from '../src/membership';
 import { HttpError, ParseError, type BranchCandidate, type MenuItem, type Venue } from '../src/model';
 
@@ -223,6 +225,41 @@ describe('Uber Eats home', () => {
   });
   const pairs = () => pairStore(area());
 
+  describe('one lookup per restaurant at a time', () => {
+    const venues = () => calls.filter((c) => c.startsWith('wolt.venue'));
+
+    it('one Uber store page load → wolt.venue called once, even when the store is asked again while the first ask runs', async () => {
+      // A second tab, a reload or the page asking again before the first answer: all join the running lookup.
+      const [a, b, c] = await Promise.all([handleCompare(ureq, deps), handleCompare(ureq, deps), handleCompare(ureq, deps)]);
+      expect([a.kind, b.kind, c.kind]).toEqual(['result', 'result', 'result']);
+      expect(venues()).toEqual(['wolt.venue near 52.4635 null']);
+      expect(calls.filter((x) => x.startsWith('uber.store'))).toHaveLength(1);
+      // and the next ask is answered from the cache
+      await handleCompare(ureq, deps);
+      expect(venues()).toHaveLength(1);
+    });
+
+    it('a Wolt venue page asked twice at once reads the venue once, and each answer keeps its own page menu', async () => {
+      const [a, b] = await Promise.all([handleCompare(req, deps), handleCompare(req, deps)]);
+      expect(a.kind).toBe('result');
+      expect(b.kind).toBe('result');
+      expect(venues()).toHaveLength(1);
+    });
+
+    it('a branch pick never joins a running lookup', async () => {
+      await Promise.all([handleCompare(ureq, deps), handleCompare({ ...ureq, pick: 'far' }, deps)]);
+      expect(venues()).toEqual(['wolt.venue near 52.4635 null', 'wolt.venue far 52.4635 null']);
+    });
+
+    it('a failed lookup is not shared with later asks', async () => {
+      woltError = new Error('offline');
+      expect((await handleCompare(ureq, deps)).kind).toBe('error');
+      woltError = null;
+      expect((await handleCompare(ureq, deps)).kind).toBe('result');
+      expect(venues()).toHaveLength(2);
+    });
+  });
+
   it('finds the nearest Wolt branch and compares', async () => {
     const res = await handleCompare(ureq, deps);
     expect(res.kind).toBe('result');
@@ -294,14 +331,24 @@ describe('Uber Eats home', () => {
     expect(await woltPlusStore(area()).get()).toBe(true);
   });
 
-  it('Uber home uses remembered Wolt+ and drops the Wolt fee for members', async () => {
+  it("Uber home uses remembered Wolt+ and keeps Wolt's quoted fee, flagged as quoted for non-members", async () => {
     await woltPlusStore(area()).set(true, 1);
     const seen: unknown[] = [];
     const venue = deps.wolt.venue;
-    deps.wolt.venue = async (s, u, a, page) => (seen.push(page), { ...(await venue(s, u, a, page)), deliveryFee: { minCents: 0, maxCents: 129 } as never });
+    const quoted = { feeCents: 129, minOrderCents: null, label: '1,29 €' };
+    deps.wolt.venue = async (s, u, a, page) => (seen.push(page), { ...(await venue(s, u, a, page)), deliveryFee: quoted });
     const res = await handleCompare(ureq, deps);
     expect(seen).toEqual([{ hasMembership: true, feeText: null }]);
-    expect(res.kind === 'result' && res.comparison.wolt.deliveryFee).toBeNull();
+    expect(res.kind === 'result' && res.comparison.wolt.deliveryFee).toEqual(quoted);
+    expect(res.kind === 'result' && res.comparison.wolt.deliveryFeeQuotedForNonMember).toBe(true);
+  });
+
+  it('Uber home without remembered Wolt+ does not flag the fee', async () => {
+    const venue = deps.wolt.venue;
+    // like the real client: membership comes from the page info passed in
+    deps.wolt.venue = async (s, u, a, page) => ({ ...(await venue(s, u, a, page)), hasMembership: page.hasMembership });
+    const res = await handleCompare(ureq, deps);
+    expect(res.kind === 'result' && res.comparison.wolt.deliveryFeeQuotedForNonMember).toBeFalsy();
   });
 
   it('Uber home with no Wolt+ memory passes hasMembership null', async () => {
@@ -384,6 +431,97 @@ describe('pairs across sides', () => {
     expect(away(await handleCompare(ureqY, deps))).toBe('other-mcd'); // cached as uber:Y
     await handleCompare({ ...req, pick: 'Y' }, deps);
     expect(away(await handleCompare(ureqY, deps))).toBe(req.slug);
+  });
+});
+
+describe('star pairs', () => {
+  const side = { cart: null, itemDeals: 0, freeDelivery: false };
+  const star = (slug: string, id: string): Star => ({
+    wolt: { slug, name: slug, url: `https://wolt.com/de/deu/berlin/restaurant/${slug}` },
+    uber: { id, name: id, url: `https://www.ubereats.com/de/store/x/${id}` },
+    starredAt: 1,
+    seenAt: 1,
+    deals: { wolt: side, uber: side },
+  });
+  const wBranch = (slug: string, dLat: number): BranchCandidate => ({
+    id: slug, name: `McDonald's ${slug}`, brand: "McDonald's", lat: uberVenue.lat + dLat, lon: uberVenue.lon,
+    url: `https://wolt.com/de/deu/berlin/restaurant/${slug}`,
+  });
+  const away = (res: Awaited<ReturnType<typeof handleCompare>>) => (res.kind === 'result' ? res.comparison.awayBranchId : res.kind);
+
+  it('uber page with a star pair compares the starred Wolt branch, not the nearest', async () => {
+    woltCandidates = [wBranch('near', 0.002), wBranch('starred', 0.01)];
+    await syncStarPairs([star('starred', 'u')], deps.pairs!, () => {});
+    const res = await handleCompare({ type: 'compare', home: 'uber', storeId: 'u', url: uberVenue.url }, deps);
+    expect(away(res)).toBe('starred');
+  });
+
+  it('wolt page with a star pair compares the starred Uber branch', async () => {
+    const far: BranchCandidate = { ...titania, id: 'u-starred', lat: titania.lat + 0.004 };
+    candidates = [titania, far];
+    await syncStarPairs([star(req.slug, 'u-starred')], deps.pairs!, () => {});
+    expect(away(await handleCompare(req, deps))).toBe('u-starred');
+  });
+
+  it('a star synced while a compare is running: the running lookup does not cache the old pairing', async () => {
+    woltCandidates = [wBranch('near', 0.002), wBranch('starred', 0.01)];
+    const cache = memoryCache();
+    deps.cache = cache;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const venue = deps.wolt.venue;
+    deps.wolt.venue = async (...a) => (await gate, venue(...a)); // choose() has read the pairs; the venue is still loading
+    const ureqU: UberCompareRequest = { type: 'compare', home: 'uber', storeId: 'u', url: uberVenue.url };
+    const first = handleCompare(ureqU, deps);
+    await new Promise((r) => setTimeout(r, 0));
+    const local = new Map<string, unknown>([[STARS_KEY, [star('starred', 'u')]]]);
+    await watchStarPairs({
+      local: { get: async (k: string) => ({ [k]: local.get(k) }) } as never,
+      onChanged: { addListener: () => {} } as never,
+      pairs: deps.pairs!,
+      cache: async () => cache,
+    });
+    release();
+    expect(away(await first)).toBe('near'); // that ask was already on its way
+    deps.wolt.venue = venue;
+    expect(away(await handleCompare(ureqU, deps))).toBe('starred');
+  });
+
+  it('a hand pick replaces the star-made pair for those ids', async () => {
+    woltCandidates = [wBranch('near', 0.002), wBranch('starred', 0.01)];
+    await syncStarPairs([star('starred', 'u')], deps.pairs!, () => {});
+    await handleCompare({ type: 'compare', home: 'uber', storeId: 'u', url: uberVenue.url, pick: 'near' }, deps);
+    expect(await deps.pairs!.all()).toEqual([{ wolt: 'near', uber: 'u', chosen: true }]);
+  });
+
+  it('syncs at start and on star changes, dropping both cached comparisons of a changed pair', async () => {
+    const local = new Map<string, unknown>([[STARS_KEY, [star('w1', 'u1')]]]);
+    const listeners: ((ch: Record<string, unknown>, area: string) => void)[] = [];
+    const cache = memoryCache();
+    const lookup = { kind: 'no-branch', venue: woltVenue } as const;
+    for (const k of ['wolt:w1', 'uber:u1', 'wolt:w2', 'uber:u2', 'wolt:other']) cache.set(k, { at: 1, lookup });
+    const pairs = deps.pairs!;
+    await watchStarPairs({
+      local: { get: async (k: string) => ({ [k]: local.get(k) }) } as never,
+      onChanged: { addListener: (f: (ch: Record<string, unknown>, area: string) => void) => void listeners.push(f) } as never,
+      pairs,
+      cache: async () => cache,
+    });
+    expect(await pairs.all()).toEqual([{ wolt: 'w1', uber: 'u1', chosen: true, source: 'star' }]);
+    expect(cache.get('wolt:w1')).toBeUndefined();
+    expect(cache.get('uber:u1')).toBeUndefined();
+
+    local.set(STARS_KEY, [star('w2', 'u2')]);
+    listeners.forEach((f) => f({ 'settings.v1': {} }, 'local')); // not a star change
+    listeners.forEach((f) => f({ [STARS_KEY]: {} }, 'session')); // other area
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cache.get('wolt:w2')).toBeDefined();
+    listeners.forEach((f) => f({ [STARS_KEY]: {} }, 'local'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await pairs.all()).toEqual([{ wolt: 'w2', uber: 'u2', chosen: true, source: 'star' }]);
+    expect(cache.get('wolt:w2')).toBeUndefined();
+    expect(cache.get('uber:u2')).toBeUndefined();
+    expect(cache.get('wolt:other')).toBeDefined();
   });
 });
 

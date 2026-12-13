@@ -9,7 +9,7 @@ import { HttpError, type Venue } from '../model';
 import type { PairStore } from '../pairs';
 import { classifyError } from '../health/classify';
 import type { Failure } from '../health/types';
-import { NoUberAddress, type UberLocation } from '../ubereats/client';
+import { NoUberAddress, type UberFeed, type UberLocation } from '../ubereats/client';
 import type { WoltClient } from '../wolt/client';
 import { woltVenueBrand } from '../wolt/parse';
 import { createBackoff, type BackoffState } from './backoff';
@@ -25,15 +25,25 @@ const SAME_ADDRESS_KM = 1;
 type Point = { lat: number; lon: number };
 type BusyEndpoint = 'wolt restaurants' | 'uber getFeedV1';
 
-export type ListBadgesRequest = { type: 'list-badges'; home: App; cards: { id: string; name: string }[]; woltAddr: Point | null };
+export type ListBadgesRequest = {
+  type: 'list-badges';
+  home: App;
+  cards: { id: string; name: string }[];
+  woltAddr: Point | null;
+  /** the page's language (its URL): Uber's feed deal text comes in it */
+  lang: 'en' | 'de';
+};
 
 export type ListBadgesResponse =
-  | { kind: 'ok'; results: Record<string, ListResult>; awayComplete: boolean }
+  /**
+   * final: the Uber feed has been read to its end (the Wolt list is read in one go). Until then only matches are
+   * answered; "none" and "unknown" wait as "pending", and the page asks again.
+   */
+  | { kind: 'ok'; results: Record<string, ListResult>; awayComplete: boolean; final: boolean }
   | { kind: 'busy'; retryInMs: number; endpoint: BusyEndpoint }
   | { kind: 'no-uber-address' }
   | { kind: 'error'; failure: Failure };
 
-type UberFeed = { stores: ListPlace[]; complete: boolean };
 type Snap<T> = { key: string; at: number; value: T };
 
 /** What survives a service-worker restart (an MV3 worker stops after about 30 s idle). */
@@ -45,7 +55,7 @@ export interface ListState {
 
 export interface ListServiceDeps {
   wolt: Pick<WoltClient, 'list'>;
-  uber: { location(): Promise<UberLocation | typeof NoUberAddress>; feed(): Promise<UberFeed> };
+  uber: { location(): Promise<UberLocation | typeof NoUberAddress>; feed(lang: 'en' | 'de'): Promise<UberFeed> };
   pairs: PairStore;
   cache: CompareCache;
   now: () => number;
@@ -59,6 +69,7 @@ const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 export function isListBadgesRequest(m: unknown): m is ListBadgesRequest {
   if (!isObj(m) || m.type !== 'list-badges') return false;
   if (m.home !== 'wolt' && m.home !== 'uber') return false;
+  if (m.lang !== 'en' && m.lang !== 'de') return false;
   if (!Array.isArray(m.cards) || !m.cards.every((c) => isObj(c) && typeof c.id === 'string' && typeof c.name === 'string')) return false;
   return m.woltAddr === null || (isObj(m.woltAddr) && finite(m.woltAddr.lat) && finite(m.woltAddr.lon));
 }
@@ -99,13 +110,17 @@ function venueDeal(v: Venue): string | null | undefined {
   return v.promotions.length > 0 && v.hasMembership == null ? undefined : null;
 }
 
-/** Fills only the fields the snapshot left unknown, from a venue the compare path read in full. */
-function fillFrom(f: ListFacts, v: Venue): ListFacts {
+/**
+ * Fills only the fields the snapshot left unknown, from a venue the compare path read in full. The Uber store read is
+ * German (matching needs German names), so on English pages it never fills the deal text.
+ */
+function fillFrom(f: ListFacts, v: Venue, lang: 'en' | 'de'): ListFacts {
+  const germanText = v.platform === 'ubereats' && lang === 'en';
   return {
     ...f,
     feeCents: f.feeCents ?? venueFee(v),
     eta: f.eta ?? v.eta ?? null,
-    deal: f.deal !== undefined ? f.deal : venueDeal(v),
+    deal: f.deal !== undefined || germanText ? f.deal : venueDeal(v),
   };
 }
 
@@ -114,11 +129,15 @@ const backoffFrom = (v: unknown): BackoffState | null =>
   isObjState(v) && finite(v.fails) && finite(v.until) ? { fails: v.fails as number, until: v.until as number } : null;
 const snapFrom = <T>(v: unknown): Snap<T> | undefined =>
   isObjState(v) && typeof v.key === 'string' && finite(v.at) && isObjState(v.value) ? (v as Snap<T>) : undefined;
+/** Feed reads that would store the same snapshot (a re-ask while no new page came in). */
+const sameFeed = (a: UberFeed, b: UberFeed) => a.done === b.done && a.complete === b.complete && a.stores.length === b.stores.length;
 const roundKey = (p: Point) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
 
 export function createListService(deps: ListServiceDeps): { handle(req: ListBadgesRequest): Promise<ListBadgesResponse> } {
   let backoff = { 'wolt restaurants': createBackoff({ now: deps.now }), 'uber getFeedV1': createBackoff({ now: deps.now }) };
   const snaps: { wolt?: Snap<WoltList>; uber?: Snap<UberFeed> } = {};
+  /** snapshot reads still running, per kind and key */
+  const reads = new Map<string, Promise<unknown>>();
 
   // Restores the pauses and snapshots a stopped worker left (once, before the first answer).
   const restored = (async () => {
@@ -133,6 +152,8 @@ export function createListService(deps: ListServiceDeps): { handle(req: ListBadg
       };
       snaps.wolt = snapFrom<WoltList>(st.wolt);
       snaps.uber = snapFrom<UberFeed>(st.uber);
+      // kept before reads became progressive: those were whole reads
+      if (snaps.uber && typeof snaps.uber.value.done !== 'boolean') snaps.uber = { ...snaps.uber, value: { ...snaps.uber.value, done: true } };
     } catch {
       // nothing kept: start fresh
     }
@@ -157,11 +178,27 @@ export function createListService(deps: ListServiceDeps): { handle(req: ListBadg
     read: () => Promise<NonNullable<(typeof snaps)[K]>['value']>,
   ): Promise<NonNullable<(typeof snaps)[K]>['value']> {
     const hit = snaps[kind];
-    if (hit && hit.key === key && deps.now() - hit.at <= LIST_TTL_MS) return hit.value;
-    const value = await through(endpoint, read);
-    (snaps as Record<string, unknown>)[kind] = { key, at: deps.now(), value };
-    save();
-    return value;
+    const fresh = hit != null && hit.key === key && deps.now() - hit.at <= LIST_TTL_MS;
+    // A feed still loading is read again: the client answers from the pages it has read since, with no new request.
+    const loading = fresh && kind === 'uber' && (hit.value as UberFeed).done === false;
+    if (fresh && !loading) return hit.value;
+    // One read per snapshot key at a time: a request arriving while one runs (a second tab, the next batch) joins it.
+    const id = `${kind}|${key}`;
+    const running = reads.get(id);
+    if (running) return running as Promise<NonNullable<(typeof snaps)[K]>['value']>;
+    const mine = (async () => {
+      try {
+        const value = await through(endpoint, read);
+        const changed = !loading || !sameFeed(hit.value as UberFeed, value as UberFeed);
+        (snaps as Record<string, unknown>)[kind] = { key, at: loading ? hit.at : deps.now(), value };
+        if (changed) save();
+        return value;
+      } finally {
+        reads.delete(id);
+      }
+    })();
+    reads.set(id, mine);
+    return mine;
   }
 
   function busy(): ListBadgesResponse | null {
@@ -189,12 +226,18 @@ export function createListService(deps: ListServiceDeps): { handle(req: ListBadg
     }
   }
 
-  async function storedAway(home: App, id: string): Promise<string | null> {
-    const p = await deps.pairs.forHome(home, id);
-    return p?.chosen ? (home === 'wolt' ? p.uber : p.wolt) : null;
+  /** The user's picks as home id → away id, read once per request (not once per card). */
+  async function storedPicks(home: App): Promise<Map<string, string>> {
+    const picks = new Map<string, string>();
+    for (const p of await deps.pairs.all()) {
+      if (!p.chosen) continue;
+      const [homeId, awayId] = home === 'wolt' ? [p.wolt, p.uber] : [p.uber, p.wolt];
+      if (!picks.has(homeId)) picks.set(homeId, awayId);
+    }
+    return picks;
   }
 
-  async function matchOne(
+  function matchOne(
     home: App,
     card: { id: string; name: string },
     homePlaces: Map<string, ListPlace>,
@@ -202,12 +245,14 @@ export function createListService(deps: ListServiceDeps): { handle(req: ListBadg
     feed: ListPlace[],
     awayComplete: boolean,
     address: Point,
-  ): Promise<ListResult> {
+    lang: 'en' | 'de',
+    picks: Map<string, string>,
+  ): ListResult {
     const own = homePlaces.get(card.id);
     const brand = home === 'wolt' ? (own?.brand ?? woltVenueBrand(card.name, woltList.city)) : searchBrand('', own?.name ?? card.name);
     const away = home === 'wolt' ? feed : labelForBrand(woltList, brand);
 
-    const pairedId = await storedAway(home, card.id);
+    const pairedId = picks.get(card.id) ?? null;
     let hit: ListPlace | undefined;
     if (pairedId != null) {
       // The user's pick wins; when its branch isn't in the snapshot, say nothing rather than describe another one.
@@ -238,8 +283,8 @@ export function createListService(deps: ListServiceDeps): { handle(req: ListBadg
     const cached = deps.cache.get(`${home}:${card.id}`);
     if (cached && deps.now() - cached.at <= LIST_TTL_MS && cached.lookup.kind === 'found' && cached.lookup.awayId === hit.id) {
       const { wolt, uber } = cached.lookup;
-      awayFacts = fillFrom(awayFacts, home === 'wolt' ? uber : wolt);
-      if (homeFacts) homeFacts = fillFrom(homeFacts, home === 'wolt' ? wolt : uber);
+      awayFacts = fillFrom(awayFacts, home === 'wolt' ? uber : wolt, lang);
+      if (homeFacts) homeFacts = fillFrom(homeFacts, home === 'wolt' ? wolt : uber, lang);
     }
     return { kind: 'match', away: { ...awayFacts, id: hit.id, name: hit.name, url: hit.url }, home: homeFacts };
   }
@@ -255,7 +300,7 @@ export function createListService(deps: ListServiceDeps): { handle(req: ListBadg
         const woltAt = req.woltAddr ?? { lat: uberLoc.lat, lon: uberLoc.lon };
         const [w, u] = await Promise.allSettled([
           snapshot('wolt', roundKey(woltAt), 'wolt restaurants', () => deps.wolt.list(woltAt)),
-          snapshot('uber', roundKey(uberLoc), 'uber getFeedV1', () => deps.uber.feed()),
+          snapshot('uber', `${roundKey(uberLoc)}|${req.lang}`, 'uber getFeedV1', () => deps.uber.feed(req.lang)),
         ]);
         const nowBusy = busy();
         if (nowBusy) return nowBusy;
@@ -269,11 +314,18 @@ export function createListService(deps: ListServiceDeps): { handle(req: ListBadg
         // proves something about the Wolt address when Uber delivers to about the same place.
         const awayComplete = req.home === 'wolt' ? feed.complete && distanceKm(uberLoc, woltAt) <= SAME_ADDRESS_KM : true;
         const address = req.home === 'wolt' ? woltAt : { lat: uberLoc.lat, lon: uberLoc.lon };
+        const picks = await storedPicks(req.home);
         const results: Record<string, ListResult> = {};
         for (const card of req.cards.slice(0, MAX_BATCH)) {
-          results[card.id] = await matchOne(req.home, card, homePlaces, woltList, feed.stores, awayComplete, address);
+          results[card.id] = matchOne(req.home, card, homePlaces, woltList, feed.stores, awayComplete, address, req.lang, picks);
         }
-        return { kind: 'ok', results, awayComplete };
+        // Provisional while the feed loads: a match stands, but "only on …" and "can't tell" may change with the
+        // next page, so those cards show nothing yet.
+        const final = feed.done;
+        if (!final) {
+          for (const [id, r] of Object.entries(results)) if (r.kind !== 'match') results[id] = { kind: 'pending' };
+        }
+        return { kind: 'ok', results, awayComplete, final };
       } catch (e) {
         return { kind: 'error', failure: classifyError(e) };
       }

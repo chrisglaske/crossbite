@@ -76,6 +76,18 @@ const costRow = (rows: CostRow[] | null, kind: CostRow['kind']) => rows!.find((r
 const FOOT = 'Includes items, deals, delivery, service and small-order fees. Not included: tips, credits and promo codes.';
 
 describe('widgetView: result cases', () => {
+  it('Items row: Cheeseburger×2 + Big Mac counts 3 units, not 2 lines', () => {
+    const lines = [{ name: 'Cheeseburger', qty: 2 }, { name: 'Big Mac®', qty: 1 }];
+    expect(costRow(widgetView(result(lines), 'en', 'all', false).card!.table, 'items').label).toBe('3 items');
+    expect(costRow(widgetView(result(lines), 'de', 'all', false).card!.table, 'items').label).toBe('3 Artikel');
+  });
+
+  it('Items row: matched units of all units when a line is missing', () => {
+    const lines = [{ name: 'Cheeseburger', qty: 2 }, { name: 'Nur Wolt', qty: 3 }];
+    expect(costRow(widgetView(result(lines), 'en', 'all', false).card!.table, 'items').label).toBe('2 of 5 items');
+    expect(costRow(widgetView(result(lines), 'de', 'all', false).card!.table, 'items').label).toBe('2 von 5 Artikeln');
+  });
+
   it('the card carries only the verdict-first fields', () => {
     for (const st of [result([]), result(one('Big Mac®')), result(one('Nur Wolt'))]) {
       expect(Object.keys(widgetView(st, 'en', 'all', false).card!).sort()).toEqual(
@@ -226,7 +238,7 @@ describe('widgetView: result cases', () => {
     const rows = v.card!.table!;
     expect(rows.map((r) => r.kind)).toEqual(['items', 'deals', 'delivery', 'service', 'total']);
     expect(v.card!.lines![0]).toMatchObject({ label: '2× Big Mac®', uber: '€13.98' });
-    expect(rows[0]).toMatchObject({ label: '1 item', uber: '€13.98' });
+    expect(rows[0]).toMatchObject({ label: '2 items', uber: '€13.98' });
     expect(rows[1]).toMatchObject({ label: 'Deals', wolt: '€0.00', uber: '−€6.99' });
     expect(rows[2]).toMatchObject({ uber: '€0.00' });
     expect(rows[3]).toMatchObject({ label: 'Service fee', uber: '≈ €1.49' });
@@ -240,6 +252,12 @@ describe('widgetView: result cases', () => {
     expect(v.card!.lines).toContainEqual({ label: '1× Nur Wolt', wolt: '€3.00', uber: '—', low: null, missing: true, unsure: false });
     expect(costRow(v.card!.table, 'total')).toMatchObject({ label: 'Items total', wolt: '€7.99', uber: '€6.99' });
     expect(v.card!.sure!.text).toContain("Nur Wolt isn't on Uber Eats");
+  });
+
+  it("empty cart: a remembered Wolt+ member's quoted Wolt fee reads as a range from €0", () => {
+    const o = { w: { hasMembership: true, deliveryFee: { feeCents: 129, minOrderCents: null, label: '1,29 €' }, deliveryFeeQuotedForNonMember: true } };
+    expect(costRow(widgetView(result([], o), 'en', 'all', true).card!.table, 'delivery').wolt).toBe('€0–1.29');
+    expect(costRow(widgetView(result(null, o), 'de', 'all', true).card!.table, 'delivery').wolt).toBe('0–1,29 €');
   });
 
   it('a missing line not on the Wolt menu shows — on both sides', () => {
@@ -577,6 +595,30 @@ describe('direction and branch switcher', () => {
     expect(uberCart(one('Ghost'), 'de').card!.verdict!.text).toBe('Keiner deiner Artikel ist bei Wolt');
   });
 
+  it("Uber home, Wolt menu partial: unmatched lines can't be checked, never 'not on Wolt'", () => {
+    const uberCart = (lines: { name: string; qty: number }[], lang: 'en' | 'de') => {
+      const c = buildComparison({ ...wolt, menuPartial: true }, uber, { distanceKm: 0.4, ambiguous: false }, here, here, 'uber', wOpts);
+      return widgetView({ kind: 'result', comparison: c, cart: priceCart(lines, c) }, lang, 'all', true);
+    };
+    const some = [{ name: 'Big Mac', qty: 1 }, { name: 'Ghost', qty: 1 }];
+    const en = uberCart(some, 'en');
+    expect(en.card!.sure!.text).toBe("Exact for 1 of 2 items · Ghost can't be checked on Wolt");
+    expect(uberCart(some, 'de').card!.sure!.text).toContain('Ghost ist auf Wolt nicht prüfbar');
+    expect(uberCart([...some, { name: 'Ghost 2', qty: 1 }], 'en').card!.sure!.text).toContain("2 items can't be checked on Wolt");
+    expect(uberCart([...some, { name: 'Ghost 2', qty: 1 }], 'de').card!.sure!.text).toContain('2 Artikel sind auf Wolt nicht prüfbar');
+    expect(en.card!.details[en.card!.details.length - 1]).toBe(S.en.footnotePartial);
+    expect(en.card!.details).not.toContain(S.en.footnoteIncomplete);
+    expect(uberCart(one('Ghost'), 'en').pill.rest).toBe("Can't check your items on Wolt");
+    expect(uberCart(one('Ghost'), 'de').card!.verdict!.text).toBe('Deine Artikel sind auf Wolt nicht prüfbar');
+    for (const lang of ['en', 'de'] as const) {
+      const all = [uberCart(some, lang), uberCart(one('Ghost'), lang)];
+      for (const v of all) {
+        const text = [v.pill.lead, v.pill.rest, v.card!.verdict!.text, v.card!.sure?.text ?? '', ...v.card!.details].join(' | ');
+        expect(text).not.toMatch(/isn't on Wolt|aren't on Wolt|are on Wolt|nicht bei Wolt|ist bei Wolt|isn't on both/);
+      }
+    }
+  });
+
   it('loading names the app being checked', () => {
     expect(widgetView({ kind: 'loading', home: 'uber' }, 'en', 'all', true).pill.rest).toBe('Checking Wolt…');
     expect(widgetView({ kind: 'loading', home: 'uber' }, 'de', 'all', true).pill.rest).toBe('Wolt wird geprüft…');
@@ -720,7 +762,7 @@ describe('widgetView: one row per cost and the item lines', () => {
     const bogo: MenuItem = { id: 'u1', name: 'Big Mac', priceCents: 699, available: true, deal: { kind: 'buyXgetY', buy: 1, get: 1, label: 'RAW', memberOnly: null } };
     const v = widgetView(result(one('Big Mac®', 2), { u: { items: [bogo, ...uber.items.slice(1)] }, memory: FLAT }), 'en', 'all', false);
     expect(v.card!.table!.map((r) => r.kind)).toEqual(['items', 'deals', 'delivery', 'service', 'total']);
-    expect(costRow(v.card!.table, 'items')).toMatchObject({ label: '1 item', wolt: '€15.98', uber: '€13.98' });
+    expect(costRow(v.card!.table, 'items')).toMatchObject({ label: '2 items', wolt: '€15.98', uber: '€13.98' });
     expect(costRow(v.card!.table, 'deals')).toMatchObject({ label: 'Deals', wolt: '€0.00', uber: '−€6.99', low: null });
     // Uber 1398 − 699 + 0 + 149 = 848
     expect(costRow(v.card!.table, 'total')).toMatchObject({ uber: '€8.48', win: 'uber' });
@@ -749,6 +791,13 @@ describe('widgetView: one row per cost and the item lines', () => {
   it('items form with an unknown delivery fee says unknown', () => {
     const v = widgetView(result(one('Big Mac®'), { u: { deliveryFee: null } }), 'en', 'all', false);
     expect(costRow(v.card!.table, 'delivery')).toMatchObject({ wolt: '€1.99', uber: 'unknown', muted: true });
+  });
+
+  it("a remembered Wolt+ member on an Uber page sees Wolt's quoted fee as ≈, never unknown", () => {
+    const w = { hasMembership: true, deliveryFee: { feeCents: 129, minOrderCents: null, label: '1,29 €' }, deliveryFeeQuotedForNonMember: true };
+    const v = widgetView(result(one('Cheeseburger'), { w }), 'de', 'all', false);
+    expect(costRow(v.card!.table, 'delivery')).toMatchObject({ wolt: '≈ 1,29 €', about: { wolt: true } });
+    expect(costRow(v.card!.table, 'delivery').wolt).not.toBe(S.de.unknown);
   });
 
   it('estimated member delivery reads ≈ €0.00 with an about flag', () => {
@@ -812,6 +861,14 @@ describe('widgetView: how sure, warnings, action and details', () => {
   it('all exact in the all-in form', () => {
     const v = widgetView(result([...one('Big Mac®'), ...one('Pommes')], { memory: FLAT }), 'en', 'all', false);
     expect(v.card!.sure).toEqual({ text: 'Exact for 2 of 2 items', meter: ['on', 'on'] });
+  });
+
+  it('how sure counts units like the Items row (Cheeseburger×2 + Big Mac = 3), the meter stays one cell per line', () => {
+    const lines = [{ name: 'Cheeseburger', qty: 2 }, { name: 'Big Mac®', qty: 1 }];
+    expect(widgetView(result(lines), 'en', 'all', false).card!.sure).toEqual({ text: 'Exact for 3 of 3 items', meter: ['on', 'on'] });
+    expect(widgetView(result(lines), 'de', 'all', false).card!.sure!.text).toBe('Exakt für 3 von 3 Artikeln');
+    const missing = [{ name: 'Cheeseburger', qty: 2 }, { name: 'Nur Wolt', qty: 3 }];
+    expect(widgetView(result(missing), 'en', 'all', false).card!.sure!.text).toBe("Exact for 2 of 5 items · Nur Wolt isn't on Uber Eats");
   });
 
   it('orders the meter on, half, off whatever the cart order', () => {

@@ -14,7 +14,8 @@ export type Tone = 'uber' | 'wolt' | 'same' | 'maybe' | 'missing';
 /** `text` shows next to the away app's mark ("U" or "W"); `label` is the aria-label and title. */
 export type Marker = { tone: Tone; text: string; label: string };
 export type Bucket = 'uber' | 'wolt' | 'same' | 'missing' | 'maybe';
-type Verdict = { bucket: Bucket; marker: Marker };
+/** `bucket` null: tagged, but in no filter bucket (an Uber item Wolt's partial menu can't confirm or rule out). */
+type Verdict = { bucket: Bucket | null; marker: Marker };
 
 /** The tag look, shared with the restaurant list badges. */
 export const TAG_STYLE = `
@@ -77,6 +78,8 @@ function judge(name: string, c: Comparison, lang: Lang): Verdict | null {
   const price = m && money(m[other].priceCents, lang);
   if (m) return { bucket: 'maybe', marker: { tone: 'maybe', text: t.tagMaybe(price!), label: t.tagMaybeLabel(m[other].name, price!, other) } };
   const soldOut = c[other].items.some((u) => !u.available && similarity(u.name, w.name) >= MATCH_THRESHOLD);
+  // Wolt sent only part of its menu: an unmatched Uber item may still be on Wolt, so don't claim it isn't.
+  if (!soldOut && c.home === 'uber' && c.wolt.menuPartial) return { bucket: null, marker: { tone: 'missing', text: t.cantCheckWolt, label: t.cantCheckWolt } };
   const text = c.home === 'wolt' ? (soldOut ? t.soldOutUber : t.notOnUber) : soldOut ? t.soldOutWolt : t.notOnWolt;
   return { bucket: 'missing', marker: { tone: 'missing', text, label: text } };
 }

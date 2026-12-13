@@ -82,8 +82,13 @@ const pill = (mark: PillView['mark'], lead: string, rest: string, openable = tru
 
 /** Empty-cart fee hint, worded from our strings: a known range, a free-from threshold, a range implied by the label, else "?". */
 function fee(v: Venue, r: FeeRange | null, lang: Lang): string {
-  if (r) return rangeText(r, lang);
   const label = v.deliveryFee?.label;
+  // Wolt+ member on an Uber page: Wolt quoted the non-member fee, which a member pays only below the Wolt+ threshold
+  if (v.deliveryFeeQuotedForNonMember && v.hasMembership === true && label && freeDeliveryFromCents(label) == null) {
+    const quoted = deliveryRange(label, 0);
+    if (quoted) return rangeText({ minCents: 0, maxCents: quoted.maxCents }, lang);
+  }
+  if (r) return rangeText(r, lang);
   if (!label) return '?';
   const threshold = freeDeliveryFromCents(label);
   if (threshold != null) return S[lang].freeFrom(moneyShort(threshold, lang));
@@ -109,11 +114,14 @@ const cartDealLabel = (t: Strings, d: CartDeal, lang: Lang) =>
 const lowOf = (w: number | null, u: number | null): App | null => (w != null && u != null && w !== u ? (u < w ? 'uber' : 'wolt') : null);
 const aboutOf = (wolt: boolean, uber: boolean) => (wolt || uber ? { about: { wolt, uber } } : {});
 
+/** Units, not lines: Cheeseburger ×2 counts 2. */
+const units = (rs: CartPrice['rows']) => rs.reduce((n, r) => n + r.qty, 0);
+
 function costRows(cart: CartPrice, lang: Lang, form: 'items' | 'all-in', win: App | null): CostRow[] {
   const t = S[lang];
   const row = (kind: CostRow['kind'], label: string, wolt: string, uber: string, low: App | null = null): CostRow => ({ kind, label, wolt, uber, low, win: null, muted: false });
-  const matched = cart.rows.filter((r) => r.match !== 'missing').length;
-  const rows: CostRow[] = [row('items', t.itemsCount(matched, cart.lines), money(cart.wolt.regularCents, lang), money(cart.uber.regularCents, lang), lowOf(cart.wolt.regularCents, cart.uber.regularCents))];
+  const matched = units(cart.rows.filter((r) => r.match !== 'missing'));
+  const rows: CostRow[] = [row('items', t.itemsCount(matched, units(cart.rows)), money(cart.wolt.regularCents, lang), money(cart.uber.regularCents, lang), lowOf(cart.wolt.regularCents, cart.uber.regularCents))];
   const saved = (s: CartSide) => s.itemDealCents + s.cartDealCents;
   if (saved(cart.wolt) !== 0 || saved(cart.uber) !== 0) rows.push(row('deals', t.deals, money(-saved(cart.wolt), lang), money(-saved(cart.uber), lang)));
   const del = (s: CartSide) => (!s.delivery ? t.unknown : s.deliveryExact ? rangeText(s.delivery, lang) : t.approxCell(rangeText(s.delivery, lang)));
@@ -167,16 +175,22 @@ export function meterCells(exact: number, close: number, lines: number): MeterCe
   return [...Array<MeterCell>(on).fill('on'), ...Array<MeterCell>(half).fill('half'), ...Array<MeterCell>(size - on - half).fill('off')];
 }
 
+/** Uber home and Wolt sent only part of its menu: an unmatched line may still be on Wolt, so never say it isn't. */
+const woltPartial = (c: Comparison) => c.home === 'uber' && c.wolt.menuPartial === true;
+
 function sureFor(cart: CartPrice, c: Comparison, lang: Lang): Sure {
   const t = S[lang];
   const close = cart.rows.filter((r) => r.match === 'close');
   const missing = cart.rows.filter((r) => r.match === 'missing');
   const exact = cart.rows.length - close.length - missing.length;
   const app = t[away(c.home)];
-  const parts = [t.sureExact(exact, cart.rows.length)];
+  // counted in units like the Items row; the meter below stays one cell per line
+  const exactUnits = units(cart.rows.filter((r) => r.match !== 'close' && r.match !== 'missing'));
+  const parts = [t.sureExact(exactUnits, units(cart.rows))];
   if (close.length) parts.push(t.sureUnsure(close[0]!.name, close.length - 1));
-  if (missing.length === 1) parts.push(t.sureMissingOne(missing[0]!.name, app));
-  else if (missing.length > 1) parts.push(t.sureMissingMany(missing.length, app));
+  const partial = woltPartial(c);
+  if (missing.length === 1) parts.push((partial ? t.sureCantCheckOne : t.sureMissingOne)(missing[0]!.name, app));
+  else if (missing.length > 1) parts.push((partial ? t.sureCantCheckMany : t.sureMissingMany)(missing.length, app));
   return { text: parts.join(' · '), meter: meterCells(exact, close.length, cart.rows.length) };
 }
 
@@ -231,7 +245,7 @@ function detailsFor(c: Comparison, cart: CartPrice | null, form: Form, lang: Lan
     }
   }
   if (form === 'none') return out;
-  if (form === 'items' && cart) out.push(itemsFootnote(cart, t));
+  if (form === 'items' && cart) out.push(itemsFootnote(cart, t, woltPartial(c)));
   else {
     out.push(t.footnote);
     if (form === 'all-in' && cart) {
@@ -242,9 +256,10 @@ function detailsFor(c: Comparison, cart: CartPrice | null, form: Form, lang: Lan
   return out;
 }
 
-/** why the items-only table leaves delivery and fees out: an item is missing, or a delivery fee is unknown */
-function itemsFootnote(cart: CartPrice, t: Strings): string {
-  return cart.missing.length > 0 ? t.footnoteIncomplete : t.footnoteItems;
+/** why the items-only table leaves delivery and fees out: an item is missing (or can't be checked), or a delivery fee is unknown */
+function itemsFootnote(cart: CartPrice, t: Strings, partial: boolean): string {
+  if (cart.missing.length === 0) return t.footnoteItems;
+  return partial ? t.footnotePartial : t.footnoteIncomplete;
 }
 
 interface Head {
@@ -293,7 +308,7 @@ function cartHead(cart: CartPrice, lang: Lang, c: Comparison): Head {
   const t = S[lang];
   const home = c.home;
   if (cart.missing.length === cart.lines) {
-    const none = home === 'uber' ? t.noneMatchedWolt : t.noneMatched;
+    const none = home === 'uber' ? (woltPartial(c) ? t.noneCheckableWolt : t.noneMatchedWolt) : t.noneMatched;
     return { pill: pill('same', '', none), winner: null, verdict: verdict(none, null, t), table: null, lines: null, tint: null, kicker: t.orderSameKicker, cart: null, form: 'none' };
   }
   if (cart.missing.length > 0 || !cart.wolt.pay || !cart.uber.pay) {

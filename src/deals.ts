@@ -135,6 +135,23 @@ export function cartSaving(cart: CartPrice): {
   return { verdict: cart.verdict, savingsCents: -cart.diffCents, exact: cart.exact, basis: 'all-in', approx: cart.approx };
 }
 
+/**
+ * Wolt on an Uber page for a remembered Wolt+ member: `range` is Wolt's fee for non-members. Below the Wolt+
+ * free-delivery threshold a member pays that fee, so count it as an estimate; from the threshold on, the member
+ * rule decides as it does without a readable fee. Where that rule has no answer, the quote stays as an estimate.
+ */
+function quotedMemberDelivery(
+  range: FeeRange | null,
+  sub: number,
+  memberObs: { subtotalCents: number; deliveryCents: number }[],
+  guessFrom: number | null,
+): DeliveryPick {
+  const quoted: DeliveryPick = { range, exact: false, basis: 'venue' };
+  if (guessFrom == null || sub < guessFrom) return quoted;
+  const member = memberDelivery(null, true, sub, memberObs, guessFrom);
+  return member.range ? member : quoted;
+}
+
 export function priceCart(
   cart: { name: string; qty: number }[],
   comparison: Comparison,
@@ -207,10 +224,14 @@ export function priceCart(
     const label = v.deliveryFee?.label;
     const range = deliveryRange(label, sub);
     // the venue's own free-delivery threshold wins over the member rule
+    const memberObs = observationsFor(memory, app, true);
+    const guessFrom = app === 'wolt' ? WOLT_PLUS_FREE_FROM_CENTS : null;
     const pick: DeliveryPick =
       label && freeDeliveryFromCents(label) != null
         ? { range, exact: true, basis: 'venue' }
-        : memberDelivery(range, v.hasMembership, sub, observationsFor(memory, app, true), app === 'wolt' ? WOLT_PLUS_FREE_FROM_CENTS : null);
+        : v.deliveryFeeQuotedForNonMember && v.hasMembership === true
+          ? quotedMemberDelivery(range, sub, memberObs, guessFrom)
+          : memberDelivery(range, v.hasMembership, sub, memberObs, guessFrom);
     const delivery = pick.range;
     const freeFrom = v.smallOrderFreeFromCents ?? null;
     const obs = observationsFor(memory, app, v.hasMembership);

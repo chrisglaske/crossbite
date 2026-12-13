@@ -1,10 +1,10 @@
-// The toolbar panel (action popup): this tab's verdict, savings, your restaurants, the update notice and Settings.
+// The toolbar panel (action popup): a Settings gear, the update notice, this tab's verdict, savings and your restaurants.
 import type { App } from '../compare';
 import { h } from '../panel/dom';
 import { money, S, type Lang } from '../panel/strings';
 import type { TabAnswer } from '../panel/tabAnswer';
 import { TOKENS } from '../panel/theme';
-import { DEFAULT_SETTINGS, pageLang, pageTheme, type Settings } from '../settings';
+import { DEFAULT_SETTINGS, pageTheme, popupLang, type Settings } from '../settings';
 import { fill, O } from '../options/strings';
 import { starKey, type Star } from '../stars';
 import { isNewer, type UpdateState } from '../updates';
@@ -18,6 +18,8 @@ export interface PopupDeps {
   doc: Document;
   settings(): Promise<Settings>;
   lastWoltLang(): Promise<unknown>;
+  /** the active tab's URL (undefined when there is none or it can't be read); the panel speaks its language */
+  activeTabUrl(): Promise<string | undefined>;
   uiLang: string;
   prefersDark: boolean;
   now(): number;
@@ -43,6 +45,11 @@ body { width: 360px; margin: 0; background: var(--wuc-page); color: var(--wuc-in
 main { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 header { display: flex; align-items: center; gap: 8px; }
 header img { display: block; flex: none; }
+header h1 { flex: 1; min-width: 0; }
+.gear { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -6px -4px 0; padding: 0;
+  border: 0; border-radius: 9px; background: none; color: var(--wuc-muted); cursor: pointer; }
+.gear:hover { background: var(--wuc-raised); color: var(--wuc-ink); }
+.gear svg { display: block; }
 h1 { font-size: 18px; font-weight: 760; letter-spacing: -.02em; margin: 0; }
 h2 { font-size: 13px; font-weight: 650; color: var(--wuc-muted); margin: 0 0 6px; }
 h2:focus { outline: none; }
@@ -82,10 +89,26 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--wuc-wolt); outl
 .deal.none { color: var(--wuc-muted); }
 .note { margin-top: 8px; }
 footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-size: 13px; color: var(--wuc-muted); padding: 0 2px; }
-footer .link { font-size: 15px; }
 .live { display: contents; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 `;
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** A 20 px outline gear (stroke follows the button's text colour), hidden from screen readers: the button has the name. */
+function gearIcon(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG, 'svg');
+  for (const [k, v] of Object.entries({ width: '20', height: '20', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(k, v);
+  const path = (d: string) => {
+    const p = doc.createElementNS(SVG, 'path');
+    p.setAttribute('d', d);
+    return p;
+  };
+  svg.append(
+    path('M10.3 3.3a1.7 1.7 0 0 1 3.4 0l.2 1.1a1.7 1.7 0 0 0 2.5 1l1-.6a1.7 1.7 0 0 1 2.4 2.4l-.6 1a1.7 1.7 0 0 0 1 2.5l1.1.2a1.7 1.7 0 0 1 0 3.4l-1.1.2a1.7 1.7 0 0 0-1 2.5l.6 1a1.7 1.7 0 0 1-2.4 2.4l-1-.6a1.7 1.7 0 0 0-2.5 1l-.2 1.1a1.7 1.7 0 0 1-3.4 0l-.2-1.1a1.7 1.7 0 0 0-2.5-1l-1 .6a1.7 1.7 0 0 1-2.4-2.4l.6-1a1.7 1.7 0 0 0-1-2.5l-1.1-.2a1.7 1.7 0 0 1 0-3.4l1.1-.2a1.7 1.7 0 0 0 1-2.5l-.6-1a1.7 1.7 0 0 1 2.4-2.4l1 .6a1.7 1.7 0 0 0 2.5-1z'),
+    path('M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'),
+  );
+  return svg;
+}
 
 const other = (app: App): App => (app === 'wolt' ? 'uber' : 'wolt');
 
@@ -93,7 +116,8 @@ export async function mountPopup(deps: PopupDeps): Promise<void> {
   const { doc } = deps;
   const settings = await deps.settings().catch(() => ({ ...DEFAULT_SETTINGS }));
   const lastWolt = await deps.lastWoltLang().catch(() => undefined);
-  const lang = pageLang(settings, lastWolt, deps.uiLang);
+  const tabUrl = await deps.activeTabUrl().catch(() => undefined);
+  const lang = popupLang(settings, tabUrl, lastWolt, deps.uiLang);
   const t = P[lang];
   const s = S[lang];
 
@@ -286,8 +310,9 @@ export async function mountPopup(deps: PopupDeps): Promise<void> {
     updateSection.hidden = false;
   }
 
-  // ---- Footer ----
-  const settingsBtn = h(doc, 'button', { type: 'button', class: 'link', 'data-settings': '' }, t.settings);
+  // ---- Header gear: Settings stays in reach however long the panel gets ----
+  const settingsBtn = h(doc, 'button', { type: 'button', class: 'gear', 'data-settings': '', 'aria-label': t.settings, title: t.settings });
+  settingsBtn.append(gearIcon(doc));
   settingsBtn.addEventListener('click', () => void openThenClose(() => deps.openSettings()));
 
   doc.body.append(
@@ -295,12 +320,12 @@ export async function mountPopup(deps: PopupDeps): Promise<void> {
       doc,
       'main',
       {},
-      h(doc, 'header', {}, h(doc, 'img', { src: 'icons/icon-32.png', alt: '', width: '24', height: '24' }), h(doc, 'h1', {}, t.title)),
+      h(doc, 'header', {}, h(doc, 'img', { src: 'icons/icon-32.png', alt: '', width: '24', height: '24' }), h(doc, 'h1', {}, t.title), settingsBtn),
       updateLive,
       tabSection,
       savedSection,
       yoursSection,
-      h(doc, 'footer', {}, settingsBtn, h(doc, 'span', {}, t.unofficial)),
+      h(doc, 'footer', {}, h(doc, 'span', {}, t.unofficial)),
     ),
   );
 

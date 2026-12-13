@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   loadSettings,
   pageLang,
+  popupLang,
   pageTheme,
   parseSettings,
   saveSettings,
@@ -108,6 +109,28 @@ describe('pageLang', () => {
     expect(pageLang(DEFAULT_SETTINGS, 'en', 'de')).toBe('en');
     expect(pageLang(DEFAULT_SETTINGS, 'xx', 'de-AT')).toBe('de');
     expect(pageLang(DEFAULT_SETTINGS, undefined, 'en-US')).toBe('en');
+  });
+});
+
+describe('popupLang', () => {
+  it('EN Uber /de-en/ → en, even when the last Wolt language was de', () => {
+    expect(popupLang(DEFAULT_SETTINGS, 'https://www.ubereats.com/de-en/store/x/abc', 'de', 'de-DE')).toBe('en');
+  });
+
+  it('Wolt /de/ → de', () => {
+    expect(popupLang(DEFAULT_SETTINGS, 'https://wolt.com/de/deu/berlin/restaurant/x', 'en', 'en-US')).toBe('de');
+    expect(popupLang(DEFAULT_SETTINGS, 'https://www.ubereats.com/de/feed', 'en', 'en-US')).toBe('de');
+  });
+
+  it('non-app tab → last Wolt language, then the browser UI', () => {
+    expect(popupLang(DEFAULT_SETTINGS, 'https://example.com/de/', 'en', 'de-DE')).toBe('en');
+    expect(popupLang(DEFAULT_SETTINGS, 'https://ubereats.com/de-en/', 'de', 'en-US')).toBe('de'); // not the app's origin
+    expect(popupLang(DEFAULT_SETTINGS, undefined, undefined, 'de-AT')).toBe('de');
+    expect(popupLang(DEFAULT_SETTINGS, 'not a url', undefined, 'en-US')).toBe('en');
+  });
+
+  it("override 'de' wins on /de-en/", () => {
+    expect(popupLang({ ...DEFAULT_SETTINGS, lang: 'de' }, 'https://www.ubereats.com/de-en/store/x/abc', 'en', 'en-US')).toBe('de');
   });
 });
 

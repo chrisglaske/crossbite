@@ -154,7 +154,34 @@ function widgetAnchor(doc: Document): Element | null {
   return best;
 }
 
-export function woltSite(seen: string[]): SiteAdapter {
+/**
+ * Whether Wolt's own basket for this venue has items: Wolt keeps the cart client-side in localStorage
+ * `STORED_ORDERS` = { <venueSlug>: { cartItems: [{ id, quantity, … }] } } (seen 2026-12, move-cart spike). Null when
+ * it can't be read, so the caller falls back to the cards alone.
+ */
+export function storedBasketHasItems(raw: string | null, slug: string): boolean | null {
+  if (raw == null) return false;
+  try {
+    const all: unknown = JSON.parse(raw);
+    if (all == null || typeof all !== 'object') return null;
+    const venue = (all as Record<string, unknown>)[slug];
+    if (venue == null) return false;
+    const items = (venue as { cartItems?: unknown }).cartItems;
+    if (!Array.isArray(items)) return null;
+    return items.some((i) => typeof (i as { quantity?: unknown })?.quantity === 'number' && (i as { quantity: number }).quantity > 0);
+  } catch {
+    return null;
+  }
+}
+
+/** Where the adapter reads the page URL and Wolt's stored basket (the real page by default; tests pass their own). */
+export interface WoltEnv {
+  url(): string;
+  storedOrders(): string | null;
+}
+const pageEnv: WoltEnv = { url: () => location.href, storedOrders: () => localStorage.getItem('STORED_ORDERS') };
+
+export function woltSite(seen: string[], env: WoltEnv = pageEnv): SiteAdapter {
   const readPage = realReadPage(seen);
   let lastRead: WoltMenuRead | null = null;
   return {
@@ -170,7 +197,22 @@ export function woltSite(seen: string[]): SiteAdapter {
       return req;
     },
     // The content script calls readCart then readCartTotal: one pass over the cards serves both.
-    readCart: () => (lastRead = readWoltMenu(document)).cart,
+    // Wolt shows the cart as quantities on the item cards. Known once the cards render and agree with Wolt's stored
+    // basket: while the basket has items the cards don't show yet (a restored basket still hydrating), it isn't known,
+    // so a restored cart is never taken for one the user just filled. Unreadable storage: the cards alone decide.
+    readCart: () => {
+      lastRead = readWoltMenu(document);
+      if (!document.querySelector(CARD)) return null;
+      if (lastRead.cart.length > 0) return lastRead.cart;
+      const slug = venueSlugFromUrl(env.url());
+      let stored: boolean | null = null;
+      try {
+        stored = slug ? storedBasketHasItems(env.storedOrders(), slug) : null;
+      } catch {
+        stored = null;
+      }
+      return stored === true ? null : lastRead.cart;
+    },
     readCartTotal: () => lastRead?.cartTotalCents ?? null,
     cards: (root): CardRef[] => [...root.querySelectorAll(CARD)].map((el) => ({ el, name: cardName(el), anchor: priceAnchor(el) })),
     widgetAnchor,

@@ -360,6 +360,39 @@ describe('priceCart with service and small-order fees', () => {
       const c = priceCart(baba, cmp(1100, 1100, { hasMembership: true, deliveryFee: fee('0 € - 1,29 €') }, { hasMembership: false, deliveryFee: fee('0 €') }));
       expect(c.wolt).toMatchObject({ delivery: { minCents: 0, maxCents: 129 }, deliveryBasis: 'venue' });
     });
+
+    describe("Wolt's quoted fee for a remembered Wolt+ member on an Uber page", () => {
+      const flagged = (sub: number, we: Partial<Venue> = {}) =>
+        cmp(sub, sub, { hasMembership: true, deliveryFee: fee('1,29 €'), deliveryFeeQuotedForNonMember: true, ...we }, { hasMembership: false, deliveryFee: fee('0 €') });
+
+      it('below €12 counts the quoted fee as an estimate', () => {
+        const c = priceCart(baba, flagged(639));
+        expect(c.wolt).toMatchObject({ delivery: { minCents: 129, maxCents: 129 }, deliveryExact: false, deliveryBasis: 'venue' });
+        expect(c.basis).toBe('all-in');
+        expect(c.approx).toBe(true);
+      });
+      it('at or above €12 guesses €0 as before', () => {
+        const c = priceCart(baba, flagged(1200));
+        expect(c.wolt).toMatchObject({ delivery: { minCents: 0, maxCents: 0 }, deliveryExact: false, deliveryBasis: 'member-guess' });
+      });
+      it('a learned member €0 checkout at €12 or more works as before', () => {
+        const c = priceCart(baba, flagged(1500), null, { wolt: [obs(1200, 149, true)], uber: [] });
+        expect(c.wolt).toMatchObject({ delivery: { minCents: 0, maxCents: 0 }, deliveryExact: false, deliveryBasis: 'member-learned' });
+      });
+      it('above €12 with the €0 guess disproved, falls back to the quoted fee instead of unknown', () => {
+        const paid: Observation = { ...obs(1300, 149, true), deliveryCents: 129, totalCents: 1300 + 149 + 129 };
+        const c = priceCart(baba, flagged(1500), null, { wolt: [paid], uber: [] });
+        expect(c.wolt).toMatchObject({ delivery: { minCents: 129, maxCents: 129 }, deliveryExact: false, deliveryBasis: 'venue' });
+      });
+      it('a venue free-delivery threshold still wins', () => {
+        const c = priceCart(baba, flagged(639, { deliveryFee: fee('0 € Liefergebühr für 20 € oder mehr') }));
+        expect(c.wolt).toMatchObject({ deliveryExact: true, deliveryBasis: 'venue' });
+      });
+      it('without the flag (Wolt page) a member below €12 is unchanged', () => {
+        const c = priceCart(baba, cmp(639, 639, { hasMembership: true, deliveryFee: fee('1,29 €') }, { hasMembership: false, deliveryFee: fee('0 €') }));
+        expect(c.wolt).toMatchObject({ delivery: { minCents: 129, maxCents: 129 }, deliveryExact: true, deliveryBasis: 'venue' });
+      });
+    });
   });
 
   it('adds starting-guess fees and marks the total approximate', () => {

@@ -242,7 +242,8 @@ export function uberSite(opts: {
       if (pick !== undefined) req.pick = pick;
       return req;
     },
-    readCart: () => currentCart()?.lines ?? [],
+    // Known only once a draft-orders read for this store succeeded: before that (or signed out) it's null, not [].
+    readCart: () => currentCart()?.lines ?? null,
     readCartTotal: () => currentCart()?.totalCents ?? null,
     cards: readUberCards,
     widgetAnchor: () => null,

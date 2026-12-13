@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { etaFromText, parseUberFeed, parseUberLocation, parseUberSearch, parseUberStore, uberStoreUrl } from '../../src/ubereats/parse';
+import { etaFromText, looksLikeShop, SHOP_WORDS, parseUberFeed, parseUberLocation, parseUberSearch, parseUberStore, uberStoreUrl } from '../../src/ubereats/parse';
 import { ParseError } from '../../src/model';
 
 const fx = (name: string) =>
@@ -300,6 +300,14 @@ describe('parseUberFeed', () => {
     expect(byName('KIACHI').shop).toBeUndefined();
   });
 
+  it('a grid store named like a shop is marked shop (Uber has no shop field)', () => {
+    const s = parseUberFeed(one({ title: { text: 'Edeka Center' } })).stores[0]!;
+    expect(s.shop).toBe(true);
+    const sale = parseUberFeed(one({ title: { text: 'Mitte Laden' }, signposts: [{ text: '100+ items on sale' }] })).stores[0]!;
+    expect(sale.shop).toBe(true);
+    expect(parseUberFeed(one({ title: { text: 'Saiko Sushi' } })).stores[0]!.shop).toBeUndefined();
+  });
+
   it('reads the eta range from tracking.storePayload.etdInfo, not the shorter meta text', () => {
     // the meta line says "59 Min." (the low end); the range is 59-88
     expect(byName("McDonald's Titania Palast").eta).toEqual({ minMinutes: 59, maxMinutes: 88 });
@@ -341,5 +349,44 @@ describe('parseUberFeed', () => {
 
   it('throws a ParseError when feedItems is missing', () => {
     expect(() => parseUberFeed({ data: {} })).toThrow(ParseError);
+  });
+});
+
+describe('looksLikeShop', () => {
+  it('knows shops by name', () => {
+    expect(looksLikeShop('Diana Apotheke', [])).toBe(true);
+    expect(looksLikeShop('REWE Schloßstraße', [])).toBe(true);
+    expect(looksLikeShop('Späti am Eck', [])).toBe(true);
+    expect(looksLikeShop('Flink Steglitz', [])).toBe(true);
+    expect(looksLikeShop('dm-drogerie markt', [])).toBe(true);
+    expect(looksLikeShop('Bio Company Steglitz', [])).toBe(true);
+    expect(looksLikeShop('Getränke Hoffmann', [])).toBe(true);
+    expect(looksLikeShop('Asia Markt', [])).toBe(true); // "Asia" is no food word on its own
+    expect(looksLikeShop('Vape Store', [])).toBe(true);
+  });
+
+  it("knows shops by Uber's sale signpost, in either language", () => {
+    expect(looksLikeShop('Mitte Laden', ['100+ Artikel im Angebot'])).toBe(true);
+    expect(looksLikeShop('Mitte Laden', ['100+ items on sale'])).toBe(true);
+    expect(looksLikeShop('Mitte Laden', ['2 für 1 Deal'])).toBe(false);
+  });
+
+  it('keeps restaurants: Markt/Store/Shop/Market/Kiosk/Drinks next to a food word are no shop', () => {
+    expect(looksLikeShop('Pizza Markt Grill', [])).toBe(false);
+    expect(looksLikeShop('Burger Store', [])).toBe(false);
+    expect(looksLikeShop('Saiko Sushi', [])).toBe(false);
+    expect(looksLikeShop('Döner Kiosk', [])).toBe(false);
+    expect(looksLikeShop('The Burger Shop', [])).toBe(false);
+    expect(looksLikeShop("McDonald's Titania Palast", [])).toBe(false);
+  });
+
+  it('matches whole words only', () => {
+    expect(looksLikeShop('Admiral Grill', [])).toBe(false); // "dm" inside a word
+    expect(looksLikeShop('Pennywise Pizza', [])).toBe(false);
+  });
+
+  it('keeps every shop word in one exported list', () => {
+    expect(SHOP_WORDS).toContain('apotheke');
+    expect(SHOP_WORDS).toContain('store');
   });
 });

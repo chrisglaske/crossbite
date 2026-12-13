@@ -45,7 +45,7 @@ function memoryArea() {
 
 interface Setup {
   list?: () => Promise<WoltList>;
-  feed?: () => Promise<{ stores: ListPlace[]; complete: boolean }>;
+  feed?: (lang: 'en' | 'de') => Promise<{ stores: ListPlace[]; complete: boolean; done?: boolean }>;
   location?: UberLocation | typeof NoUberAddress;
   pairs?: Pair[];
   cache?: CompareCache;
@@ -55,6 +55,7 @@ interface Setup {
 function setup(o: Setup = {}) {
   const count = { list: 0, feed: 0 };
   const listAt: { lat: number; lon: number }[] = [];
+  const feedLangs: string[] = [];
   const pairs = pairStore(memoryArea());
   const ready = Promise.all((o.pairs ?? []).map((p) => pairs.save(p)));
   const svc = createListService({
@@ -67,23 +68,30 @@ function setup(o: Setup = {}) {
     },
     uber: {
       location: async () => o.location ?? UBER_LOC,
-      feed: async () => {
+      feed: async (lang) => {
         count.feed++;
-        return (o.feed ?? (async () => ({ stores: feedStores(), complete: false })))();
+        feedLangs.push(lang);
+        return { done: true, ...(await (o.feed ?? (async () => ({ stores: feedStores(), complete: false })))(lang)) };
       },
     },
     pairs,
     cache: o.cache ?? memoryCache(),
     now: o.now ?? (() => 1_000_000),
   });
-  return { handle: async (req: ListBadgesRequest) => (await ready, svc.handle(req)), count, listAt };
+  return { handle: async (req: ListBadgesRequest) => (await ready, svc.handle(req)), count, listAt, feedLangs };
 }
 
-const req = (home: 'wolt' | 'uber', cards: { id: string; name: string }[], woltAddr: { lat: number; lon: number } | null = null): ListBadgesRequest => ({
+const req = (
+  home: 'wolt' | 'uber',
+  cards: { id: string; name: string }[],
+  woltAddr: { lat: number; lon: number } | null = null,
+  lang: 'en' | 'de' = 'de',
+): ListBadgesRequest => ({
   type: 'list-badges',
   home,
   cards,
   woltAddr,
+  lang,
 });
 
 function venue(platform: 'wolt' | 'ubereats', id: string, extra: Partial<Venue> = {}): Venue {
@@ -125,6 +133,8 @@ describe('isListBadgesRequest', () => {
     expect(isListBadgesRequest({ type: 'list-badges', home: 'wolt', cards: [], woltAddr: { lat: Number.NaN, lon: 1 } })).toBe(false);
     expect(isListBadgesRequest({ type: 'list-badges', home: 'wolt', cards: [] })).toBe(false);
     expect(isListBadgesRequest(null)).toBe(false);
+    expect(isListBadgesRequest({ type: 'list-badges', home: 'wolt', cards: [], woltAddr: null })).toBe(false); // no lang
+    expect(isListBadgesRequest({ type: 'list-badges', home: 'wolt', cards: [], woltAddr: null, lang: 'fr' })).toBe(false);
   });
 });
 
@@ -163,6 +173,12 @@ describe('createListService', () => {
     expect(res.kind === 'ok' && res.results[SCHLOSS]).toMatchObject({ kind: 'match', away: { id: MECKLENBURGISCHE } });
   });
 
+  it('a star-made pair wins over the nearest branch too', async () => {
+    const { handle } = setup({ pairs: [{ wolt: SCHLOSS, uber: MECKLENBURGISCHE, chosen: true, source: 'star' }] });
+    const res = await handle(req('wolt', [{ id: SCHLOSS, name: 'x' }]));
+    expect(res.kind === 'ok' && res.results[SCHLOSS]).toMatchObject({ kind: 'match', away: { id: MECKLENBURGISCHE } });
+  });
+
   it('uber home: the Wolt list is complete, so no same-brand venue gives none', async () => {
     const { handle } = setup();
     const res = await handle(req('uber', [{ id: PHO, name: 'Pho Bay' }]));
@@ -179,6 +195,46 @@ describe('createListService', () => {
     });
   });
 
+  it('uber home: a grid store named like a shop is never "Only on Uber Eats"', async () => {
+    const edeka = 'aaaaaaaa-0000-4000-8000-0000000000e1';
+    const page = {
+      data: {
+        feedItems: [
+          {
+            type: 'REGULAR_STORE',
+            store: { storeUuid: edeka, title: { text: 'Edeka Center' }, actionUrl: '/store/edeka/x', mapMarker: { latitude: 52.46, longitude: 13.32 } },
+          },
+        ],
+        meta: { hasMore: false },
+      },
+    };
+    const { handle } = setup({ feed: async () => ({ stores: parseUberFeed(page).stores, complete: true }) });
+    const res = await handle(req('uber', [{ id: edeka, name: 'Edeka Center' }]));
+    expect(res.kind === 'ok' && res.results[edeka]).toEqual({ kind: 'unknown' });
+  });
+
+  it('asks for the feed in the page language, one snapshot per language', async () => {
+    const { handle, feedLangs } = setup();
+    await handle(req('uber', [{ id: PHO, name: 'Pho Bay' }], null, 'de'));
+    await handle(req('uber', [{ id: PHO, name: 'Pho Bay' }], null, 'en'));
+    await handle(req('uber', [{ id: PHO, name: 'Pho Bay' }], null, 'en'));
+    expect(feedLangs).toEqual(['de', 'en']);
+  });
+
+  it("English pages never get a deal from the German store read; German pages still do", async () => {
+    const feedNoDeal = async () => ({ stores: feedStores().map((p) => (p.id === TITANIA ? { ...p, deal: undefined } : p)), complete: false });
+    const uber = venue('ubereats', TITANIA, { promotions: [{ title: '2 für 1 Deal', memberOnly: null }] });
+    const card = [{ id: SCHLOSS, name: "McDonald's Berlin Schloßstraße" }];
+    const ask = async (lang: 'en' | 'de') => {
+      const res = await setup({ feed: feedNoDeal, cache: cacheWith(`wolt:${SCHLOSS}`, 1_000_000, TITANIA, venue('wolt', SCHLOSS), uber) }).handle(
+        req('wolt', card, { lat: 52.46, lon: 13.32 }, lang),
+      );
+      return res.kind === 'ok' && res.results[SCHLOSS]!.kind === 'match' ? res.results[SCHLOSS].away : null;
+    };
+    expect((await ask('en'))!.deal).toBeUndefined();
+    expect((await ask('de'))!.deal).toBe('2 für 1 Deal');
+  });
+
   it('incomplete away snapshot gives unknown, not none', async () => {
     const { handle } = setup();
     const res = await handle(req('wolt', [{ id: 'falafel-baba', name: 'Falafel Baba' }]));
@@ -189,6 +245,36 @@ describe('createListService', () => {
     const { handle } = setup({ feed: async () => ({ stores: feedStores(), complete: true }) });
     const res = await handle(req('wolt', [{ id: 'falafel-baba', name: 'Falafel Baba' }]));
     expect(res).toMatchObject({ kind: 'ok', awayComplete: true, results: { 'falafel-baba': { kind: 'none' } } });
+  });
+
+  describe('while the feed is still loading (not done)', () => {
+    it('matches come back as they are; none and unknown become pending; the answer is not final', async () => {
+      const { handle } = setup({ feed: async () => ({ stores: feedStores(), complete: false, done: false }) });
+      const w = await handle(req('wolt', [{ id: SCHLOSS, name: "McDonald's Berlin Schloßstraße" }, { id: 'falafel-baba', name: 'Falafel Baba' }], { lat: 52.46, lon: 13.32 }));
+      expect(w).toMatchObject({ kind: 'ok', final: false, results: { [SCHLOSS]: { kind: 'match' }, 'falafel-baba': { kind: 'pending' } } });
+      // on Uber pages the Wolt list is complete, but the page's own feed isn't read to its end yet
+      const u = await handle(req('uber', [{ id: PHO, name: 'Pho Bay' }]));
+      expect(u).toMatchObject({ kind: 'ok', final: false, results: { [PHO]: { kind: 'pending' } } });
+    });
+
+    it('once done, none and unknown are answered as usual and the answer is final', async () => {
+      const { handle } = setup({ feed: async () => ({ stores: feedStores(), complete: true, done: true }) });
+      const res = await handle(req('uber', [{ id: PHO, name: 'Pho Bay' }, { id: 'nope', name: 'Nope' }]));
+      expect(res).toMatchObject({ kind: 'ok', final: true, results: { [PHO]: { kind: 'none' }, nope: { kind: 'unknown' } } });
+    });
+
+    it('an unfinished feed snapshot is read again from the client (which answers from memory), a done one is reused', async () => {
+      let done = false;
+      const { handle, count } = setup({ feed: async () => ({ stores: feedStores(), complete: done, done }) });
+      const r = req('uber', [{ id: PHO, name: 'Pho Bay' }]);
+      expect(await handle(r)).toMatchObject({ final: false });
+      expect(await handle(r)).toMatchObject({ final: false });
+      expect(count.feed).toBe(2);
+      done = true;
+      expect(await handle(r)).toMatchObject({ final: true, results: { [PHO]: { kind: 'none' } } });
+      await handle(r);
+      expect(count.feed).toBe(3);
+    });
   });
 
   it('home missing from its snapshot matches the nearest same-brand place to the delivery address', async () => {
@@ -381,6 +467,59 @@ describe('createListService', () => {
     expect(res.kind === 'ok' && res.results).toEqual({ [DIANA]: { kind: 'unknown' }, [lacking]: { kind: 'unknown' }, [PHO]: { kind: 'none' } });
   });
 
+  describe('one run per key', () => {
+    it('two concurrent list requests for the same key → one wolt.list and one feed run', async () => {
+      const { handle, count } = setup();
+      const [a, b] = await Promise.all([
+        handle(req('wolt', [{ id: SCHLOSS, name: "McDonald's Berlin Schloßstraße" }])),
+        handle(req('wolt', [{ id: 'falafel-baba', name: 'Falafel Baba' }])),
+      ]);
+      expect(a.kind).toBe('ok');
+      expect(b.kind).toBe('ok');
+      expect(count).toEqual({ list: 1, feed: 1 });
+    });
+
+    it('a failed shared read is not kept: the next request reads again', async () => {
+      let fail = true;
+      const { handle, count } = setup({
+        list: async () => {
+          if (fail) throw new Error('offline');
+          return woltList();
+        },
+      });
+      const [a, b] = await Promise.all([handle(req('wolt', [{ id: SCHLOSS, name: 'x' }])), handle(req('wolt', [{ id: SCHLOSS, name: 'x' }]))]);
+      expect(a.kind).toBe('error');
+      expect(b.kind).toBe('error');
+      expect(count.list).toBe(1);
+      fail = false;
+      expect((await handle(req('wolt', [{ id: SCHLOSS, name: 'x' }]))).kind).toBe('ok');
+      expect(count.list).toBe(2);
+    });
+
+    it('list request with 40 cards → pairs read once', async () => {
+      const store = pairStore(memoryArea());
+      await store.save({ wolt: SCHLOSS, uber: MECKLENBURGISCHE, chosen: true });
+      let reads = 0;
+      const counted = {
+        ...store,
+        forHome: (...a: Parameters<typeof store.forHome>) => (reads++, store.forHome(...a)),
+        all: () => (reads++, store.all()),
+      };
+      const svc = createListService({
+        wolt: { list: async () => woltList() },
+        uber: { location: async () => UBER_LOC, feed: async () => ({ stores: feedStores(), complete: false, done: true }) },
+        pairs: counted,
+        cache: memoryCache(),
+        now: () => 1_000_000,
+      });
+      const cards = [{ id: SCHLOSS, name: "McDonald's Berlin Schloßstraße" }, ...Array.from({ length: 39 }, (_, i) => ({ id: `venue-${i}`, name: `Place ${i}` }))];
+      const res = await svc.handle(req('wolt', cards));
+      expect(reads).toBe(1);
+      // the stored pick still wins
+      expect(res.kind === 'ok' && res.results[SCHLOSS]).toMatchObject({ kind: 'match', away: { id: MECKLENBURGISCHE } });
+    });
+  });
+
   describe('state kept across service-worker restarts', () => {
     function memoryPersist() {
       let saved: unknown = null;
@@ -389,7 +528,7 @@ describe('createListService', () => {
     const build = (persist: ReturnType<typeof memoryPersist>, o: { now: () => number; list: () => Promise<WoltList>; count: { list: number; feed: number } }) =>
       createListService({
         wolt: { list: async () => (o.count.list++, o.list()) },
-        uber: { location: async () => UBER_LOC, feed: async () => (o.count.feed++, { stores: feedStores(), complete: false }) },
+        uber: { location: async () => UBER_LOC, feed: async () => (o.count.feed++, { stores: feedStores(), complete: false, done: true }) },
         pairs: pairStore(memoryArea()),
         cache: memoryCache(),
         now: o.now,

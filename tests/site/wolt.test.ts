@@ -133,8 +133,51 @@ describe('woltSite', () => {
   });
 
   it('reads the cart and its total in one pass', () => {
-    expect(site.readCart()).toEqual([]);
+    expect(site.readCart()).toBeNull(); // no item cards yet: the cart isn't known
     expect(site.readCartTotal()).toBeNull();
+    document.body.innerHTML = `<div data-test-id="horizontal-item-card"><h3 data-test-id="horizontal-item-card-header">Big Mac</h3><span data-test-id="horizontal-item-card-price">9,99 €</span></div>`;
+    expect(site.readCart()).toEqual([]); // cards rendered without quantities: known empty
+    expect(site.readCartTotal()).toBeNull();
+  });
+
+  describe('cart known: the cards agree with the basket Wolt keeps in localStorage (STORED_ORDERS)', () => {
+    const slug = 'mcdonalds-berlin-schlossstr';
+    const plain = `<div data-test-id="horizontal-item-card"><h3 data-test-id="horizontal-item-card-header">Big Mac</h3><span data-test-id="horizontal-item-card-price">9,99 €</span></div>`;
+    const withQty = `<div data-test-id="horizontal-item-card"><h3 data-test-id="horizontal-item-card-header">Big Mac</h3><span data-test-id="horizontal-item-card-price">9,99 €</span><div data-test-id="horizontal-item-card-stepperValue">2</div></div>`;
+    const stored = (items: { id: string; quantity: number }[]) => JSON.stringify({ [slug]: { cartItems: items }, other: { cartItems: [{ id: 'x', quantity: 1 }] } });
+    const at = (raw: string | null | (() => string | null)) =>
+      woltSite([], { url: () => A, storedOrders: typeof raw === 'function' ? raw : () => raw });
+
+    it('a restored basket whose quantities have not reached the cards yet is not known', () => {
+      const s = at(stored([{ id: 'i1', quantity: 2 }]));
+      document.body.innerHTML = plain;
+      expect(s.readCart()).toBeNull();
+    });
+
+    it('once the cards show the basket it is known', () => {
+      const s = at(stored([{ id: 'i1', quantity: 2 }]));
+      document.body.innerHTML = withQty;
+      expect(s.readCart()).not.toBeNull();
+      expect(s.readCart()!.length).toBeGreaterThan(0);
+    });
+
+    it('an empty or missing basket for this venue (another venue may have one) is known empty once the cards render', () => {
+      document.body.innerHTML = plain;
+      expect(at(stored([])).readCart()).toEqual([]);
+      expect(at(JSON.stringify({ other: { cartItems: [{ id: 'x', quantity: 1 }] } })).readCart()).toEqual([]);
+      expect(at(null).readCart()).toEqual([]);
+      expect(at(stored([{ id: 'i1', quantity: 0 }])).readCart()).toEqual([]);
+    });
+
+    it('unreadable storage falls back to the cards alone', () => {
+      document.body.innerHTML = plain;
+      expect(at('not json').readCart()).toEqual([]);
+      expect(
+        at(() => {
+          throw new Error('denied');
+        }).readCart(),
+      ).toEqual([]);
+    });
   });
 
   describe('compareRequest', () => {

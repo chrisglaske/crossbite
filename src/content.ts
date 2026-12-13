@@ -8,6 +8,7 @@ import { DEFAULT_PREFS, loadPrefs, newVisit, onCart, savePrefs, type PrefStore, 
 import type { PanelState } from './panel/state';
 import { isPanelTabRequest, tabAnswer, type TabAnswer } from './panel/tabAnswer';
 import { mountWidget } from './panel/widget';
+import { watchTheme } from './panel/themeWatch';
 import { widgetView } from './panel/widgetModel';
 import type { App, Comparison } from './compare';
 import { EMPTY_MEMORY, FEES_KEY, feeStore, parseFeeMemory, type CheckoutFees, type FeeMemory } from './feeMemory';
@@ -81,6 +82,8 @@ export function startContentScript(deps: {
   initialUrl: string;
   /** fires when the page changed (cards rendered, cart changed) */
   onPageChange: (cb: () => void) => void;
+  /** fires when the page may have switched light/dark (OS preference or the site's own theme attributes) */
+  onThemeChange?: (cb: () => void) => void;
   /** where the widget remembers its open state and hint (chrome.storage.local) */
   prefs?: PrefStore | null;
   /** tags, language and theme overrides (chrome.storage.sync) */
@@ -329,9 +332,11 @@ export function startContentScript(deps: {
       clearFilter(deps.doc);
       filter = 'all';
     }
-    const lines = site.readCart();
+    const read = site.readCart();
+    // A cart that isn't known yet renders like an empty one; only the auto-open tells the two apart.
+    const lines = read ?? [];
     const total = site.readCartTotal();
-    ({ visit, collapsed } = onCart(visit, collapsed, lines.length === 0));
+    ({ visit, collapsed } = onCart(visit, collapsed, read == null ? null : read.length === 0));
     const cart = priceCart(lines, comparison, total, feeMemory);
     // The heads-up is keyed by home and id, so the same id on the other app never collides.
     if (lines.length > 0 && currentSlug) {
@@ -647,6 +652,13 @@ export function startContentScript(deps: {
     // orphaned tab after an extension reload: the panel says to reload this tab
   }
   deps.onUrlChange(handle);
+  // A theme switch changes no cards or cart, so the page observer misses it: redraw widget, tags and note now.
+  // The render key holds the theme, so unrelated <body> style flips (a site's modal locking scroll) redraw nothing.
+  deps.onThemeChange?.(() => {
+    if (comparison) showResult(false);
+    else if (widget) renderState(message);
+    syncNote();
+  });
   deps.onPageChange(() => {
     if (feeWatch) {
       readFees();
@@ -722,6 +734,12 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
   }
   const onUrlChange = (cb: (url: string) => void) => void urlCbs.push(cb);
   const onPageChange = (cb: () => void) => void pageCbs.push(cb);
+  // One theme watcher (OS preference + <html>/<body> theme attributes), fanned out to the widget and the list badges.
+  const themeCbs: (() => void)[] = [];
+  watchTheme(document, window, () => {
+    for (const cb of themeCbs) cb();
+  });
+  const onThemeChange = (cb: () => void) => void themeCbs.push(cb);
 
   const settings: SettingsSource = {
     load: () => loadSettings(chrome.storage.sync),
@@ -857,6 +875,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
     },
     send: (req) => chrome.runtime.sendMessage<CompareRequest, CompareResponse>(req),
     onPageChange,
+    onThemeChange,
     onUrlChange,
   });
 
@@ -866,6 +885,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
     initialUrl: location.href,
     onUrlChange,
     onPageChange,
+    onThemeChange,
     send: async (req) => {
       try {
         return (await chrome.runtime.sendMessage<ListBadgesRequest, ListBadgesResponse>(req)) ?? { kind: 'error', failure: { cls: 'no-answer' } };

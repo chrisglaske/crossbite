@@ -66,6 +66,11 @@ export interface Venue {
   /** Wolt: non-member service-fee tiers (delivery_specs.delivery_pricing.price_ranges); fee = a + b × subtotal for
    *  minCents ≤ subtotal < maxCents (maxCents null = no upper bound). A starting guess only. */
   serviceFeeTiers?: ServiceFeeTier[] | null;
+  /** Wolt: the assortment answer lacked items its categories list (Wolt sent only part of the menu) */
+  menuPartial?: boolean;
+  /** Wolt on an Uber page for a remembered Wolt+ member: `deliveryFee` is Wolt's quote for non-members (the API
+   *  can't know the membership), so below the Wolt+ threshold it counts as an estimate */
+  deliveryFeeQuotedForNonMember?: boolean;
 }
 
 export interface ServiceFeeTier {

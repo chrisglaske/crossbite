@@ -48,4 +48,37 @@ describe('pairStore', () => {
     const s = pairStore(fakeArea({ [PAIRS_KEY]: 'x' }));
     expect(await s.forHome('wolt', 'w1')).toBeNull();
   });
+  it('keeps a star-made pair with its source', async () => {
+    const s = pairStore(fakeArea());
+    await s.save({ wolt: 'w1', uber: 'u1', chosen: true, source: 'star' });
+    expect(await s.forHome('uber', 'u1')).toEqual({ wolt: 'w1', uber: 'u1', chosen: true, source: 'star' });
+  });
+  it('all lists every stored pick', async () => {
+    const s = pairStore(fakeArea());
+    await s.save({ wolt: 'w1', uber: 'u1', chosen: true });
+    await s.save({ wolt: 'w2', uber: 'u2', chosen: true, source: 'star' });
+    expect(await s.all()).toEqual([
+      { wolt: 'w1', uber: 'u1', chosen: true },
+      { wolt: 'w2', uber: 'u2', chosen: true, source: 'star' },
+    ]);
+  });
+  it('remove drops exactly that pair', async () => {
+    const a = fakeArea();
+    const s = pairStore(a);
+    await s.save({ wolt: 'w1', uber: 'u1', chosen: true });
+    await s.save({ wolt: 'w2', uber: 'u2', chosen: true, source: 'star' });
+    await s.remove({ wolt: 'w2', uber: 'u2', chosen: true, source: 'star' });
+    await s.remove({ wolt: 'w1', uber: 'u9', chosen: true }); // not stored: nothing happens
+    expect(a.data[PAIRS_KEY]).toEqual([{ wolt: 'w1', uber: 'u1', chosen: true }]);
+  });
+  it('a hand pick replaces a star-made pair for the same ids', async () => {
+    const s = pairStore(fakeArea());
+    await s.save({ wolt: 'w1', uber: 'u1', chosen: true, source: 'star' });
+    await s.save({ wolt: 'w2', uber: 'u1', chosen: true });
+    expect(await s.all()).toEqual([{ wolt: 'w2', uber: 'u1', chosen: true }]);
+  });
+  it('ignores an unknown source', async () => {
+    const s = pairStore(fakeArea({ [PAIRS_KEY]: [{ wolt: 'w1', uber: 'u1', chosen: true, source: 'robot' }] }));
+    expect(await s.all()).toEqual([]);
+  });
 });

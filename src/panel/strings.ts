@@ -52,6 +52,8 @@ export interface Strings {
   same: string;
   noneMatched: string;
   noneMatchedWolt: string;
+  /** Uber home, Wolt sent only part of its menu: no line matched, but that proves nothing */
+  noneCheckableWolt: string;
   emptyCart(cheaperUber: number, cheaperWolt: number, same: number): string;
   freeFrom(threshold: string): string;
 
@@ -99,6 +101,8 @@ export interface Strings {
   footnoteItems: string;
   /** foot of the items-only table when an item isn't on the other app */
   footnoteIncomplete: string;
+  /** items-only footnote when Wolt's menu is partial, so an unmatched line may still be on Wolt */
+  footnotePartial: string;
   /** shown under the footnote while a fee on the all-in table is an estimate */
   approxNote: string;
   serviceFee: string;
@@ -124,6 +128,8 @@ export interface Strings {
   soldOutUber: string;
   notOnWolt: string;
   soldOutWolt: string;
+  /** Uber page, Wolt sent only part of its menu: an unmatched item may still be on Wolt */
+  cantCheckWolt: string;
   tagSame: string;
   tagSameLabel: string;
   tagMaybe(price: string): string;
@@ -190,6 +196,8 @@ export interface Strings {
   sureUnsure(name: string, more: number): string;
   sureMissingOne(name: string, app: string): string;
   sureMissingMany(n: number, app: string): string;
+  sureCantCheckOne(name: string, app: string): string;
+  sureCantCheckMany(n: number, app: string): string;
   onCheaper: string;
   details: string;
   faster: string;
@@ -216,6 +224,7 @@ const en: Strings = {
   same: 'Same price on both',
   noneMatched: 'None of your items are on Uber Eats',
   noneMatchedWolt: 'None of your items are on Wolt',
+  noneCheckableWolt: "Can't check your items on Wolt",
   emptyCart: (x, y, same) => {
     const n = (k: number) => `${k} ${k === 1 ? 'item' : 'items'}`;
     if (x > 0 && y > 0) return `${n(x)} cheaper on Uber Eats, ${y} on Wolt`;
@@ -262,6 +271,7 @@ const en: Strings = {
   footnote: 'Includes items, deals, delivery, service and small-order fees. Not included: tips, credits and promo codes.',
   footnoteItems: "Items and deals only: delivery isn't known for this order yet, so fees aren't counted either.",
   footnoteIncomplete: "Items and deals only: an item isn't on both apps, so delivery and fees aren't counted.",
+  footnotePartial: "Items and deals only: Wolt didn't send its full menu, so an item can't be checked and delivery and fees aren't counted.",
   approxNote: "≈ is an estimate. Crossbite learns each app's fees when you open its checkout.",
   serviceFee: 'Service fee',
   smallOrderFee: 'Small-order fee',
@@ -283,6 +293,7 @@ const en: Strings = {
   soldOutUber: 'Sold out on Uber Eats',
   notOnWolt: 'Not on Wolt',
   soldOutWolt: 'Sold out on Wolt',
+  cantCheckWolt: "Can't check on Wolt",
   tagSame: 'Same',
   tagSameLabel: 'same price',
   tagMaybe: (price) => `≈ ${price}?`,
@@ -341,6 +352,8 @@ const en: Strings = {
   sureUnsure: (name, more) => `not sure about ${name}${more > 0 ? ` and ${more} more` : ''}`,
   sureMissingOne: (name, app) => `${name} isn't on ${app}`,
   sureMissingMany: (n, app) => `${n} items aren't on ${app}`,
+  sureCantCheckOne: (name, app) => `${name} can't be checked on ${app}`,
+  sureCantCheckMany: (n, app) => `${n} items can't be checked on ${app}`,
   onCheaper: "You're on the cheaper app",
   details: 'Details',
   faster: 'Faster',
@@ -367,6 +380,7 @@ const de: Strings = {
   same: 'Gleicher Preis bei beiden',
   noneMatched: 'Keiner deiner Artikel ist bei Uber Eats',
   noneMatchedWolt: 'Keiner deiner Artikel ist bei Wolt',
+  noneCheckableWolt: 'Deine Artikel sind auf Wolt nicht prüfbar',
   emptyCart: (x, y, same) => {
     if (x > 0 && y > 0) return `${x} Artikel günstiger bei Uber Eats, ${y} bei Wolt`;
     if (x > 0) return `${x} Artikel günstiger bei Uber Eats`;
@@ -412,6 +426,7 @@ const de: Strings = {
   footnote: 'Enthält Artikel, Deals, Lieferung, Service- und Kleinbestellgebühren. Nicht enthalten: Trinkgeld, Guthaben und Gutscheincodes.',
   footnoteItems: 'Nur Artikel und Deals: Die Lieferung ist für diese Bestellung noch nicht bekannt, daher sind auch keine Gebühren eingerechnet.',
   footnoteIncomplete: 'Nur Artikel und Deals: Ein Artikel ist nicht bei beiden Apps, daher sind Lieferung und Gebühren nicht eingerechnet.',
+  footnotePartial: 'Nur Artikel und Deals: Wolt hat nicht das ganze Menü geschickt, daher ist ein Artikel nicht prüfbar und Lieferung und Gebühren sind nicht eingerechnet.',
   approxNote: '≈ ist geschätzt. Crossbite lernt die Gebühren jeder App, wenn du dort die Kasse öffnest.',
   serviceFee: 'Servicegebühr',
   smallOrderFee: 'Kleinbestellzuschlag',
@@ -433,6 +448,7 @@ const de: Strings = {
   soldOutUber: 'Bei Uber Eats ausverkauft',
   notOnWolt: 'Nicht bei Wolt',
   soldOutWolt: 'Bei Wolt ausverkauft',
+  cantCheckWolt: 'Auf Wolt nicht prüfbar',
   tagSame: 'Gleich',
   tagSameLabel: 'gleicher Preis',
   tagMaybe: (price) => `≈ ${price}?`,
@@ -491,6 +507,8 @@ const de: Strings = {
   sureUnsure: (name, more) => `unsicher bei ${name}${more > 0 ? ` und ${more} weiteren` : ''}`,
   sureMissingOne: (name, app) => `${name} gibt es nicht bei ${app}`,
   sureMissingMany: (n, app) => `${n} Artikel gibt es nicht bei ${app}`,
+  sureCantCheckOne: (name, app) => `${name} ist auf ${app} nicht prüfbar`,
+  sureCantCheckMany: (n, app) => `${n} Artikel sind auf ${app} nicht prüfbar`,
   onCheaper: 'Du bist schon in der günstigeren App',
   details: 'Details',
   faster: 'Schneller',

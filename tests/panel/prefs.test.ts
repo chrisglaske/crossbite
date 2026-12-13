@@ -89,38 +89,62 @@ describe('savePrefs', () => {
 });
 
 describe('onCart', () => {
-  it('newVisit starts unused with an empty cart', () => {
-    expect(newVisit()).toEqual({ autoOpenUsed: false, cartWasEmpty: true });
+  it('newVisit starts unused with no known cart yet', () => {
+    expect(newVisit()).toEqual({ autoOpenUsed: false, cartWasEmpty: null });
   });
 
-  it('opens a collapsed widget on the first empty to non-empty transition', () => {
+  it('first known non-empty read sets baseline, does not open', () => {
     const r = onCart(newVisit(), true, false);
+    expect(r.collapsed).toBe(true);
+    expect(r.visit).toEqual({ autoOpenUsed: false, cartWasEmpty: false });
+  });
+
+  it('null reads keep baseline null', () => {
+    const r = onCart(newVisit(), true, null);
+    expect(r.collapsed).toBe(true);
+    expect(r.visit).toEqual({ autoOpenUsed: false, cartWasEmpty: null });
+    const r2 = onCart(r.visit, true, null);
+    expect(r2.visit.cartWasEmpty).toBeNull();
+  });
+
+  it('a null read after a known one keeps the known baseline', () => {
+    const known = onCart(newVisit(), true, true).visit;
+    expect(onCart(known, true, null).visit).toEqual({ autoOpenUsed: false, cartWasEmpty: true });
+  });
+
+  it('known empty then non-empty opens once', () => {
+    const e = onCart(newVisit(), true, true);
+    expect(e.collapsed).toBe(true);
+    const r = onCart(e.visit, true, false);
     expect(r.collapsed).toBe(false);
     expect(r.visit.autoOpenUsed).toBe(true);
   });
 
-  it('does not open again after the user re-collapses', () => {
-    const v = onCart(newVisit(), true, false).visit;
+  it('second transition in the same visit does not open', () => {
+    const v = onCart(onCart(newVisit(), true, true).visit, true, false).visit;
     const e = onCart(v, true, true);
     const r = onCart(e.visit, true, false);
     expect(e.collapsed).toBe(true);
     expect(r.collapsed).toBe(true);
   });
 
+  it('a restored cart does not open, but emptying and refilling it later in the visit does', () => {
+    let st = onCart(newVisit(), true, null);
+    st = onCart(st.visit, st.collapsed, false);
+    expect(st.collapsed).toBe(true);
+    st = onCart(st.visit, st.collapsed, true);
+    st = onCart(st.visit, st.collapsed, false);
+    expect(st.collapsed).toBe(false); // a real empty to non-empty change this visit
+  });
+
   it('uses up the auto-open even while already open', () => {
-    const r = onCart(newVisit(), false, false);
+    const r = onCart(onCart(newVisit(), false, true).visit, false, false);
     expect(r.visit.autoOpenUsed).toBe(true);
     expect(r.collapsed).toBe(false);
   });
 
-  it('leaves everything unchanged for an empty cart', () => {
-    const r = onCart(newVisit(), true, true);
-    expect(r.collapsed).toBe(true);
-    expect(r.visit).toEqual({ autoOpenUsed: false, cartWasEmpty: true });
-  });
-
   it('tracks cartWasEmpty and never mutates its input', () => {
-    const v = newVisit();
+    const v = onCart(newVisit(), true, true).visit;
     const r = onCart(v, true, false);
     expect(v).toEqual({ autoOpenUsed: false, cartWasEmpty: true });
     expect(r.visit.cartWasEmpty).toBe(false);

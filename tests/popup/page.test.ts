@@ -22,6 +22,7 @@ function setup(over: Partial<PopupDeps> = {}, settings: Partial<Settings> = {}) 
     doc: document,
     settings: async () => ({ ...DEFAULT_SETTINGS, ...settings }),
     lastWoltLang: async () => undefined,
+    activeTabUrl: async () => undefined,
     uiLang: 'en-US',
     prefersDark: false,
     now: () => NOW,
@@ -145,9 +146,92 @@ describe('mountPopup: page, this tab, savings, settings', () => {
     const order = [...document.querySelectorAll('[data-update], [data-tab], [data-saved], [data-yours], [data-settings]')].map(
       (e) => [...e.attributes].find((a) => a.name.startsWith('data-'))!.name,
     );
-    expect(order).toEqual(['data-update', 'data-tab', 'data-saved', 'data-yours', 'data-settings']);
-    expect(document.querySelector('footer [data-settings]')).not.toBeNull();
+    expect(order).toEqual(['data-settings', 'data-update', 'data-tab', 'data-saved', 'data-yours']);
+    expect(document.querySelector('header [data-settings]')).not.toBeNull();
     expect(text('footer')).toContain(P.en.unofficial);
+  });
+
+  it('renders in the tab\'s language and asks the tab in it', async () => {
+    const asked: Lang[] = [];
+    const t = setup({
+      activeTabUrl: async () => 'https://www.ubereats.com/de-en/store/mcdonalds/abc',
+      lastWoltLang: async () => 'de',
+      uiLang: 'de-DE',
+      tab: async (lang) => {
+        asked.push(lang);
+        return { kind: 'elsewhere' };
+      },
+    });
+    await mountPopup(t.deps);
+    expect(document.documentElement.lang).toBe('en');
+    expect(text('[data-tab]')).toContain(P.en.thisTab);
+    expect(asked).toEqual(['en']);
+  });
+
+  it('a German Wolt tab gives German even after an English Wolt visit', async () => {
+    const asked: Lang[] = [];
+    const t = setup({
+      activeTabUrl: async () => 'https://wolt.com/de/deu/berlin/restaurant/x',
+      lastWoltLang: async () => 'en',
+      tab: async (lang) => {
+        asked.push(lang);
+        return { kind: 'elsewhere' };
+      },
+    });
+    await mountPopup(t.deps);
+    expect(document.documentElement.lang).toBe('de');
+    expect(asked).toEqual(['de']);
+  });
+
+  it('an unreadable active tab falls back to the last Wolt language', async () => {
+    const t = setup({ activeTabUrl: async () => Promise.reject(new Error('x')), lastWoltLang: async () => 'de' });
+    await mountPopup(t.deps);
+    expect(document.documentElement.lang).toBe('de');
+  });
+
+  it('gear button in header with aria-label "Settings"/"Einstellungen" opens settings and closes', async () => {
+    for (const [lang, label] of [['en', 'Settings'], ['de', 'Einstellungen']] as const) {
+      const t = setup({}, { lang });
+      await mountPopup(t.deps);
+      const gear = document.querySelector<HTMLButtonElement>('header button[data-settings]')!;
+      expect(gear).not.toBeNull();
+      expect(gear.getAttribute('aria-label')).toBe(label);
+      expect(gear.title).toBe(label);
+      expect(gear.type).toBe('button');
+      expect(gear.querySelector('svg')).not.toBeNull();
+      expect(gear.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+      click(gear);
+      await flush();
+      expect(t.calls).toEqual(['settings', 'close']);
+    }
+  });
+
+  it('footer has no Settings link', async () => {
+    const t = setup();
+    await mountPopup(t.deps);
+    expect(document.querySelector('footer [data-settings]')).toBeNull();
+    expect(document.querySelector('footer button')).toBeNull();
+    expect(text('footer')).not.toContain(P.en.settings);
+  });
+
+  it('gear is in the first viewport with 5 stars and the update card', async () => {
+    const stars = Array.from({ length: 5 }, (_, i) => star(i, i));
+    const t = setup({
+      stars: { list: async () => stars, removeKey: async () => {} },
+      updates: { running: '1.0.0', stored: async () => UPD('1.1.0'), load: async () => null },
+    });
+    await mountPopup(t.deps);
+    const main = document.querySelector('main')!;
+    const header = main.firstElementChild!;
+    expect(header.tagName).toBe('HEADER');
+    expect(header.querySelector('[data-settings]')).not.toBeNull();
+    const gear = document.querySelector('[data-settings]')!;
+    // the gear comes before every star row and the update card in document order
+    for (const el of document.querySelectorAll('[data-update], [data-star]')) {
+      expect(gear.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(document.querySelectorAll('[data-star]')).toHaveLength(5);
+    expect((document.querySelector('[data-update]') as HTMLElement).hidden).toBe(false);
   });
 
   it('shows "Checking this tab…" until the tab answers', async () => {
@@ -303,7 +387,7 @@ describe('mountPopup: page, this tab, savings, settings', () => {
       });
     await mountPopup(t.deps);
     const btn = document.querySelector('[data-settings]')!;
-    expect(btn.textContent).toBe(P.en.settings);
+    expect(btn.getAttribute('aria-label')).toBe(P.en.settings);
     click(btn);
     await flush();
     expect(t.calls).toEqual(['settings']);

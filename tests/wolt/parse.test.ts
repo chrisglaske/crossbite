@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const FIX = resolve(process.cwd(), 'tests/fixtures/wolt');
-import { parseWoltAssortment, parseWoltHeader, parseWoltList, parseWoltSearch, parseWoltVenue, woltVenueBrand } from '../../src/wolt/parse';
+import { assortmentPartial, parseWoltAssortment, parseWoltHeader, parseWoltList, parseWoltSearch, parseWoltVenue, woltVenueBrand } from '../../src/wolt/parse';
 import { ParseError } from '../../src/model';
 import { priceLine } from '../../src/deals';
 
@@ -455,5 +455,49 @@ describe('woltVenueBrand', () => {
     expect(woltVenueBrand("Domino's Berlin Steglitz", 'berlin', "Domino's Berlin Steglitz")).toBe("Domino's Berlin Steglitz");
     expect(woltVenueBrand("McDonald's Berlin Schloßstraße", 'berlin')).toBe("McDonald's");
     expect(woltVenueBrand("Domino's Pizza Berlin Steglitz", 'berlin', 'Samakki Talad Thai')).toBe("Domino's Pizza");
+  });
+});
+
+describe('assortmentPartial', () => {
+  const partial = fx('assortment-partial.json');
+  const complete = {
+    categories: [
+      { id: 'c1', item_ids: ['a', 'b'], subcategories: [{ id: 'c1a', item_ids: ['c'], subcategories: [] }] },
+      { id: 'c2', item_ids: ['a'] },
+    ],
+    items: [
+      { id: 'a', name: 'A', price: 100, disabled_info: null },
+      { id: 'b', name: 'B', price: 100, disabled_info: null },
+      { id: 'c', name: 'C', price: 100, disabled_info: null },
+    ],
+  };
+
+  it('is true when categories list item ids the answer lacks (Wolt sent 131 of 218)', () => {
+    expect(partial.items).toHaveLength(131);
+    expect(assortmentPartial(partial)).toBe(true);
+  });
+
+  it('is false when every listed id is present', () => {
+    expect(assortmentPartial(complete)).toBe(false);
+  });
+
+  it('looks into subcategories', () => {
+    const c = clone(complete);
+    c.categories[0]!.subcategories![0]!.item_ids.push('zzz');
+    expect(assortmentPartial(c)).toBe(true);
+  });
+
+  it('is false for malformed answers or answers without categories', () => {
+    expect(assortmentPartial(null)).toBe(false);
+    expect(assortmentPartial({})).toBe(false);
+    expect(assortmentPartial({ items: [] })).toBe(false);
+    expect(assortmentPartial({ categories: 'x', items: [] })).toBe(false);
+    expect(assortmentPartial(mcd.menu)).toBe(false);
+  });
+
+  it('parseWoltVenue sets menuPartial from the assortment', () => {
+    expect(parseWoltVenue(mcd.stat, partial, mcd.dyn, mcd.url).menuPartial).toBe(true);
+    expect(parseWoltVenue(mcd.stat, complete, mcd.dyn, mcd.url).menuPartial).toBe(false);
+    expect(parseWoltVenue(mcd.stat, mcd.menu, mcd.dyn, mcd.url).menuPartial).toBe(false);
   });
 });

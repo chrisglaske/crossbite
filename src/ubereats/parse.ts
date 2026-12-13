@@ -249,6 +249,48 @@ function isShopCarousel(f: Obj): boolean {
   return isObj(c) && Array.isArray(c.stores) && c.stores.length > 0 && c.stores.every((s) => isObj(s) && isObj(s.tracking) && isObj(s.tracking.metaInfo) && s.tracking.metaInfo.analyticsLabel === 'FEATURED_STORES');
 }
 
+/** Names that always mean a shop (Uber's feed has no shop field). Lowercase, matched as whole words. */
+const SURE_SHOP_WORDS = [
+  'apotheke', 'pharmacy', 'supermarkt', 'supermarket', 'rewe', 'edeka', 'penny', 'lidl', 'aldi', 'netto', 'kaufland',
+  'flink', 'getir', 'gorillas', 'späti', 'spätkauf', 'drogerie', 'dm', 'rossmann', 'blumen', 'flowers', 'tankstelle',
+  'bio company', 'denns',
+] as const;
+/**
+ * Words restaurants use too ("Pizza Markt Grill", "Burger Store", "Döner Kiosk"): a shop only when the name has no
+ * food word.
+ */
+const MAYBE_SHOP_WORDS = ['markt', 'market', 'shop', 'store', 'kiosk', 'drinks', 'getränke'] as const;
+/** Every shop word, for one place to read and test them. */
+export const SHOP_WORDS: readonly string[] = [...SURE_SHOP_WORDS, ...MAYBE_SHOP_WORDS];
+/** Food words that make a MAYBE_SHOP_WORDS name a restaurant. */
+const FOOD_WORDS = [
+  'pizza', 'pizzeria', 'burger', 'burgers', 'grill', 'sushi', 'döner', 'doner', 'kebab', 'kebap', 'imbiss', 'restaurant',
+  'küche', 'kitchen', 'bistro', 'café', 'cafe', 'bar', 'curry', 'currywurst', 'pasta', 'noodle', 'noodles', 'ramen',
+  'pho', 'chicken', 'falafel', 'poke', 'bowl', 'bowls', 'taco', 'tacos', 'burrito', 'wok', 'steak', 'sandwich',
+  'salad', 'salat', 'deli', 'food', 'bakery', 'bäckerei', 'eis', 'gelato', 'crêpes', 'crepes', 'waffle', 'bbq', 'wings',
+  'dumpling', 'dumplings', 'bagel', 'bagels', 'breakfast', 'frühstück', 'lunch', 'dinner', 'kantine', 'trattoria',
+];
+/** Uber's sale signpost on shops ("100+ Artikel im Angebot" / "100+ items on sale", seen live 2026-12-13). */
+const SALE_SIGNPOST = /artikel im angebot|items on sale/i;
+
+/** " words of the name " (lowercase, letters and digits only), for whole-word lookups. */
+const wordsOf = (s: string) => ` ${s.toLocaleLowerCase('de').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')} `;
+const has = (words: string, w: string) => words.includes(` ${w} `);
+
+/**
+ * A feed store that is probably a shop, not a restaurant (Crossbite reads Wolt's restaurants only, so a shop must
+ * never be "Only on Uber Eats"): Uber's sale signpost, a sure shop word, or a maybe-shop word without a food word.
+ */
+export function looksLikeShop(name: string, signposts: string[]): boolean {
+  if (signposts.some((t) => SALE_SIGNPOST.test(t))) return true;
+  const words = wordsOf(name);
+  if (SURE_SHOP_WORDS.some((w) => has(words, w))) return true;
+  return MAYBE_SHOP_WORDS.some((w) => has(words, w)) && !FOOD_WORDS.some((w) => has(words, w));
+}
+
+const signpostTexts = (s: Obj): string[] =>
+  Array.isArray(s.signposts) ? s.signposts.flatMap((p) => (isObj(p) && typeof p.text === 'string' ? [p.text] : [])) : [];
+
 /** First signpost that is a restaurant deal (Uber One upsells are not); null = none (Uber shows deals there). */
 function feedDeal(s: Obj): string | null {
   if (!Array.isArray(s.signposts)) return null;
@@ -266,7 +308,8 @@ function feedStore(raw: unknown, at: string): ListPlace | null {
   // Closed, too far, no couriers and "currently unavailable" stores are all listed with isOrderable false; open
   // ones say isOrderable true (their storeAvailablityState reads NOT_ACCEPTING_ORDERS too, so it is no signal).
   const delivering = feedPayload(s).isOrderable !== false;
-  return { ...c, delivering, eta: delivering ? feedEta(s) : null, feeCents: feedFee(s), deal: feedDeal(s) };
+  const place: ListPlace = { ...c, delivering, eta: delivering ? feedEta(s) : null, feeCents: feedFee(s), deal: feedDeal(s) };
+  return looksLikeShop(c.name, signpostTexts(s)) ? { ...place, shop: true } : place;
 }
 
 /**

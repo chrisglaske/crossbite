@@ -7,17 +7,20 @@ import { mountPopup } from './page';
 import { askTab } from './tab';
 
 const running = chrome.runtime.getManifest().version;
+/** one query for the active tab: its URL picks the panel's language, then the panel asks it what it compares */
+const activeTab = chrome.tabs.query({ active: true, currentWindow: true }).then((tabs) => tabs[0]);
 
 void mountPopup({
   doc: document,
   settings: () => loadSettings(chrome.storage.sync),
   lastWoltLang: async () => (await chrome.storage.local.get(LAST_LANG_KEY))[LAST_LANG_KEY],
+  activeTabUrl: async () => (await activeTab)?.url,
   uiLang: chrome.i18n.getUILanguage(),
   prefersDark: matchMedia('(prefers-color-scheme: dark)').matches,
   now: () => Date.now(),
   tab: (lang) =>
     askTab(lang, {
-      activeTab: async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0],
+      activeTab: () => activeTab,
       send: (id, req) => chrome.tabs.sendMessage(id, req),
     }),
   savings: { load: () => savingsStore(chrome.storage.local).summary() },

@@ -62,6 +62,8 @@ price on Uber Eats. The colours always mean the same app:
 - 🔵 **Blue**: cheaper on Wolt
 - ⚪ **Grey**: same price, or "≈ …?" when the match is unsure
 - **Not on Uber Eats** / **Not on Wolt**: the other app doesn't sell it
+- **Can't check on Wolt** (on Uber Eats pages): Wolt shared only part of its menu, so Crossbite can't tell
+  whether Wolt sells it
 
 Deals count, on both sides: "20% off", "2-for-1", Wolt campaigns that only show a name on the card, and the
 drink deposit (Pfand) Wolt lists separately.
@@ -92,11 +94,14 @@ A small widget at the bottom right opens into a card:
   lists them and remembers your pick for that restaurant, in both directions. Also Wolt's cart deals ("Add
   €5.80 more for 20% off"), the deals applied, your memberships, and how the fees were worked out.
 - **☆ Star**: next to the collapse button. Star a restaurant to keep an eye on its deals in the
-  [Crossbite panel](#the-crossbite-panel); ★ shows it's starred, on both apps. Click it again to remove the star.
+  [Crossbite panel](#the-crossbite-panel); ★ shows it's starred, on both apps. A star also keeps the restaurant
+  paired with the branch it showed when you starred it, on both apps and in the list badges (a branch you picked
+  with **Change** still wins). Click it again to remove the star.
 
 On an Uber Eats restaurant that isn't on Wolt nearby, the widget stays a small "Not on Wolt" pill.
 
-Collapse it into a pill and it stays collapsed on the next restaurant.
+Collapse it into a pill and it stays collapsed on the next restaurant. The pill opens by itself once when you add
+your first item; a cart left over from an earlier visit doesn't open it.
 
 **At checkout**, on both apps: a small note says whether the same cart was cheaper on the other app when you
 left the menu, and by how much, with a link to the same restaurant there; or that you're ordering on the
@@ -112,26 +117,30 @@ total, so the figure stays honest. Each order is counted only once.
 ### Badges on restaurant lists
 
 On Wolt's restaurant lists (the city page, discovery, category and search pages) and on Uber Eats' feed, search and category
-pages, each restaurant card gets one badge with the most useful thing about the other app:
+pages, each restaurant card gets one badge with the most useful thing about the other app. Each badge names the
+app it is about and shows that app's mark (the examples are from a Wolt page):
 
-- **Deal there: …**: the other app has a deal (in that app's own words) and this one has none.
-- **Free delivery there** / **Delivery €0.80 less there**: delivery costs at least 50 cents less on the other app.
-- **15 min faster there**: the other app's delivery estimate is at least 10 minutes shorter.
-- **Better here**: this app has the deal, the cheaper delivery or the shorter wait.
+- **Uber Eats deal: …**: the other app has a deal (in that app's own words) and this one has none.
+- **Uber Eats: free delivery** / **Uber Eats: delivery €0.80 less**: delivery costs at least 50 cents less on the other app.
+- **Uber Eats: 15 min faster**: the other app's delivery estimate is at least 10 minutes shorter.
+- **Better on Wolt**: the app you're on has the deal, the cheaper delivery or the shorter wait.
 - **Same on Wolt** / **Same on Uber Eats**: delivery fee, time and deals match closely enough.
 - **Also on Wolt** / **Also on Uber Eats**: it's there too, but Crossbite can't tell which app is better.
 - **Closed on Wolt now** / **Closed on Uber Eats now**: the other app has it, but it isn't delivering right now.
 - **Only on Wolt** / **Only on Uber Eats**: the other app doesn't have this restaurant near you.
 
 A button at the bottom right, **Better on Uber Eats (3)** (or **Better on Wolt**), fades every restaurant that
-isn't better on the other app; press it again to bring them back. Nothing is hidden.
+isn't better on the other app; press it again to bring them back. Nothing is hidden. The number counts restaurants,
+so one that shows up in several rows counts once. The button steps aside while you scroll.
 
 Only restaurants you scroll past are looked up, and only from each app's restaurant list for your area, never
-their menus. Answers are reused for 10 minutes.
+their menus. Answers are reused for 10 minutes. Badges for restaurants on both apps show as soon as the first part of
+the Uber Eats feed is in; **Only on …** waits until Crossbite has read the rest, a few seconds later.
 
 ### The Crossbite panel
 
-Click the Crossbite icon in Chrome's toolbar to open the Crossbite panel:
+Click the Crossbite icon in Chrome's toolbar to open the Crossbite panel. It speaks the language of the Wolt or
+Uber Eats tab you're on (elsewhere, the language of your last Wolt visit), unless you picked one in the settings.
 
 - **This tab**: on a Wolt or Uber Eats restaurant, the same verdict and delivery times as the card on the page.
   Anywhere else it tells you what to open; on a Wolt or Uber Eats tab that was open before Crossbite was
@@ -144,13 +153,13 @@ Click the Crossbite icon in Chrome's toolbar to open the Crossbite panel:
   Crossbite last saw them, with "Seen today" or "Seen 3 days ago". Click **Wolt** or **Uber Eats** to open the
   restaurant there, or **Remove** to drop it.
 - **Update**: when a new Crossbite version is out, this shows first (see [Updating](#updating)).
-- **Settings**: opens Crossbite's settings.
+- **⚙ Settings**: the gear at the top right opens Crossbite's settings.
 
 ### Settings
 
 <img src="assets/screenshots/welcome.png" alt="The Crossbite welcome and settings page" width="300" align="right">
 
-Open them from **Settings** at the bottom of the Crossbite panel (click the Crossbite icon in Chrome's toolbar):
+Open them from the **⚙** gear at the top right of the Crossbite panel (click the Crossbite icon in Chrome's toolbar):
 
 - **Show the other app's price on every item**: the tags. Off also hides the widget's filter.
 - **Show badges on restaurant lists**: the badges and the **Better on …** button on restaurant lists. On by default.
@@ -193,7 +202,7 @@ as the rest of Crossbite (a Wolt menu and your Uber Eats cart), only while the s
 report is only copied to your clipboard, never sent.
 For badges on restaurant lists it uses Wolt's public restaurant list for your area (a request Crossbite already
 makes; on Wolt's discovery and search pages it takes the map position of your chosen Wolt address from Wolt's location
-cookie in that page) and one read of your Uber Eats restaurant feed with your own session (up to 3 pages, at most every 10
+cookie in that page) and one read of your Uber Eats restaurant feed with your own session (up to 6 pages, at most every 10
 minutes); it only asks about restaurants you scroll past. It keeps both lists and those answers for 10 minutes
 (the lists only in your browser's memory for this session), and for **Is
 Crossbite working?** it remembers when the badges last loaded on each app, whether that worked or the kind of
@@ -240,7 +249,7 @@ two Chrome permissions: `storage` (your settings and what Crossbite remembers) a
   restaurant list, so on Uber Eats the Wolt side is mostly whether it's open and how long delivery takes, plus
   fees for restaurants you compared in the last 10 minutes.
 - "Only on Wolt" / "Only on Uber Eats" shows only when Crossbite saw the other app's whole list. Uber Eats'
-  feed is read up to 3 pages and in a city it is usually longer, so Wolt pages rarely say "Only on Wolt"; a
+  feed is read up to 6 pages and in a city it is usually longer, so Wolt pages rarely say "Only on Wolt"; a
   restaurant Crossbite can't find on Uber Eats there gets no badge. Wolt pages also never say it when your Uber
   Eats delivery address is more than about 1 km from your Wolt one.
 - Wolt's city pages (wolt.com/…/deu/berlin/…, with the city name instead of your address at the top) list
@@ -249,12 +258,15 @@ two Chrome permissions: `storage` (your settings and what Crossbite remembers) a
 - On Uber Eats, "Only on Uber Eats" shows only for restaurants in your Uber Eats feed. Uber Eats doesn't mark
   shops, and Crossbite reads Wolt's restaurants only, so a store that isn't in the feed (for example from a
   search) or that is in the "Stores near you" row gets no such badge. That row gets no badges at all, and
-  shops on Wolt get no badge either. A shop elsewhere in the feed may still get one.
+  shops on Wolt get no badge either. Elsewhere in the feed, Crossbite spots shops by their name (pharmacies,
+  supermarkets, Späti and the like) or Uber's "items on sale" tag; a shop with a name like a restaurant's may
+  still get one.
 - Chains are matched by name and distance: the nearest branch that delivers now, or the one you picked in the
-  widget. If the branch you picked isn't in the other app's list, that card gets no badge. Badges pause for a
+  widget or starred. If that branch isn't in the other app's list, that card gets no badge. Badges pause for a
   few minutes when an app says it's busy. "Free delivery from €X" and Uber One's "€0 delivery fee" count as
   unknown, not free, since both depend on the order size. Wolt+ and Uber One deals count only if you're a
-  member. Uber Eats deal labels are shown as Uber Eats words them, in German.
+  member. Uber Eats deal labels are shown as Uber Eats words them, in the page's language. On English pages a
+  card whose deal Uber Eats' list doesn't show gets no deal text rather than a German one.
 - Uber Eats cards show only the start of the delivery time ("30 min"), so on Uber Eats pages Crossbite uses
   the time range from the feed, and a restaurant that isn't in the feed gets no "faster" or "better" badge
   for time.
@@ -267,7 +279,8 @@ two Chrome permissions: `storage` (your settings and what Crossbite remembers) a
   Wolt's own fee. A restaurant's own "free delivery from €X" wins over all of this. Uber One's threshold is
   only learned from checkouts.
 - On Uber Eats pages, Crossbite knows you have Wolt+ only from your last Wolt visit and uses the same rule there;
-  before your first Wolt visit it uses Wolt's regular delivery fee.
+  below €12 it counts Wolt's regular delivery fee for your address, marked "≈". Before your first Wolt visit it
+  uses Wolt's regular delivery fee.
 - Add-ons and item options are not priced.
 - Drink deposits (Pfand) are counted only when Crossbite can tell Wolt's price includes them the way Uber Eats' does.
 - Wolt+ member-only deals count only when you have Wolt+.

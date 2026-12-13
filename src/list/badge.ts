@@ -1,5 +1,5 @@
 // Picks the one most useful thing to say about the other app for a restaurant card (spec "Badge choice").
-import type { App } from '../compare';
+import { away as otherApp, type App } from '../compare';
 import { APP_NAME } from '../health/strings';
 import { money, type Lang } from '../panel/strings';
 import { L } from './strings';
@@ -13,6 +13,8 @@ export interface Badge {
   text: string;
   /** accessible name and tooltip */
   label: string;
+  /** the app the badge is about; its mark is shown on the badge */
+  app: App;
   /** counts for the "Better on …" chip */
   better: boolean;
 }
@@ -29,17 +31,21 @@ const hasDeal = (d: string | null | undefined): d is string => typeof d === 'str
 
 export function chooseBadge(home: App, homeFacts: Partial<ListFacts>, result: ListResult, lang: Lang): Badge | null {
   const s = L[lang];
-  const app = APP_NAME[home === 'wolt' ? 'uber' : 'wolt'];
-  if (result.kind === 'unknown') return null;
+  const awayApp = otherApp(home);
+  const app = APP_NAME[awayApp];
+  const homeName = APP_NAME[home];
+  if (result.kind === 'unknown' || result.kind === 'pending') return null;
   if (result.kind === 'none') {
-    return { kind: 'only-home', tone: 'home', text: s.onlyHome(APP_NAME[home]), label: s.onlyLabel(app), better: false };
+    return { kind: 'only-home', tone: 'home', text: s.onlyHome(homeName), label: s.onlyLabel(app), better: false, app: home };
   }
-  const make = (kind: BadgeKind, tone: Badge['tone'], text: string, better = false): Badge => ({
+  // the text names the app it is about, so it doubles as the accessible name
+  const make = (kind: BadgeKind, tone: Badge['tone'], text: string, better = false, about: App = awayApp): Badge => ({
     kind,
     tone,
     text,
-    label: s.badgeLabel(app, text),
+    label: text,
     better,
+    app: about,
   });
 
   const away = result.away;
@@ -48,20 +54,20 @@ export function chooseBadge(home: App, homeFacts: Partial<ListFacts>, result: Li
   const homeDeal = homeFacts.deal;
   const homeFee = homeFacts.feeCents ?? null;
   const homeEta = homeFacts.eta ?? null;
-  if (hasDeal(away.deal) && homeDeal === null) return make('deal', 'away', s.deal(cut(away.deal)), true);
+  if (hasDeal(away.deal) && homeDeal === null) return make('deal', 'away', s.deal(app, cut(away.deal)), true);
 
   const feeDiff = away.feeCents != null && homeFee != null ? homeFee - away.feeCents : null; // > 0: cheaper there
   if (feeDiff != null && feeDiff >= FEE_STEP_CENTS) {
-    return make('fee', 'away', away.feeCents === 0 ? s.feeFree : s.feeLess(money(feeDiff, lang)), true);
+    return make('fee', 'away', away.feeCents === 0 ? s.feeFree(app) : s.feeLess(app, money(feeDiff, lang)), true);
   }
   const timeDiff = away.eta && homeEta ? mid(homeEta) - mid(away.eta) : null; // > 0: faster there
-  if (timeDiff != null && timeDiff >= TIME_STEP_MIN) return make('faster', 'away', s.faster(Math.round(timeDiff)), true);
+  if (timeDiff != null && timeDiff >= TIME_STEP_MIN) return make('faster', 'away', s.faster(app, Math.round(timeDiff)), true);
 
   const homeWins =
     (hasDeal(homeDeal) && away.deal === null) ||
     (feeDiff != null && -feeDiff >= FEE_STEP_CENTS) ||
     (timeDiff != null && -timeDiff >= TIME_STEP_MIN);
-  if (homeWins) return make('home-better', 'home', s.homeBetter);
+  if (homeWins) return make('home-better', 'home', s.homeBetter(homeName), false, home);
 
   const dealsKnown = homeDeal !== undefined && away.deal !== undefined;
   if (feeDiff != null && timeDiff != null && dealsKnown && hasDeal(homeDeal) === hasDeal(away.deal)) {

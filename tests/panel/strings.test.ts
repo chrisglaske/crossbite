@@ -218,3 +218,10 @@ describe('star texts', () => {
     expect([S.de.star, S.de.starred, S.de.starsFull]).toEqual(['Restaurant merken', 'Gemerkt — klicken zum Entfernen', 'Du kannst bis zu 50 Restaurants merken. Entferne eins im Crossbite-Panel.']);
   });
 });
+
+describe('cantCheckWolt', () => {
+  it('reads plainly in both languages', () => {
+    expect(S.en.cantCheckWolt).toBe("Can't check on Wolt");
+    expect(S.de.cantCheckWolt).toBe('Auf Wolt nicht prüfbar');
+  });
+});

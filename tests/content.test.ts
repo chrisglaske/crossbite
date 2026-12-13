@@ -20,6 +20,9 @@ import { EMPTY_MEMORY, type FeeMemory } from '../src/feeMemory';
 import { tabAnswer, type TabAnswer } from '../src/panel/tabAnswer';
 import { priceCart } from '../src/deals';
 import type { Lang } from '../src/panel/strings';
+import { handleCompare, memoryCache } from '../src/background';
+import { pairStore } from '../src/pairs';
+import { woltPlusStore } from '../src/membership';
 
 const EMPTY_MENU = { items: [], cart: [], cartTotalCents: null, cartDeals: [] };
 const A = 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr';
@@ -1445,6 +1448,52 @@ describe('startContentScript', () => {
     expect(store.writes).toEqual([]);
   });
 
+  it('restored Uber cart arriving late (null, null, [lines]) → stays collapsed', async () => {
+    let read: { name: string; qty: number }[] | null = null;
+    const store = memoryStore({ 'widgetPrefs.v1': { collapsed: true, hintSeen: true } });
+    start(A, store, undefined, undefined, {}, { readCart: () => read });
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(isOpen()).toBe(false);
+    cartChanged(); // still not known
+    expect(isOpen()).toBe(false);
+    read = [{ name: 'Big Mac', qty: 1 }]; // the cart from an earlier visit arrives
+    cartChanged();
+    expect(isOpen()).toBe(false);
+    expect(root()!.querySelector('.pill, button')).not.toBeNull();
+    read = [{ name: 'Big Mac', qty: 2 }];
+    cartChanged();
+    expect(isOpen()).toBe(false);
+    expect(store.writes).toEqual([]);
+  });
+
+  it('cart never known → never opens, no throw', async () => {
+    const store = memoryStore({ 'widgetPrefs.v1': { collapsed: true, hintSeen: true } });
+    start(A, store, undefined, undefined, {}, { readCart: () => null });
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    expect(() => cartChanged()).not.toThrow();
+    expect(isOpen()).toBe(false);
+    expect(widgetEl()).not.toBeNull();
+  });
+
+  it('a cart known empty, then filled, still opens once', async () => {
+    let read: { name: string; qty: number }[] | null = null;
+    const store = memoryStore({ 'widgetPrefs.v1': { collapsed: true, hintSeen: true } });
+    start(A, store, undefined, undefined, {}, { readCart: () => read });
+    await flush();
+    requests[0]!.d.resolve({ kind: 'result', comparison });
+    await flush();
+    read = [];
+    cartChanged();
+    expect(isOpen()).toBe(false);
+    read = [{ name: 'Big Mac', qty: 1 }];
+    cartChanged();
+    expect(isOpen()).toBe(true);
+  });
+
   it('a choice made before storage answers is kept', async () => {
     const got = deferred<Record<string, unknown>>();
     const store: PrefStore = { get: () => got.promise, set: async () => {} };
@@ -1569,6 +1618,25 @@ describe('startContentScript', () => {
       emit({ ...DEFAULT_SETTINGS, theme: 'light' });
       await flush();
       expect(widgetEl()!.getAttribute('data-theme')).toBe('light');
+      document.body.style.background = '';
+    });
+
+    it('theme change re-renders widget with dark tokens', async () => {
+      let themeChanged!: () => void;
+      const mac = card('Big Mac');
+      start(A, memoryStore(), source(), undefined, { onThemeChange: (cb) => (themeChanged = cb) });
+      await flush();
+      requests[0]!.d.resolve({ kind: 'result', comparison });
+      await flush();
+      expect(widgetEl()!.getAttribute('data-theme')).toBe('light');
+      const tagTheme = () => mac.querySelector(`[${TAG_ATTR}]`)!.getAttribute('data-theme');
+      expect(tagTheme()).toBe('light');
+      document.body.style.background = 'rgb(20, 20, 20)';
+      themeChanged();
+      await flush();
+      expect(widgetEl()!.getAttribute('data-theme')).toBe('dark');
+      expect(tagTheme()).toBe('dark');
+      expect(requests).toHaveLength(1);
       document.body.style.background = '';
     });
 
@@ -1891,7 +1959,7 @@ describe('startContentScript on Uber Eats', () => {
     await settle();
     expect(tagsIn(document)).toBe(2); // Big Mac® and McDouble® Chili Cheese are matched cards on the page
     expect(tagsIn(bigMac)).toBe(1);
-    expect(root()!.querySelector('tr.row-items th')!.textContent).toContain('2 Artikel'); // the Uber cart from the draft orders (Cheeseburger ×2, McDouble)
+    expect(root()!.querySelector('tr.row-items th')!.textContent).toContain('3 Artikel'); // the Uber cart from the draft orders (Cheeseburger ×2, McDouble): units, not lines
     radios()[1]!.click();
     expect(document.querySelectorAll('[data-wuc-fade]').length).toBeGreaterThan(0);
 
@@ -1925,7 +1993,7 @@ describe('startContentScript on Uber Eats', () => {
     requests[2]!.d.resolve({ kind: 'result', comparison: uberCmp });
     await settle();
     expect(tagsIn(bigMac)).toBe(1);
-    expect(root()!.querySelector('tr.row-items th')!.textContent).toContain('2 Artikel');
+    expect(root()!.querySelector('tr.row-items th')!.textContent).toContain('3 Artikel');
     expect(remember).toHaveBeenCalledWith(expect.objectContaining({
       key: 'uber:c8b15df2-20a5-51fe-bde0-9579301185f8',
       home: 'uber',
@@ -2057,6 +2125,53 @@ describe('startContentScript on Uber Eats', () => {
       expect(recalls).toEqual([]);
       expect(noteEl()).toBeNull();
     });
+  });
+
+  it('one Uber store page load → wolt.venue called once (initial render, cart read, page changes, a query change)', async () => {
+    document.documentElement.innerHTML = new DOMParser().parseFromString(PAGE, 'text/html').documentElement.innerHTML;
+    const START = `${UA.replace('/de/', '/de-en/')}?diningMode=DELIVERY`;
+    let url = START;
+    let navigate!: (u: string) => void;
+    let pageChanged!: () => void;
+    const venues: string[] = [];
+    let sends = 0;
+    const area = () => {
+      const m = new Map<string, unknown>();
+      return { get: async (k: string) => ({ [k]: m.get(k) }), set: async (o: Record<string, unknown>) => void Object.entries(o).forEach(([k, v]) => m.set(k, v)) } as never;
+    };
+    const deps = {
+      now: () => Date.now(),
+      cache: memoryCache(),
+      pairs: pairStore(area()),
+      woltPlus: woltPlusStore(area()),
+      wolt: {
+        venue: async (slug: string) => (venues.push(slug), await flush(), venue('wolt', [['Big Mac®', 999]])),
+        search: async () => [{ id: 'mcd', name: "McDonald's", brand: "McDonald's", lat: 52.46, lon: 13.32, url: A }],
+      },
+      uber: { location: async () => ({ lat: 52.46, lon: 13.32, address: '' }), search: async () => [], store: async () => ({ ...venue('ubereats', [['Big Mac®', 949]]), name: "McDonald's Titania Palast" }) },
+    };
+    const site = uberSite({ doc: document, url: () => url, fetch: async () => new Response(DRAFTS, { status: 200 }), pageChanges: (cb) => (pageChanged = cb) });
+    startContentScript({
+      site,
+      doc: document,
+      initialUrl: START,
+      recall: async () => null,
+      onUrlChange: (cb) => (navigate = (u) => cb((url = u))),
+      onPageChange: site.onPageChange,
+      send: (req) => (sends++, handleCompare(req, deps)),
+    });
+    for (let i = 0; i < 10; i++) {
+      pageChanged();
+      await flush();
+    }
+    navigate(`${START}&ps=1`);
+    for (let i = 0; i < 10; i++) {
+      pageChanged();
+      await flush();
+    }
+    await settle();
+    expect(sends).toBe(1); // the page asks once per visit: the duplicates were on the worker side
+    expect(venues).toEqual(['mcd']);
   });
 });
 

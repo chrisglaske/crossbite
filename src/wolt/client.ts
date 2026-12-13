@@ -14,7 +14,10 @@ export class WoltBusy extends HttpError {
 }
 
 export interface WoltClient {
-  /** Venue with menu and fee; `at` = delivery address the fee is quoted for; `page` = what the venue page shows. */
+  /**
+   * Venue with menu and fee; `at` = delivery address the fee is quoted for; `page` = what the venue page shows. Calls
+   * for the same slug and rounded address share one set of requests, in flight and for 60 s after.
+   */
   venue(slug: string, url: string, at: { lat: number; lon: number }, page: WoltPageInfo): Promise<Venue>;
   /** Wolt venues of this brand that deliver to `at` (already filtered to open, delivering ones). */
   search(brand: string, at: { lat: number; lon: number }): Promise<BranchCandidate[]>;
@@ -25,6 +28,17 @@ export interface WoltClient {
 }
 
 const LIST_TTL_MS = 10 * 60 * 1000;
+/** A venue's three answers are kept this long per slug and rounded address: re-asks during one visit share them. */
+const VENUE_TTL_MS = 60_000;
+
+/**
+ * Web-client version sent on the assortment GET. Wolt sends the full assortment only to web clients from about
+ * 1.16 on (recon 2026-12-13: with `platform: Web` and `client-version` 1.16.x the GET returned all 218 items of a
+ * menu, without them only 131). Not auto-updated: if Wolt raises the gate, `menuPartial` keeps the widget honest.
+ * `loading_strategy` is not a reliable signal (it said "full" on the partial answer).
+ */
+export const WOLT_CLIENT_VERSION = '1.16.166';
+const WEB_CLIENT_HEADERS: Record<string, string> = { platform: 'Web', 'client-version': WOLT_CLIENT_VERSION };
 
 export function createWoltClient(fetchFn: typeof fetch, now: () => number = () => Date.now()): WoltClient {
   // Wolt rate-limits (429) the ~840-venue list, so keep the raw JSON per rounded location. Raw, not parsed,
@@ -44,8 +58,31 @@ export function createWoltClient(fetchFn: typeof fetch, now: () => number = () =
     return json;
   }
 
-  async function get(url: string, endpoint: Endpoint): Promise<unknown> {
-    const res = await fetchFn(url);
+  // The venue's raw answers per slug and rounded address, in flight too; failures are never kept. Raw, not parsed:
+  // each caller's url and page facts (Wolt+ pill, fee text) go into its own parse.
+  const venues = new Map<string, { at: number; raw: Promise<[unknown, unknown, unknown]> }>();
+  function venueRaw(slug: string, at: { lat: number; lon: number }): Promise<[unknown, unknown, unknown]> {
+    const key = `${slug}|${at.lat.toFixed(3)},${at.lon.toFixed(3)}`;
+    const hit = venues.get(key);
+    if (hit && now() - hit.at < VENUE_TTL_MS) return hit.raw;
+    const s = encodeURIComponent(slug);
+    const q = new URLSearchParams({ lat: String(at.lat), lon: String(at.lon), selected_delivery_method: 'homedelivery' });
+    const raw = Promise.all([
+      get(`${API}/order-xp/web/v1/pages/venue/slug/${s}/static`, 'wolt static'),
+      get(assortmentUrl(slug), 'wolt assortment', WEB_CLIENT_HEADERS),
+      // trailing slash required, otherwise 404
+      get(`${API}/order-xp/web/v1/venue/slug/${s}/dynamic/?${q}`, 'wolt dynamic'),
+    ]);
+    const entry = { at: now(), raw };
+    venues.set(key, entry);
+    raw.catch(() => {
+      if (venues.get(key) === entry) venues.delete(key);
+    });
+    return raw;
+  }
+
+  async function get(url: string, endpoint: Endpoint, headers?: Record<string, string>): Promise<unknown> {
+    const res = await (headers ? fetchFn(url, { headers: { ...headers } }) : fetchFn(url));
     if (res.status === 429) throw new WoltBusy(endpoint);
     if (!res.ok) throw new HttpError(endpoint, res.status, `Wolt request failed: HTTP ${res.status}`);
     return res.json();
@@ -64,18 +101,11 @@ export function createWoltClient(fetchFn: typeof fetch, now: () => number = () =
       return tagParse('wolt restaurants', () => parseWoltList(list));
     },
     async venue(slug, url, at, page) {
-      const s = encodeURIComponent(slug);
-      const q = new URLSearchParams({ lat: String(at.lat), lon: String(at.lon), selected_delivery_method: 'homedelivery' });
-      const [stat, menu, dyn] = await Promise.all([
-        get(`${API}/order-xp/web/v1/pages/venue/slug/${s}/static`, 'wolt static'),
-        get(assortmentUrl(slug), 'wolt assortment'),
-        // trailing slash required, otherwise 404
-        get(`${API}/order-xp/web/v1/venue/slug/${s}/dynamic/?${q}`, 'wolt dynamic'),
-      ]);
+      const [stat, menu, dyn] = await venueRaw(slug, at);
       return tagParse('wolt venue', () => parseWoltVenue(stat, menu, dyn, url, page));
     },
     async assortment(slug) {
-      const menu = await get(assortmentUrl(slug), 'wolt assortment');
+      const menu = await get(assortmentUrl(slug), 'wolt assortment', WEB_CLIENT_HEADERS);
       return tagParse('wolt assortment', () => parseWoltAssortment(menu));
     },
   };

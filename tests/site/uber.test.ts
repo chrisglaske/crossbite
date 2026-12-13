@@ -125,7 +125,7 @@ describe('uberSite', () => {
 
   it("reads the store's cart from Uber's draft orders on store entry", async () => {
     const { site, changed } = make();
-    expect(site.readCart()).toEqual([]);
+    expect(site.readCart()).toBeNull(); // no draft orders read yet: the cart isn't known
     expect(site.readCartTotal()).toBeNull();
     await site.compareRequest(ID, A);
     await vi.advanceTimersByTimeAsync(0);
@@ -140,6 +140,24 @@ describe('uberSite', () => {
     expect(site.readCart()).toEqual(FIXTURE_LINES);
     expect(site.readCartTotal()).toBe(1337);
     expect(changed).toHaveBeenCalledTimes(1); // the cart differs from the empty cache: re-fire once
+  });
+
+  it('the cart stays unknown while the draft orders cannot be read (signed out)', async () => {
+    answer = async () => new Response('{}', { status: 401 });
+    const { site } = make();
+    await site.compareRequest(ID, A);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveLength(1);
+    expect(site.readCart()).toBeNull();
+    expect(site.readCartTotal()).toBeNull();
+  });
+
+  it('a store without a draft order is a known empty cart', async () => {
+    answer = ok({ data: { draftOrders: [] } });
+    const { site } = make();
+    await site.compareRequest(ID, A);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(site.readCart()).toEqual([]);
   });
 
   it('asks in the page language', async () => {
@@ -357,7 +375,7 @@ describe('uberSite', () => {
   it("shows another store's cart only for that store, and reads nothing off store and checkout pages", async () => {
     const { site } = await entered();
     url = B;
-    expect(site.readCart()).toEqual([]); // the cache belongs to store A
+    expect(site.readCart()).toBeNull(); // the cache belongs to store A: B's cart isn't known yet
     expect(site.readCartTotal()).toBeNull();
     await site.compareRequest('00000000-0000-0000-0000-000000000000', B);
     await vi.advanceTimersByTimeAsync(0);

@@ -18,7 +18,11 @@ export interface SiteAdapter {
   theme(s: Settings, doc: Document): Theme;
   /** waits for the page like realReadPage today, then builds the request */
   compareRequest(id: string, url: string, pick?: string): Promise<CompareRequest>;
-  readCart(): { name: string; qty: number }[];
+  /**
+   * The cart on the menu page; null while it isn't known yet (Uber: no draft-orders read for this store has
+   * succeeded; Wolt: no item cards rendered yet). A known empty cart is [].
+   */
+  readCart(): { name: string; qty: number }[] | null;
   readCartTotal(): number | null;
   cards(root: ParentNode): CardRef[];
   /** element the widget sits above (Wolt: lower cart-view-button), null = default corner */

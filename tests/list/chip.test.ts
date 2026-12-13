@@ -53,6 +53,29 @@ describe('mountChip', () => {
     expect(status.textContent).toBe('Better on Wolt (2)');
   });
 
+  it('setScrolling hides the chip without moving it and lets clicks through, then shows it again', () => {
+    const chip = mountChip(document, { onToggle: () => {} });
+    chip.render('Better on Wolt (1)', 't', false, 'light');
+    chip.setScrolling(true);
+    expect(host()!.hasAttribute('data-scrolling')).toBe(true);
+    expect((host() as HTMLElement).style.opacity).toBe('0');
+    expect((host() as HTMLElement).style.pointerEvents).toBe('none');
+    chip.setScrolling(false);
+    expect(host()!.hasAttribute('data-scrolling')).toBe(false);
+    expect((host() as HTMLElement).style.opacity).toBe('');
+    expect((host() as HTMLElement).style.pointerEvents).toBe('');
+  });
+
+  it('the fade is a 150 ms opacity transition only when motion is welcome', () => {
+    const chip = mountChip(document, { onToggle: () => {} });
+    chip.render('x', 't', false, 'light');
+    const css = host()!.shadowRoot!.querySelector('style')!.textContent!;
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*:host \{ transition: opacity \.15s/);
+    // outside that media rule no opacity transition is set
+    const outside = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\}\s*\}/g, '');
+    expect(outside).not.toContain('opacity .15s');
+  });
+
   it('destroy removes the host', () => {
     const chip = mountChip(document, { onToggle: () => {} });
     chip.render('x', 'y', false, 'light');

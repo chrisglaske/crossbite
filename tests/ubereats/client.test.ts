@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createUberClient, NoUberAddress } from '../../src/ubereats/client';
+import { createUberClient, FEED_PAGE_TIMEOUT_MS, NoUberAddress } from '../../src/ubereats/client';
 import { HttpError, ParseError } from '../../src/model';
 
 const raw = (name: string) => readFileSync(resolve(process.cwd(), 'tests/fixtures/ubereats', name), 'utf8');
@@ -125,16 +125,115 @@ describe('feed', () => {
     return { fn, calls };
   }
 
-  it('pages sequentially and stops at 3 pages', async () => {
-    const { fn, calls } = feedFetch(() => true);
-    const res = await createUberClient(fn, cookieJar(locCookie)).feed();
-    expect(calls).toHaveLength(3);
-    expect(calls.map((c) => c.url)).toEqual(Array(3).fill('https://www.ubereats.com/_p/api/getFeedV1?localeCode=de'));
+  /** Lets the background page reads run (each page is a fetch and a parse). */
+  const drain = async () => {
+    for (let i = 0; i < 50; i++) await new Promise((r) => setTimeout(r, 0));
+  };
+
+  it('answers after page 1 (one request), then reads pages 2..6 in the background; a later call returns them without asking again', async () => {
+    const { fn: inner, calls } = feedFetch(() => true);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const fn = (async (url: string, init: RequestInit) => {
+      if (calls.length >= 1) await gate; // pages after the first wait
+      return inner(url, init);
+    }) as unknown as typeof fetch;
+    const c = createUberClient(fn, cookieJar(locCookie));
+    const first = await c.feed();
+    expect(calls).toHaveLength(1);
+    expect(first.stores.map((s) => s.name)).toEqual(['Store 1']);
+    expect(first.done).toBe(false);
+    release();
+    await drain();
+    expect(calls).toHaveLength(6);
+    expect(calls.map((c) => c.url)).toEqual(Array(6).fill('https://www.ubereats.com/_p/api/getFeedV1?localeCode=de'));
     expect(calls[0]!.init.credentials).toBe('include');
     expect(JSON.parse(calls[1]!.init.body as string).pageInfo.offset).toBe(10);
-    expect(JSON.parse(calls[2]!.init.body as string).pageInfo.offset).toBe(20);
-    expect(res.stores.map((s) => s.name)).toEqual(['Store 1', 'Store 2', 'Store 3']);
-    expect(res.complete).toBe(false);
+    expect(JSON.parse(calls[5]!.init.body as string).pageInfo.offset).toBe(50);
+    const later = await c.feed();
+    expect(calls).toHaveLength(6);
+    expect(later.stores.map((s) => s.name)).toEqual(['Store 1', 'Store 2', 'Store 3', 'Store 4', 'Store 5', 'Store 6']);
+  });
+
+  it('stops reading at hasMore: false, done and complete', async () => {
+    const { fn, calls } = feedFetch((n) => n < 3);
+    const c = createUberClient(fn, cookieJar(locCookie));
+    await c.feed();
+    await drain();
+    expect(calls).toHaveLength(3);
+    expect(await c.feed()).toMatchObject({ done: true, complete: true });
+    expect((await c.feed()).stores).toHaveLength(3);
+  });
+
+  it('max pages reached with hasMore still true: done, but not complete', async () => {
+    const { fn, calls } = feedFetch(() => true);
+    const c = createUberClient(fn, cookieJar(locCookie));
+    await c.feed();
+    await drain();
+    expect(calls).toHaveLength(6);
+    expect(await c.feed()).toMatchObject({ done: true, complete: false });
+  });
+
+  it('a failed later page ends the read: done, not complete, the pages read so far are kept', async () => {
+    let n = 0;
+    const fn = (async () => {
+      n++;
+      if (n === 2) return new Response('{}', { status: 500 });
+      const body = {
+        data: {
+          feedItems: [{ type: 'REGULAR_STORE', store: { storeUuid: 'aaaaaaaa-0000-4000-8000-000000000001', title: { text: 'Store 1' }, actionUrl: '/store/s1/x', mapMarker: { latitude: 52.46, longitude: 13.32 } } }],
+          meta: { offset: 10, hasMore: true },
+        },
+      };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as unknown as typeof fetch;
+    const c = createUberClient(fn, cookieJar(locCookie));
+    await c.feed();
+    await drain();
+    expect(n).toBe(2);
+    const res = await c.feed();
+    expect(res).toMatchObject({ done: true, complete: false });
+    expect(res.stores).toHaveLength(1);
+  });
+
+  it('a later page that hangs ends the read after FEED_PAGE_TIMEOUT_MS: done, not complete, and the request is aborted', async () => {
+    vi.useFakeTimers();
+    try {
+      const { fn: inner, calls } = feedFetch(() => true);
+      let signal: AbortSignal | null | undefined;
+      const fn = ((url: string, init: RequestInit) => {
+        if (calls.length >= 1) {
+          calls.push({ url, init });
+          signal = init.signal;
+          return new Promise(() => {}); // never answers, and ignores the abort
+        }
+        return inner(url, init);
+      }) as unknown as typeof fetch;
+      const c = createUberClient(fn, cookieJar(locCookie));
+      await c.feed();
+      await vi.advanceTimersByTimeAsync(FEED_PAGE_TIMEOUT_MS - 1);
+      expect((await c.feed()).done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const res = await c.feed();
+      expect(res).toMatchObject({ done: true, complete: false });
+      expect(res.stores).toHaveLength(1);
+      expect(signal?.aborted).toBe(true);
+      expect(calls).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('asks for the feed in the page language; other calls stay German (matching needs German names)', async () => {
+    const { fn, calls } = feedFetch(() => false);
+    const c = createUberClient(fn, cookieJar(locCookie));
+    await c.feed('en');
+    expect(calls[0]!.url).toBe('https://www.ubereats.com/_p/api/getFeedV1?localeCode=en');
+    await c.feed('de');
+    expect(calls[1]!.url).toBe('https://www.ubereats.com/_p/api/getFeedV1?localeCode=de');
+    expect(calls).toHaveLength(2); // cached per location and language
+    await c.feed('en');
+    expect(calls).toHaveLength(2);
   });
 
   it('asks for the first page with the body Uber accepts (offset 0, 80 per page; seen live 2026-12-13)', async () => {
@@ -180,7 +279,10 @@ describe('feed', () => {
     ];
     let n = 0;
     const fn = (async () => new Response(JSON.stringify({ data: pages[n++] }), { status: 200 })) as unknown as typeof fetch;
-    const res = await createUberClient(fn, cookieJar(locCookie)).feed();
+    const c = createUberClient(fn, cookieJar(locCookie));
+    await c.feed();
+    await drain();
+    const res = await c.feed();
     expect(res.stores.map((s) => [s.id.slice(-1), s.shop === true])).toEqual([['1', true], ['2', false]]);
   });
 
@@ -194,7 +296,7 @@ describe('feed', () => {
     const c = createUberClient(fn, cookieJar(locCookie));
     await expect(c.feed()).rejects.toBeInstanceOf(HttpError);
     fail = false;
-    await expect(c.feed()).resolves.toEqual({ stores: [], complete: false });
+    await expect(c.feed()).resolves.toEqual({ stores: [], complete: false, done: true });
     expect(calls).toHaveLength(2);
   });
 
