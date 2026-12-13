@@ -1,0 +1,34 @@
+{
+  "wolt": [
+    ["https://wolt.com/de/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d", "5f1e0a2b3c4d5e6f7a8b9c0d"],
+    ["https://wolt.com/en/me/order-tracking-v2/5f1e0a2b3c4d5e6f7a8b9c0d?tab=add-more", "5f1e0a2b3c4d5e6f7a8b9c0d"],
+    ["https://wolt.com/de/me/unified-order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d/", "5f1e0a2b3c4d5e6f7a8b9c0d"],
+    ["https://wolt.com/somesite/en/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d", "5f1e0a2b3c4d5e6f7a8b9c0d"],
+    ["https://wolt.com/DE/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d", "5f1e0a2b3c4d5e6f7a8b9c0d"],
+    ["https://wolt.com/de/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d#status", "5f1e0a2b3c4d5e6f7a8b9c0d"],
+    ["https://wolt.com/de/me/order-history", null],
+    ["https://wolt.com/de/me/order-tracking/", null],
+    ["https://wolt.com/de/deu/berlin/restaurant/x/checkout", null],
+    ["https://wolt.com/de/group-order/abc/tracking", null],
+    ["https://wolt.com/de/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d/extra", null],
+    ["https://wolt.com/de/me/order-tracking/5f1e0a2b%2F3c4d5e6f", null],
+    ["https://wolt.com.evil.example/de/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d", null],
+    ["https://www.ubereats.com/de/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d", null],
+    ["http://wolt.com/de/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d", null]
+  ],
+  "uber": [
+    ["https://www.ubereats.com/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d", "0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d"],
+    ["https://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d/", "0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d"],
+    ["https://www.ubereats.com/de-en/orders/0B9E6C1A-2D3F-4A5B-8C7D-9E0F1A2B3C4D", "0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d"],
+    ["https://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d?ps=1", "0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d"],
+    ["https://www.ubereats.com/de/orders/", null],
+    ["https://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d/receipt/", null],
+    ["https://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d/rating/", null],
+    ["https://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d/join", null],
+    ["https://www.ubereats.com/de/group-orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d/join", null],
+    ["https://www.ubereats.com/de/orders/not-a-uuid", null],
+    ["https://www.ubereats.com/de/checkout", null],
+    ["https://wolt.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d", null],
+    ["http://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d", null]
+  ]
+}

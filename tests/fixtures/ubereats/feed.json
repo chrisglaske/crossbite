@@ -1,0 +1,751 @@
+{
+ "status": "success",
+ "data": {
+  "feedItems": [
+   {
+    "type": "REGULAR_CAROUSEL",
+    "carousel": {
+     "header": {
+      "title": {
+       "text": "Geschäfte in deiner Nähe"
+      }
+     },
+     "stores": [
+      {
+       "storeUuid": "81ebb8cc-435c-58a4-8d6c-015121c9124a",
+       "title": {
+        "text": "Diana Apotheke"
+       },
+       "meta": [
+        {
+         "text": "Geschlossen",
+         "badgeType": "CLOSED"
+        },
+        {
+         "text": "0 € Liefergebühr",
+         "accessibilityText": "0 € Liefergebühr",
+         "badgeType": "MembershipBenefit",
+         "badgeDataWithFallback": {
+          "membership": {
+           "brandingType": "UBER_ONE",
+           "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+           "originalDeliveryFee": "5,99 €"
+          },
+          "type": "membership"
+         }
+        }
+       ],
+       "actionUrl": "/store/diana-apotheke-berlin/geu4zENcWKSNbAFRIckSSg",
+       "signposts": [
+        {
+         "text": "100+ Artikel im Angebot"
+        }
+       ],
+       "tracking": {
+        "metaInfo": {
+         "analyticsLabel": "FEATURED_STORES",
+         "verticalType": "UNKNOWN"
+        },
+        "storePayload": {
+         "storeUUID": "81ebb8cc-435c-58a4-8d6c-015121c9124a",
+         "isOrderable": false,
+         "storeAvailablityState": "STORE_CLOSED",
+         "etdInfo": {
+          "dropoffETASec": 1758,
+          "dropoffETARange": {
+           "min": 47,
+           "max": 74,
+           "raw": 59
+          },
+          "minRangeDropoffETASec": 2820,
+          "maxRangeDropoffETASec": 4440,
+          "etdMode": "PREDICTION"
+         },
+         "fareInfo": {
+          "serviceFee": 0.49,
+          "dynamicBookingFeeTier": 0,
+          "actualServiceFee": {
+           "high": 0,
+           "low": 599,
+           "unsigned": false
+          },
+          "etdSurge": {
+           "queueTimeSeconds": 1800,
+           "etdSurgeDiscount": {
+            "high": 0,
+            "low": 550,
+            "unsigned": false
+           }
+          }
+         }
+        }
+       },
+       "mapMarker": {
+        "latitude": 52.4623,
+        "longitude": 13.3261
+       }
+      },
+      {
+       "storeUuid": "71aaa9b1-0d10-5b2f-8a3b-e3d71aeca577",
+       "title": {
+        "text": "Mitte Meer"
+       },
+       "meta": [
+        {
+         "text": "Geschlossen",
+         "badgeType": "CLOSED"
+        },
+        {
+         "text": "0 € Liefergebühr",
+         "accessibilityText": "0 € Liefergebühr",
+         "badgeType": "MembershipBenefit",
+         "badgeDataWithFallback": {
+          "membership": {
+           "brandingType": "UBER_ONE",
+           "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+           "originalDeliveryFee": "3,49 €"
+          },
+          "type": "membership"
+         }
+        }
+       ],
+       "actionUrl": "/store/mitte-meer-schoneberg/caqpsQ0QWy-KO-PXGuyldw",
+       "signposts": [
+        {
+         "text": ""
+        }
+       ],
+       "tracking": {
+        "metaInfo": {
+         "analyticsLabel": "FEATURED_STORES",
+         "verticalType": "UNKNOWN"
+        },
+        "storePayload": {
+         "storeUUID": "71aaa9b1-0d10-5b2f-8a3b-e3d71aeca577",
+         "isOrderable": false,
+         "storeAvailablityState": "STORE_CLOSED",
+         "etdInfo": {
+          "dropoffETASec": 3040,
+          "dropoffETARange": {
+           "min": 42,
+           "max": 72,
+           "raw": 51
+          },
+          "minRangeDropoffETASec": 2520,
+          "maxRangeDropoffETASec": 4320,
+          "etdMode": "PREDICTION"
+         },
+         "fareInfo": {
+          "serviceFee": 3.49,
+          "dynamicBookingFeeTier": 0,
+          "actualServiceFee": {
+           "high": 0,
+           "low": 349,
+           "unsigned": false
+          },
+          "etdSurge": {
+           "queueTimeSeconds": 0,
+           "etdSurgeDiscount": {
+            "high": 0,
+            "low": 0,
+            "unsigned": false
+           }
+          }
+         }
+        }
+       },
+       "mapMarker": {
+        "latitude": 52.4847,
+        "longitude": 13.3694
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "DIVIDER"
+   },
+   {
+    "type": "REGULAR_CAROUSEL",
+    "carousel": {
+     "header": {
+      "title": {
+       "text": "Die beliebtesten Angebote auf Uber Eats"
+      }
+     },
+     "stores": [
+      {
+       "storeUuid": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+       "title": {
+        "text": "McDonald's Titania Palast"
+       },
+       "meta": [
+        {
+         "text": "0 € Liefergebühr",
+         "accessibilityText": "0 € Liefergebühr",
+         "badgeType": "MembershipBenefit",
+         "badgeDataWithFallback": {
+          "membership": {
+           "brandingType": "UBER_ONE",
+           "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+           "originalDeliveryFee": "4,49 €"
+          },
+          "type": "membership"
+         }
+        },
+        {
+         "text": "59 Min.",
+         "accessibilityText": "Lieferung in 59 bis 88 Min.",
+         "badgeType": "ETD"
+        }
+       ],
+       "actionUrl": "/store/mcdonalds-titania-palast/yLFd8iClUf694JV5MBGF-A",
+       "signposts": [
+        {
+         "text": "2 für 1 Deal"
+        }
+       ],
+       "tracking": {
+        "metaInfo": {
+         "analyticsLabel": "OFFERS_ON_MOST_REDEEMED_DEALS_CAROUSEL",
+         "verticalType": "UNKNOWN"
+        },
+        "storePayload": {
+         "storeUUID": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+         "isOrderable": true,
+         "storeAvailablityState": "NOT_ACCEPTING_ORDERS",
+         "etdInfo": {
+          "dropoffETASec": 2134,
+          "dropoffETARange": {
+           "min": 59,
+           "max": 88,
+           "raw": 71
+          },
+          "minRangeDropoffETASec": 3540,
+          "maxRangeDropoffETASec": 5280,
+          "etdMode": "PREDICTION"
+         },
+         "fareInfo": {
+          "serviceFee": 4.49,
+          "dynamicBookingFeeTier": 0,
+          "actualServiceFee": {
+           "high": 0,
+           "low": 449,
+           "unsigned": false
+          },
+          "etdSurge": {
+           "queueTimeSeconds": 2100,
+           "etdSurgeDiscount": {
+            "high": 0,
+            "low": 0,
+            "unsigned": false
+           }
+          }
+         }
+        }
+       },
+       "mapMarker": {
+        "latitude": 52.4639,
+        "longitude": 13.327
+       }
+      },
+      {
+       "storeUuid": "bb5f3e70-df21-5100-bfe1-97d4c75e953d",
+       "title": {
+        "text": "Any Sushi Berlin-Steglitz"
+       },
+       "meta": [
+        {
+         "text": "0 € Liefergebühr",
+         "accessibilityText": "0 € Liefergebühr",
+         "badgeType": "MembershipBenefit",
+         "badgeDataWithFallback": {
+          "membership": {
+           "brandingType": "UBER_ONE",
+           "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+           "originalDeliveryFee": "1,99 €"
+          },
+          "type": "membership"
+         }
+        },
+        {
+         "text": "29 Min.",
+         "accessibilityText": "Lieferung in 29 bis 57 Min.",
+         "badgeType": "ETD"
+        },
+        {
+         "text": "Nur bei Uber Eats",
+         "accessibilityText": "Nur bei Uber Eats",
+         "badgeType": "EXCLUSIVE_STORE"
+        }
+       ],
+       "actionUrl": "/store/any-sushi-berlin-steglitz/u18-cN8hUQC_4ZfUx16VPQ",
+       "signposts": [
+        {
+         "text": "Kostenloser Artikel ab 30 €+"
+        }
+       ],
+       "tracking": {
+        "metaInfo": {
+         "analyticsLabel": "OFFERS_ON_MOST_REDEEMED_DEALS_CAROUSEL",
+         "verticalType": "UNKNOWN"
+        },
+        "storePayload": {
+         "storeUUID": "bb5f3e70-df21-5100-bfe1-97d4c75e953d",
+         "isOrderable": true,
+         "storeAvailablityState": "NOT_ACCEPTING_ORDERS",
+         "etdInfo": {
+          "dropoffETASec": 2202,
+          "dropoffETARange": {
+           "min": 29,
+           "max": 57,
+           "raw": 42
+          },
+          "minRangeDropoffETASec": 1740,
+          "maxRangeDropoffETASec": 3420,
+          "etdMode": "PREDICTION"
+         },
+         "fareInfo": {
+          "serviceFee": 1.49,
+          "dynamicBookingFeeTier": 0,
+          "actualServiceFee": {
+           "high": 0,
+           "low": 199,
+           "unsigned": false
+          },
+          "etdSurge": {
+           "queueTimeSeconds": 300,
+           "etdSurgeDiscount": {
+            "high": 0,
+            "low": 50,
+            "unsigned": false
+           }
+          }
+         }
+        }
+       },
+       "mapMarker": {
+        "latitude": 52.4601,
+        "longitude": 13.3252
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "DIVIDER"
+   },
+   {
+    "type": "SECTION_HEADER",
+    "title": {
+     "text": "Alle Geschäfte"
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+     "title": {
+      "text": "McDonald's Titania Palast"
+     },
+     "meta": [
+      {
+       "text": "0 € Liefergebühr",
+       "accessibilityText": "0 € Liefergebühr",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+         "originalDeliveryFee": "4,49 €"
+        },
+        "type": "membership"
+       }
+      },
+      {
+       "text": "59 Min.",
+       "accessibilityText": "Lieferung in 59 bis 88 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/mcdonalds-titania-palast/yLFd8iClUf694JV5MBGF-A?diningMode=DELIVERY",
+     "signposts": [
+      {
+       "text": "2 für 1 Deal"
+      }
+     ],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "c8b15df2-20a5-51fe-bde0-9579301185f8",
+       "isOrderable": true,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS",
+       "etdInfo": {
+        "dropoffETASec": 2134,
+        "dropoffETARange": {
+         "min": 59,
+         "max": 88,
+         "raw": 71
+        },
+        "minRangeDropoffETASec": 3540,
+        "maxRangeDropoffETASec": 5280,
+        "etdMode": "PREDICTION"
+       },
+       "fareInfo": {
+        "serviceFee": 4.49,
+        "dynamicBookingFeeTier": 0,
+        "actualServiceFee": {
+         "high": 0,
+         "low": 449,
+         "unsigned": false
+        },
+        "etdSurge": {
+         "queueTimeSeconds": 2100,
+         "etdSurgeDiscount": {
+          "high": 0,
+          "low": 0,
+          "unsigned": false
+         }
+        }
+       }
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4639,
+      "longitude": 13.327
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "db328e7f-1584-5143-94db-9e5cca38a5e6",
+     "title": {
+      "text": "Yo Shi Sushi Steglitz"
+     },
+     "meta": [
+      {
+       "text": "0,00 € Liefergebühr",
+       "accessibilityText": "Die Liefergebühr beträgt Keine Gebühr.",
+       "badgeType": "FARE"
+      },
+      {
+       "text": "15 Min.",
+       "accessibilityText": "Lieferung in 15 bis 15 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/yo-shi-sushi-steglitz/2zKOfxWEUUOU255cyjil5g?diningMode=DELIVERY",
+     "signposts": [
+      {
+       "text": " 2 für 1 Deal"
+      }
+     ],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "db328e7f-1584-5143-94db-9e5cca38a5e6",
+       "isOrderable": true,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS",
+       "etdInfo": {
+        "dropoffETASec": 900,
+        "dropoffETARange": {
+         "min": 15,
+         "max": 15,
+         "raw": 15
+        },
+        "minRangeDropoffETASec": 900,
+        "maxRangeDropoffETASec": 900,
+        "etdMode": "PREDICTION"
+       },
+       "fareInfo": {
+        "serviceFee": 0,
+        "dynamicBookingFeeTier": 0,
+        "actualServiceFee": {
+         "high": 0,
+         "low": 0,
+         "unsigned": false
+        }
+       }
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4446,
+      "longitude": 13.3152
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "898176b4-4eaf-4dad-bab8-a2ed975376d9",
+     "title": {
+      "text": "KIACHI"
+     },
+     "meta": [
+      {
+       "text": "4,49 € Liefergebühr",
+       "accessibilityText": "Die Liefergebühr beträgt 4,49 €.",
+       "badgeType": "FARE"
+      },
+      {
+       "text": "41 Min.",
+       "accessibilityText": "Lieferung in 41 bis 71 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/kiachi/iYF2tE6vTa26uKLtl1N22Q?diningMode=DELIVERY",
+     "signposts": [],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "898176b4-4eaf-4dad-bab8-a2ed975376d9",
+       "isOrderable": true,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS",
+       "etdInfo": {
+        "dropoffETASec": 3063,
+        "dropoffETARange": {
+         "min": 41,
+         "max": 71,
+         "raw": 51
+        },
+        "minRangeDropoffETASec": 2460,
+        "maxRangeDropoffETASec": 4260,
+        "etdMode": "PREDICTION"
+       },
+       "fareInfo": {
+        "serviceFee": 4.49,
+        "dynamicBookingFeeTier": 0,
+        "actualServiceFee": {
+         "high": 0,
+         "low": 449,
+         "unsigned": false
+        },
+        "etdSurge": {
+         "queueTimeSeconds": 0,
+         "etdSurgeDiscount": {
+          "high": 0,
+          "low": 0,
+          "unsigned": false
+         }
+        }
+       }
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4911,
+      "longitude": 13.3312
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "70cc1311-5dba-4adb-8510-0823dff667ca",
+     "title": {
+      "text": "Pho Bay"
+     },
+     "meta": [
+      {
+       "text": "0 € Liefergebühr",
+       "accessibilityText": "0 € Liefergebühr",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+         "originalDeliveryFee": "2,49 €"
+        },
+        "type": "membership"
+       }
+      },
+      {
+       "text": "28 Min.",
+       "accessibilityText": "Lieferung in 28 bis 56 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/pho-bay/cMwTEV26StuFEAgj3_Znyg?diningMode=DELIVERY",
+     "signposts": [],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "70cc1311-5dba-4adb-8510-0823dff667ca",
+       "isOrderable": true,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS",
+       "etdInfo": {
+        "dropoffETASec": 2374,
+        "dropoffETARange": {
+         "min": 28,
+         "max": 56,
+         "raw": 40
+        },
+        "minRangeDropoffETASec": 1680,
+        "maxRangeDropoffETASec": 3360,
+        "etdMode": "PREDICTION"
+       },
+       "fareInfo": {
+        "serviceFee": 2.49,
+        "dynamicBookingFeeTier": 0,
+        "actualServiceFee": {
+         "high": 0,
+         "low": 249,
+         "unsigned": false
+        },
+        "etdSurge": {
+         "queueTimeSeconds": 0,
+         "etdSurgeDiscount": {
+          "high": 0,
+          "low": 0,
+          "unsigned": false
+         }
+        }
+       }
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4867,
+      "longitude": 13.3231
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "da1c6168-6cb8-5732-acd1-4cf99a8faa7b",
+     "title": {
+      "text": "Burgermeister Schloßstraße"
+     },
+     "meta": [
+      {
+       "text": "0 € Liefergebühr",
+       "accessibilityText": "0 € Liefergebühr",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE",
+         "originalDeliveryFee": "0,99 €"
+        },
+        "type": "membership"
+       }
+      },
+      {
+       "text": "54 Min.",
+       "accessibilityText": "Lieferung in 54 bis 82 Min.",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/burgermeister-schlossstrasse/2hxhaGy4VzKs0Uz5mo-qew?diningMode=DELIVERY",
+     "signposts": [],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "da1c6168-6cb8-5732-acd1-4cf99a8faa7b",
+       "isOrderable": true,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS",
+       "etdInfo": {
+        "dropoffETASec": 2094,
+        "dropoffETARange": {
+         "min": 54,
+         "max": 82,
+         "raw": 65
+        },
+        "minRangeDropoffETASec": 3240,
+        "maxRangeDropoffETASec": 4920,
+        "etdMode": "PREDICTION"
+       },
+       "fareInfo": {
+        "serviceFee": 0.99,
+        "dynamicBookingFeeTier": 0,
+        "actualServiceFee": {
+         "high": 0,
+         "low": 99,
+         "unsigned": false
+        },
+        "etdSurge": {
+         "queueTimeSeconds": 1800,
+         "etdSurgeDiscount": {
+          "high": 0,
+          "low": 0,
+          "unsigned": false
+         }
+        }
+       }
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4624,
+      "longitude": 13.3261
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "802e9f3a-deb9-5a21-a687-0cae814469ab",
+     "title": {
+      "text": "Suna Sushi"
+     },
+     "meta": [
+      {
+       "text": "Zu weit entfernt, um zu liefern"
+      },
+      {
+       "text": "5,5 km",
+       "accessibilityText": "5,5 Kilometer",
+       "badgeType": "DISTANCE"
+      },
+      {
+       "text": "Zu weit entfernt, um zu liefern",
+       "accessibilityText": "Zu weit entfernt, um zu liefern",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/suna-sushi-sushi-poke-bowl-asian-gabriele-tergit-promenade/gC6fOt65WiGmhwyugURpqw?diningMode=PICKUP",
+     "signposts": [
+      {
+       "text": " 2 für 1 Deal"
+      }
+     ],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "802e9f3a-deb9-5a21-a687-0cae814469ab",
+       "isOrderable": false,
+       "storeAvailablityState": "TOO_FAR_TO_DELIVER"
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.504,
+      "longitude": 13.3745
+     }
+    }
+   }
+  ],
+  "meta": {
+   "offset": 133,
+   "hasMore": true
+  },
+  "currencyCode": "EUR",
+  "isInServiceArea": true
+ }
+}

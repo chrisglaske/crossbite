@@ -7,11 +7,13 @@ export type ThemeSetting = 'auto' | Theme;
 
 export interface Settings {
   tags: boolean;
+  /** badges on restaurant list pages */
+  badges: boolean;
   lang: LangSetting;
   theme: ThemeSetting;
 }
 
-export const DEFAULT_SETTINGS: Settings = { tags: true, lang: 'auto', theme: 'auto' };
+export const DEFAULT_SETTINGS: Settings = { tags: true, badges: true, lang: 'auto', theme: 'auto' };
 
 export const SETTINGS_KEY = 'settings.v1';
 export const LAST_LANG_KEY = 'lastWoltLang.v1';
@@ -21,6 +23,7 @@ export function parseSettings(raw: unknown): Settings {
   const s = raw as Record<string, unknown>;
   return {
     tags: typeof s.tags === 'boolean' ? s.tags : DEFAULT_SETTINGS.tags,
+    badges: typeof s.badges === 'boolean' ? s.badges : DEFAULT_SETTINGS.badges,
     lang: s.lang === 'auto' || s.lang === 'en' || s.lang === 'de' ? s.lang : DEFAULT_SETTINGS.lang,
     theme: s.theme === 'auto' || s.theme === 'light' || s.theme === 'dark' ? s.theme : DEFAULT_SETTINGS.theme,
   };

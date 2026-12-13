@@ -27,12 +27,19 @@ describe('parseSettings', () => {
   it('keeps valid fields and drops extras', () => {
     expect(parseSettings({ tags: false, lang: 'de', theme: 'dark', extra: 1 })).toEqual({
       tags: false,
+      badges: true,
       lang: 'de',
       theme: 'dark',
     });
   });
   it('fills missing fields', () => {
-    expect(parseSettings({ lang: 'en' })).toEqual({ tags: true, lang: 'en', theme: 'auto' });
+    expect(parseSettings({ lang: 'en' })).toEqual({ tags: true, badges: true, lang: 'en', theme: 'auto' });
+  });
+  it('defaults badges to true and keeps a stored false', () => {
+    expect(DEFAULT_SETTINGS.badges).toBe(true);
+    expect(parseSettings({}).badges).toBe(true);
+    expect(parseSettings({ badges: 'no' }).badges).toBe(true);
+    expect(parseSettings({ badges: false }).badges).toBe(false);
   });
 });
 
@@ -52,7 +59,7 @@ describe('loadSettings / saveSettings', () => {
   it('saves under settings.v1 and swallows errors', async () => {
     const calls: Record<string, unknown>[] = [];
     const store: PrefStore = { get: async () => ({}), set: async (i) => void calls.push(i) };
-    const s = { tags: false, lang: 'de' as const, theme: 'light' as const };
+    const s = { tags: false, badges: false, lang: 'de' as const, theme: 'light' as const };
     await saveSettings(store, s);
     expect(calls).toEqual([{ 'settings.v1': s }]);
     const bad: PrefStore = { get: async () => ({}), set: () => Promise.reject(new Error('x')) };

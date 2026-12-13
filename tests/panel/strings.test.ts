@@ -37,16 +37,40 @@ describe('S', () => {
       expect(typeof S.de[k]).toBe(typeof S.en[k]);
     }
   });
+  it('drops the texts the old order card used, and keeps the none kicker', () => {
+    for (const k of ['orderKicker', 'save', 'saveAtLeast', 'saveAbout', 'itemsKicker', 'someMissing', 'someMissingWolt', 'footnoteRange']) {
+      expect(k in S.en, k).toBe(false);
+      expect(k in S.de, k).toBe(false);
+    }
+    expect([S.en.orderSameKicker, S.de.orderSameKicker]).toEqual(['Your order', 'Deine Bestellung']);
+  });
   it('builds parametrised strings', () => {
-    expect(S.en.someMissing(1)).toBe("1 item isn't on Uber Eats, left out");
-    expect(S.en.someMissing(3)).toBe("3 items aren't on Uber Eats, left out");
+    expect(S.en.sureMissingOne('Pommes', 'Uber Eats')).toBe("Pommes isn't on Uber Eats");
+    expect(S.en.sureMissingMany(3, 'Uber Eats')).toBe("3 items aren't on Uber Eats");
     expect(S.en.distance('0.4')).toBe('0.4 km from this Wolt branch');
     expect(S.de.distance('0,4')).toBe('0,4 km von dieser Wolt-Filiale');
     expect(S.en.bogo(1, 1)).toBe('2-for-1');
     expect(S.de.bogo(1, 1)).toBe('2 für 1');
     expect(S.de.percentOff(20)).toBe('20 % Rabatt');
-    expect(S.en.footnote).toBe('Item prices, delivery and deals — service & small-order fees not included.');
-    expect(S.de.footnote).toBe('Artikelpreise, Lieferung und Deals — Service- und Mindestbestellgebühren nicht enthalten.');
+    expect(S.en.footnote).toBe('Includes items, deals, delivery, service and small-order fees. Not included: tips, credits and promo codes.');
+    expect(S.de.footnote).toBe('Enthält Artikel, Deals, Lieferung, Service- und Kleinbestellgebühren. Nicht enthalten: Trinkgeld, Guthaben und Gutscheincodes.');
+  });
+
+  it('words fees, estimates and delivery times in both languages', () => {
+    expect([S.en.serviceFee, S.de.serviceFee]).toEqual(['Service fee', 'Servicegebühr']);
+    expect([S.en.smallOrderFee, S.de.smallOrderFee]).toEqual(['Small-order fee', 'Kleinbestellzuschlag']);
+    expect([S.en.deliveryTime, S.de.deliveryTime]).toEqual(['Delivery time', 'Lieferzeit']);
+    expect([S.en.minutes(20, 30), S.en.minutes(25, 25)]).toEqual(['20–30 min', '25 min']);
+    expect([S.de.minutes(20, 30), S.de.minutes(25, 25)]).toEqual(['20–30 Min.', '25 Min.']);
+    expect([S.en.approxCell('€1.49'), S.de.approxCell('1,49 €')]).toEqual(['≈ €1.49', '≈ 1,49 €']);
+    expect([S.en.about('€1.49'), S.de.about('1,49 €')]).toEqual(['about €1.49', 'ca. 1,49 €']);
+    expect([S.en.pillAbout('Wolt', '€0.69'), S.de.pillAbout('Wolt', '0,69 €')]).toEqual(['Wolt about −€0.69', 'Wolt ca. −0,69 €']);
+    expect([S.en.verdictAbout('Wolt', '€0.69'), S.de.verdictAbout('Wolt', '0,69 €')]).toEqual(['Wolt is about €0.69 cheaper', 'Wolt ist ca. 0,69 € günstiger']);
+    expect(S.en.footnoteItems).toBe("Items and deals only: delivery isn't known for this order yet, so fees aren't counted either.");
+    expect(S.de.footnoteItems).toBe('Nur Artikel und Deals: Die Lieferung ist für diese Bestellung noch nicht bekannt, daher sind auch keine Gebühren eingerechnet.');
+    expect(S.en.approxNote).toBe("≈ is an estimate. Crossbite learns each app's fees when you open its checkout.");
+    expect(S.de.approxNote).toBe('≈ ist geschätzt. Crossbite lernt die Gebühren jeder App, wenn du dort die Kasse öffnest.');
+    expect([S.en.sameAbout, S.de.sameAbout]).toEqual(['About the same on both', 'Etwa gleich bei beiden']);
   });
 
   it('emptyCart is singular for one item', () => {
@@ -97,9 +121,15 @@ describe('heads-up strings', () => {
     expect(S.en.headsUpAmount('€2.00', false)).toBe('at least €2.00 cheaper');
     expect(S.de.headsUpAmount('2,00 €', true)).toBe('2,00 € günstiger');
     expect(S.de.headsUpAmount('2,00 €', false)).toBe('mindestens 2,00 € günstiger');
-    expect(S.en.headsUpBasisAll).toBe('Items & delivery compared');
+    expect(S.en.headsUpAmount('€2.00', false, true)).toBe('about €2.00 cheaper');
+    expect(S.de.headsUpAmount('2,00 €', false, true)).toBe('ca. 2,00 € günstiger');
+    expect(S.en.headsUpWoltAmount('€2.00', false, true)).toBe('about €2.00 cheaper');
+    expect(S.de.headsUpWoltAmount('2,00 €', false, true)).toBe('ca. 2,00 € günstiger');
+    expect(S.en.headsUpSameAbout).toBe('About the same');
+    expect(S.de.headsUpSameAbout).toBe('Etwa gleich');
+    expect(S.en.headsUpBasisAll).toBe('Items, delivery & fees compared');
     expect(S.en.headsUpBasisItems).toBe('Items only compared');
-    expect(S.de.headsUpBasisAll).toBe('Artikel & Lieferung verglichen');
+    expect(S.de.headsUpBasisAll).toBe('Artikel, Lieferung & Gebühren verglichen');
     expect(S.de.headsUpBasisItems).toBe('Nur Artikel verglichen');
     expect(S.en.headsUpOpen).toBe('Open ↗');
     expect(S.de.headsUpOpen).toBe('Öffnen ↗');
@@ -107,9 +137,9 @@ describe('heads-up strings', () => {
     expect(S.de.headsUpOpenLabel).toBe('Bei Uber Eats öffnen');
     expect(S.en.headsUpSame).toBe('Same price');
     expect(S.de.headsUpSame).toBe('Gleicher Preis');
-    expect(S.en.headsUpSameBasisAll).toBe('Good to order here · items & delivery compared');
+    expect(S.en.headsUpSameBasisAll).toBe('Good to order here · items, delivery & fees compared');
     expect(S.en.headsUpSameBasisItems).toBe('Good to order here · items only compared');
-    expect(S.de.headsUpSameBasisAll).toBe('Hier gut bestellen · Artikel & Lieferung verglichen');
+    expect(S.de.headsUpSameBasisAll).toBe('Hier gut bestellen · Artikel, Lieferung & Gebühren verglichen');
     expect(S.de.headsUpSameBasisItems).toBe('Hier gut bestellen · nur Artikel verglichen');
     expect(S.en.headsUpWoltTitle).toBe('Wolt');
     expect(S.de.headsUpWoltTitle).toBe('Wolt');
@@ -133,5 +163,58 @@ describe('branch switcher strings', () => {
     expect([S.en.branchListLabel, S.de.branchListLabel]).toEqual(['Other branches', 'Andere Filialen']);
     expect([S.en.segMissingWolt, S.de.segMissingWolt]).toEqual(['Not on Wolt', 'Nicht bei Wolt']);
     expect([S.en.noBranchWolt('B'), S.de.noBranchWolt('B')]).toEqual(['No B nearby on Wolt', 'Kein B in der Nähe bei Wolt']);
+  });
+});
+
+describe('verdict-first widget copy', () => {
+  it('words the verdict-first widget in both languages', () => {
+    expect(S.en.verdictCheaper('Wolt', '€2.29')).toBe('Wolt is €2.29 cheaper');
+    expect(S.de.verdictCheaper('Wolt', '2,29 €')).toBe('Wolt ist 2,29 € günstiger');
+    expect(S.en.verdictAtLeast('Wolt', '€1')).toBe('Wolt is at least €1 cheaper');
+    expect(S.de.verdictAtLeast('Wolt', '1 €')).toBe('Wolt ist mindestens 1 € günstiger');
+    expect(S.en.verdictAbout('Wolt', '€1')).toBe('Wolt is about €1 cheaper');
+    expect(S.de.verdictAbout('Wolt', '1 €')).toBe('Wolt ist ca. 1 € günstiger');
+    expect(S.en.verdictUpTo('Uber Eats', '€1.29')).toBe('Uber Eats is up to €1.29 cheaper');
+    expect(S.de.verdictUpTo('Uber Eats', '1,29 €')).toBe('Uber Eats ist bis zu 1,29 € günstiger');
+    expect([S.en.tooClose, S.de.tooClose]).toEqual(['Too close to call', 'Zu knapp für ein Urteil']);
+    expect([S.en.pillUpTo('Wolt', '€1'), S.de.pillUpTo('Wolt', '1 €')]).toEqual(['Wolt up to −€1', 'Wolt bis zu −1 €']);
+    expect([S.en.kickerAllIn, S.de.kickerAllIn]).toEqual(['Your order, everything included', 'Deine Bestellung, alles inklusive']);
+    expect([S.en.kickerItems, S.de.kickerItems]).toEqual(['Your order, items and deals only', 'Deine Bestellung, nur Artikel und Deals']);
+    expect(S.en.itemsCount(1, 1)).toBe('1 item');
+    expect(S.en.itemsCount(3, 3)).toBe('3 items');
+    expect(S.en.itemsCount(2, 3)).toBe('2 of 3 items');
+    expect(S.de.itemsCount(3, 3)).toBe('3 Artikel');
+    expect(S.de.itemsCount(2, 3)).toBe('2 von 3 Artikeln');
+    expect(S.en.sureExact(1, 1)).toBe('Exact for 1 of 1 item');
+    expect(S.en.sureExact(3, 3)).toBe('Exact for 3 of 3 items');
+    expect(S.de.sureExact(3, 3)).toBe('Exakt für 3 von 3 Artikeln');
+    expect(S.de.sureExact(1, 1)).toBe('Exakt für 1 von 1 Artikel');
+    expect(S.en.sureUnsure('Big Mac', 0)).toBe('not sure about Big Mac');
+    expect(S.en.sureUnsure('Big Mac', 2)).toBe('not sure about Big Mac and 2 more');
+    expect(S.de.sureUnsure('Big Mac', 2)).toBe('unsicher bei Big Mac und 2 weiteren');
+    expect(S.en.sureMissingOne('Pommes', 'Uber Eats')).toBe("Pommes isn't on Uber Eats");
+    expect(S.de.sureMissingOne('Pommes', 'Wolt')).toBe('Pommes gibt es nicht bei Wolt');
+    expect(S.en.sureMissingMany(2, 'Wolt')).toBe("2 items aren't on Wolt");
+    expect(S.de.sureMissingMany(2, 'Uber Eats')).toBe('2 Artikel gibt es nicht bei Uber Eats');
+    expect([S.en.onCheaper, S.de.onCheaper]).toEqual(["You're on the cheaper app", 'Du bist schon in der günstigeren App']);
+    expect([S.en.itemsTotal, S.de.itemsTotal]).toEqual(['Items total', 'Artikel gesamt']);
+    expect([S.en.showItems, S.en.hideItems, S.de.showItems, S.de.hideItems]).toEqual(['Show items', 'Hide items', 'Artikel anzeigen', 'Artikel ausblenden']);
+    expect([S.en.unsureLine, S.de.unsureLine]).toEqual(['Not sure this is the same item', 'Unsicher, ob es derselbe Artikel ist']);
+    expect([S.en.details, S.de.details]).toEqual(['Details', 'Details']);
+    expect([S.en.faster, S.de.faster]).toEqual(['Faster', 'Schneller']);
+    expect([S.en.rangeNote, S.de.rangeNote]).toEqual(['The delivery fee is a range, so the total is too.', 'Die Liefergebühr ist eine Spanne, daher auch die Summe.']);
+    expect(S.en.memberDeliveryLearned('Wolt', 'Wolt+')).toBe('Wolt: €0 delivery with Wolt+ at this order size, as at your earlier checkouts.');
+    expect(S.de.memberDeliveryLearned('Wolt', 'Wolt+')).toBe('Wolt: 0 € Lieferung mit Wolt+ bei dieser Bestellgröße, wie bei deinen früheren Bestellungen.');
+    expect(S.en.memberDeliveryGuess('Wolt', 'Wolt+', '€12')).toBe('Wolt: delivery counted as €0 with Wolt+ from €12 (≈: none of your Wolt checkouts confirms it for this order size yet).');
+    expect(S.de.memberDeliveryGuess('Wolt', 'Wolt+', '12 €')).toBe('Wolt: Lieferung mit Wolt+ ab 12 € als 0 € gerechnet (≈: noch keine deiner Bestellungen bei Wolt bestätigt das für diese Bestellgröße).');
+    expect(S.en.otherBranchListed("McDonald's")).toBe("Another McDonald's branch is close by — open Details to check or change it.");
+    expect(S.de.otherBranchListed("McDonald's")).toBe("Eine weitere McDonald's-Filiale ist in der Nähe — unter Details prüfen oder ändern.");
+  });
+});
+
+describe('star texts', () => {
+  it('names the star control in both languages', () => {
+    expect([S.en.star, S.en.starred, S.en.starsFull]).toEqual(['Star this restaurant', 'Starred — click to remove', 'You can star up to 50 restaurants. Remove one in the Crossbite panel.']);
+    expect([S.de.star, S.de.starred, S.de.starsFull]).toEqual(['Restaurant merken', 'Gemerkt — klicken zum Entfernen', 'Du kannst bis zu 50 Restaurants merken. Entferne eins im Crossbite-Panel.']);
   });
 });

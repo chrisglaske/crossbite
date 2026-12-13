@@ -69,7 +69,8 @@ export function mountHeadsUpNote(
   const amountText = money(view.savingsCents, lang);
   const appTitle = (app: 'wolt' | 'uber') => (app === 'wolt' ? t.headsUpWoltTitle : t.headsUpTitle);
   const title = appTitle(v === 'same' ? away : v);
-  const amount = v === 'same' ? t.headsUpSame : v === 'wolt' ? t.headsUpWoltAmount(amountText, view.exact) : t.headsUpAmount(amountText, view.exact);
+  const amount = v === 'same' ? (view.approx ? t.headsUpSameAbout : t.headsUpSame)
+    : v === 'wolt' ? t.headsUpWoltAmount(amountText, view.exact, view.approx) : t.headsUpAmount(amountText, view.exact, view.approx);
   const basis = v === 'same' ? (items ? t.headsUpSameBasisItems : t.headsUpSameBasisAll)
     : !awayCheaper ? (home === 'wolt' ? t.headsUpWoltBasis : t.headsUpUberBasis)
     : items ? t.headsUpBasisItems : t.headsUpBasisAll;

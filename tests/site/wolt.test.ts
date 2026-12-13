@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cardName, venueSlugFromUrl, woltAddrFromResources, woltSite } from '../../src/site/wolt';
+import { cardName, venueSlugFromUrl, woltAddrFromAnyResource, woltAddrFromResources, woltListAddr, woltSite } from '../../src/site/wolt';
 import { DEFAULT_SETTINGS } from '../../src/settings';
+import { readFileSync } from 'node:fs';
 
 const A = 'https://wolt.com/de/deu/berlin/restaurant/mcdonalds-berlin-schlossstr';
 
@@ -53,6 +54,13 @@ describe('woltSite', () => {
     expect(site.storeId(`${A}/checkout`)).toBeNull();
     expect(site.checkoutId(`${A}/checkout`)).toBe('mcdonalds-berlin-schlossstr');
     expect(site.checkoutId(A)).toBeNull();
+  });
+
+  it('exposes the tracking order id and the checkout total', () => {
+    expect(site.orderId('https://wolt.com/de/me/order-tracking/5f1e0a2b3c4d5e6f7a8b9c0d')).toBe('5f1e0a2b3c4d5e6f7a8b9c0d');
+    expect(site.orderId(A)).toBeNull();
+    const summary = readFileSync('tests/fixtures/wolt/checkout-summary.html', 'utf8');
+    expect(site.readCheckoutTotal(new DOMParser().parseFromString(summary, 'text/html'))).toBe(3246);
   });
 
   it('follows the Wolt URL language unless overridden', () => {
@@ -116,6 +124,14 @@ describe('woltSite', () => {
     expect(site.readCheckoutCart(document)).toEqual([{ name: 'Big Mac', qty: 2 }]);
   });
 
+  it('knows its checkout pages and reads their fee lines', () => {
+    expect(site.isCheckout(`${A}/checkout`)).toBe(true);
+    expect(site.isCheckout(A)).toBe(false);
+    expect(site.readCheckoutFees(document)).toBeNull();
+    document.body.innerHTML = readFileSync('tests/fixtures/wolt/checkout-summary.html', 'utf8');
+    expect(site.readCheckoutFees(document)).toEqual({ subtotalCents: 3097, serviceCents: 149, smallOrderCents: 0, deliveryCents: 0, otherCents: 0, totalCents: 3246, member: true });
+  });
+
   it('reads the cart and its total in one pass', () => {
     expect(site.readCart()).toEqual([]);
     expect(site.readCartTotal()).toBeNull();
@@ -143,5 +159,52 @@ describe('woltSite', () => {
       await vi.advanceTimersByTimeAsync(5500);
       expect(await p).toMatchObject({ home: 'wolt', slug: 'x', pick: 'store-1' });
     });
+  });
+});
+
+describe('woltAddrFromAnyResource', () => {
+  it('takes the latest lat/lon request on a Wolt API host', () => {
+    const names = [
+      'https://consumer-api.wolt.com/v1/pages/restaurants?lat=1&lon=2',
+      'https://restaurant-api.wolt.com/v1/pages/front?lat=52.46&lon=13.32',
+      'https://example.com/x?lat=9&lon=9',
+      'https://consumer-api.wolt.com/v1/pages/restaurants?lat=abc&lon=2',
+      'https://wolt.com/app.js',
+    ];
+    expect(woltAddrFromAnyResource(names)).toEqual({ lat: 52.46, lon: 13.32 });
+  });
+
+  it('returns null without such a request', () => {
+    expect(woltAddrFromAnyResource([])).toBeNull();
+    expect(woltAddrFromAnyResource(['https://consumer-api.wolt.com/v1/pages/restaurants', 'not a url'])).toBeNull();
+  });
+});
+
+describe('woltListAddr', () => {
+  // Seen live 2026-12-13: the page's config/notifications requests carry the city centre on every page, the
+  // basket request the saved address. /<lang>/discovery lists show the saved address, city pages the centre.
+  const names = [
+    'https://consumer-api.wolt.com/order-xp/web/v1/pages/baskets?lat=52.468&lon=13.317',
+    'https://restaurant-api.wolt.com/v2/config?lat=52.5169&lon=13.3899',
+    'https://restaurant-api.wolt.com/v2/notifications?lat=52.5169&lon=13.3899',
+  ];
+  const cookie = 'a=1; activeLocation=%5B13.3175%2C52.4682%5D; b=2';
+
+  it('uses the saved address cookie on /<lang>/discovery lists', () => {
+    expect(woltListAddr('https://wolt.com/de/discovery', cookie, names)).toEqual({ lat: 52.4682, lon: 13.3175 });
+    expect(woltListAddr('https://wolt.com/en/discovery/restaurants', 'activeLocation=[13.3175,52.4682]', names)).toEqual({ lat: 52.4682, lon: 13.3175 });
+    expect(woltListAddr('https://wolt.com/de/search?q=burger&target=venues', cookie, names)).toEqual({ lat: 52.4682, lon: 13.3175 });
+  });
+
+  it('falls back to the page requests without a usable cookie', () => {
+    expect(woltListAddr('https://wolt.com/de/discovery', 'activeLocation=junk', names)).toEqual({ lat: 52.5169, lon: 13.3899 });
+    expect(woltListAddr('https://wolt.com/de/discovery', 'activeLocation=%5B200%2C1%5D', names)).toEqual({ lat: 52.5169, lon: 13.3899 });
+    expect(woltListAddr('https://wolt.com/de/discovery', '', [])).toBeNull();
+  });
+
+  it('uses the page requests on city pages and never the basket request', () => {
+    expect(woltListAddr('https://wolt.com/de/deu/berlin/search?q=burger', cookie, names)).toEqual({ lat: 52.5169, lon: 13.3899 });
+    const basketLast = [names[1]!, names[0]!];
+    expect(woltListAddr('https://wolt.com/de/deu/berlin', cookie, basketLast)).toEqual({ lat: 52.5169, lon: 13.3899 });
   });
 });

@@ -16,7 +16,8 @@ export type Marker = { tone: Tone; text: string; label: string };
 export type Bucket = 'uber' | 'wolt' | 'same' | 'missing' | 'maybe';
 type Verdict = { bucket: Bucket; marker: Marker };
 
-const STYLE = `
+/** The tag look, shared with the restaurant list badges. */
+export const TAG_STYLE = `
 :host { all: initial; display: block; margin: 2px 0 0 6px; align-self: center; }
 .tag {
   display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; padding: 2px 7px 2px 3px; border-radius: 7px;
@@ -109,8 +110,8 @@ export function bucketCounts(c: Comparison): Record<Bucket, number> {
 }
 
 /** The away app's mark: a black "U" for Uber Eats, a Wolt-blue "W" for Wolt. */
-type Mark = { letter: string; cls: string };
-const MARK: Record<App, Mark> = { uber: { letter: 'U', cls: 'u' }, wolt: { letter: 'W', cls: 'u w' } };
+export type Mark = { letter: string; cls: string };
+export const MARK: Record<App, Mark> = { uber: { letter: 'U', cls: 'u' }, wolt: { letter: 'W', cls: 'u w' } };
 
 function makeHost(doc: Document, marker: Marker, theme: Theme, mark: Mark): HTMLElement {
   const host = doc.createElement('span');
@@ -118,7 +119,7 @@ function makeHost(doc: Document, marker: Marker, theme: Theme, mark: Mark): HTML
   host.dataset.theme = theme;
   const shadow = host.attachShadow({ mode: 'open' });
   const style = doc.createElement('style');
-  style.textContent = `:host { ${TOKENS[theme]} }${STYLE}`;
+  style.textContent = `:host { ${TOKENS[theme]} }${TAG_STYLE}`;
   const tag = doc.createElement('span');
   tag.className = `tag ${marker.tone}`;
   tag.setAttribute('role', 'img');

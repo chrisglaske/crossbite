@@ -1,7 +1,8 @@
 // Wolt as a site: venue and checkout URLs, the page reads behind a compare request, item cards, the cart button and dialogs.
 import type { WoltCompareRequest } from '../background';
 import { woltLang, woltTheme } from '../settings';
-import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart } from '../wolt/checkout';
+import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart, readWoltCheckoutFees, readWoltCheckoutTotal } from '../wolt/checkout';
+import { woltOrderId } from '../orders/urls';
 import { readWoltMenu, type WoltMenuRead } from '../wolt/dom';
 import { parseWoltHeader, type WoltPageInfo } from '../wolt/parse';
 import type { CardRef, SiteAdapter } from './types';
@@ -39,6 +40,61 @@ export function woltAddrFromResources(names: string[], slug: string): Point | nu
     if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
   }
   return null;
+}
+
+const WOLT_API_HOSTS = new Set(['consumer-api.wolt.com', 'restaurant-api.wolt.com']);
+
+/** Delivery address from the latest Wolt API request with numeric lat and lon (list pages have no venue request). */
+export function woltAddrFromAnyResource(names: string[]): Point | null {
+  for (let i = names.length - 1; i >= 0; i--) {
+    let u: URL;
+    try {
+      u = new URL(names[i]!);
+    } catch {
+      continue;
+    }
+    if (!WOLT_API_HOSTS.has(u.hostname)) continue;
+    // The basket request carries the saved address even where the page lists the city centre.
+    if (u.pathname.startsWith('/order-xp/')) continue;
+    const lat = Number.parseFloat(u.searchParams.get('lat') ?? '');
+    const lon = Number.parseFloat(u.searchParams.get('lon') ?? '');
+    if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
+  }
+  return null;
+}
+
+/** The saved delivery address from Wolt's `activeLocation` cookie ("[lon,lat]", URL-encoded), if it parses. */
+function activeLocationFromCookie(cookie: string): Point | null {
+  const m = cookie.match(/(?:^|;\s*)activeLocation=([^;]*)/);
+  if (!m) return null;
+  try {
+    const v: unknown = JSON.parse(decodeURIComponent(m[1]!));
+    if (!Array.isArray(v) || v.length < 2) return null;
+    const [lon, lat] = v as unknown[];
+    if (typeof lat !== 'number' || typeof lon !== 'number' || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { lat, lon };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The address a Wolt list page shows restaurants for. /<lang>/discovery and /<lang>/search use the saved address (the
+ * `activeLocation` cookie); city pages (/<lang>/<country>/<city>/…) use the city centre, which the page's own
+ * API requests carry. Seen live 2026-12-13: those requests carry the centre on discovery pages too.
+ */
+export function woltListAddr(url: string, cookie: string, names: string[]): Point | null {
+  let path = '';
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    // keep the request fallback
+  }
+  if (/^\/[a-z]{2}\/(?:discovery|search)(?:\/|$)/.test(path)) {
+    const saved = activeLocationFromCookie(cookie);
+    if (saved) return saved;
+  }
+  return woltAddrFromAnyResource(names);
 }
 
 /** Polls the venue page every 250 ms until the header, address and menu are in, or 5 s passed. */
@@ -120,6 +176,10 @@ export function woltSite(seen: string[]): SiteAdapter {
     widgetAnchor,
     dialogOpen,
     readCheckoutCart,
+    isCheckout: (url) => checkoutSlugFromUrl(url) != null,
+    readCheckoutFees: readWoltCheckoutFees,
+    readCheckoutTotal: readWoltCheckoutTotal,
+    orderId: woltOrderId,
     checkoutAnchor: findSummaryAnchor,
   };
 }

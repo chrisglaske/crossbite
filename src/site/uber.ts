@@ -3,6 +3,8 @@ import type { UberCompareRequest } from '../background';
 import { langFromUrl } from '../panel/strings';
 import { uberLang, uberTheme } from '../settings';
 import { cartFromDraftOrders, latestDraft, type UberCart } from '../ubereats/cart';
+import { readUberCheckoutFees, readUberCheckoutTotal } from '../ubereats/checkout';
+import { uberOrderId } from '../orders/urls';
 import { hasUberCards, readUberCards } from '../ubereats/dom';
 import type { SiteAdapter } from './types';
 
@@ -246,6 +248,10 @@ export function uberSite(opts: {
     widgetAnchor: () => null,
     dialogOpen,
     readCheckoutCart: () => (isUberCheckout(pageUrl()) ? (checkoutDraft?.cart.lines ?? null) : null),
+    isCheckout: isUberCheckout,
+    readCheckoutFees: readUberCheckoutFees,
+    readCheckoutTotal: readUberCheckoutTotal,
+    orderId: uberOrderId,
     checkoutAnchor: uberCheckoutAnchor,
     checkoutStoreName: uberCheckoutStoreName,
     checkoutPlace: 'after',

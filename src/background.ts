@@ -1,8 +1,7 @@
-// Background service worker: answers 'compare' messages from the content script.
+// Background service worker: answers 'compare' and 'list-badges' messages from the content script.
 import { ParseError, type Venue } from './model';
 import { buildComparison, type App, type BranchOption, type Comparison } from './compare';
-import { AMBIGUOUS_KM, rankBranches, type RankedBranch } from './match/branch';
-import { normalizeName } from './match/normalize';
+import { AMBIGUOUS_KM, rankBranches, searchBrand, type RankedBranch } from './match/branch';
 import { pairStore, type PairStore } from './pairs';
 import { woltPlusStore, type WoltPlusStore } from './membership';
 import { createUberClient, NoUberAddress } from './ubereats/client';
@@ -12,6 +11,9 @@ import type { WoltMenuRead } from './wolt/dom';
 import { mergeWoltMenu } from './wolt/merge';
 import { headsUpStore, type HeadsUpEntry } from './headsUp';
 import { applyBadge, badgeFor, loadUpdate, refreshUpdate } from './updates';
+import { classifyError } from './health/classify';
+import type { Failure } from './health/types';
+import { createListService, isListBadgesRequest } from './list/service';
 
 export const CACHE_MS = 10 * 60_000;
 export const UPDATE_HINT = 'Wolt or Uber Eats changed their data format — this extension may need an update.';
@@ -62,7 +64,7 @@ export type CompareResponse =
   | { kind: 'result'; comparison: Comparison }
   | { kind: 'no-uber-address' }
   | { kind: 'no-branch'; home: App; venue: Venue }
-  | { kind: 'error'; message: string; code?: 'no-answer' | 'reload' | 'update' | 'busy' };
+  | { kind: 'error'; message: string; code?: 'no-answer' | 'reload' | 'update' | 'busy'; failure?: Failure };
 
 /** What the network told us (cached); on Wolt pages the page menu is merged in fresh on every request. */
 type Lookup =
@@ -105,8 +107,9 @@ function memoryArea(): Area {
 }
 
 export interface CompareDeps {
-  wolt: WoltClient;
-  uber: ReturnType<typeof createUberClient>;
+  /** only the calls a comparison makes (the health probes use the clients directly) */
+  wolt: Pick<WoltClient, 'venue' | 'search'>;
+  uber: Pick<ReturnType<typeof createUberClient>, 'location' | 'search' | 'store'>;
   now: () => number;
   cache?: CompareCache;
   pairs?: PairStore;
@@ -135,15 +138,15 @@ async function choose(
   return { picked: best, ambiguous: second != null && second.distanceKm - best.distanceKm <= AMBIGUOUS_KM };
 }
 
-/**
- * Uber's chain name is sometimes an internal key ("germany_dominos") and is empty for independent
- * stores, so search Wolt by the chain name only when the store title starts with it, else by the title.
- */
+/** The Uber store with the brand Wolt is searched by (see searchBrand). */
 function withSearchBrand(uber: Venue): Venue {
-  const chain = normalizeName(uber.brand);
-  const title = normalizeName(uber.name);
-  const brand = chain && (title === chain || title.startsWith(`${chain} `)) ? uber.brand : uber.name;
+  const brand = searchBrand(uber.brand, uber.name);
   return brand === uber.brand ? uber : { ...uber, brand };
+}
+
+/** The answer for an error that escaped handleCompare (the listener's last resort). */
+export function compareErrorResponse(e: unknown): CompareResponse {
+  return { kind: 'error', message: String(e), failure: classifyError(e) };
 }
 
 export async function handleCompare(req: CompareRequest, deps: CompareDeps): Promise<CompareResponse> {
@@ -164,7 +167,7 @@ export async function handleCompare(req: CompareRequest, deps: CompareDeps): Pro
       cache.delete(`${away}:${req.pick}`);
     }
   } catch (e) {
-    return { kind: 'error', message: e instanceof Error ? e.message : String(e) };
+    return { kind: 'error', message: e instanceof Error ? e.message : String(e), failure: classifyError(e) };
   }
 
   const hit = cache.get(key);
@@ -201,7 +204,8 @@ export async function handleCompare(req: CompareRequest, deps: CompareDeps): Pro
         } else {
           const { branch } = chosen.picked;
           const wolt = await deps.wolt.venue(branch.id, branch.url, uberLoc, { hasMembership: await woltPlus.get(), feeText: null });
-          // A remembered member has no Wolt delivery fee we can read; compare items only.
+          // A remembered member has no Wolt delivery fee we can read: leave it unknown, so the member rule in
+          // deals.ts estimates €0 above the free-delivery threshold (≈) and keeps it unknown below.
           lookup = {
             kind: 'found',
             wolt: wolt.hasMembership === true ? { ...wolt, deliveryFee: null } : wolt,
@@ -214,9 +218,10 @@ export async function handleCompare(req: CompareRequest, deps: CompareDeps): Pro
         }
       }
     } catch (e) {
-      if (e instanceof ParseError) return { kind: 'error', message: UPDATE_HINT, code: 'update' };
-      if (e instanceof WoltBusy) return { kind: 'error', message: e.message, code: 'busy' };
-      return { kind: 'error', message: e instanceof Error ? e.message : String(e) };
+      const failure = classifyError(e);
+      if (e instanceof ParseError) return { kind: 'error', message: UPDATE_HINT, code: 'update', failure };
+      if (e instanceof WoltBusy) return { kind: 'error', message: e.message, code: 'busy', failure };
+      return { kind: 'error', message: e instanceof Error ? e.message : String(e), failure };
     }
     cache.set(key, { at: deps.now(), lookup });
   }
@@ -270,7 +275,6 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     const url = welcomeUrlFor(details.reason, chrome.runtime.getManifest().version, details.previousVersion);
     if (url) void chrome.tabs.create({ url: chrome.runtime.getURL(url) });
   });
-  chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage());
   // Badge from what we already know first (clears offline after an update), then ask GitHub (once a day).
   const running = chrome.runtime.getManifest().version;
   void loadUpdate(chrome.storage.local)
@@ -290,6 +294,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     woltPlus: woltPlusStore(chrome.storage.local),
   };
   const headsUp = headsUpStore(chrome.storage.session);
+  // One list service sharing the compare path's clients, so the Wolt list cache is shared. Its 429 pauses and
+  // snapshots are mirrored to chrome.storage.session: the worker stops after about 30 s idle.
+  const LIST_KEY = 'listState.v1';
+  const listPersist = {
+    load: async () => (await chrome.storage.session.get(LIST_KEY))[LIST_KEY],
+    save: (state: unknown) => void chrome.storage.session.set({ [LIST_KEY]: state }).catch(() => {}),
+  };
+  const listReady = cacheReady.then((cache) =>
+    createListService({ wolt: deps.wolt, uber: deps.uber, pairs: deps.pairs, cache, now: deps.now, persist: listPersist }),
+  );
   chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
     if (isHeadsUpRequest(msg)) {
       if (msg.type === 'heads-up-recall') {
@@ -303,10 +317,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
       void chrome.runtime.openOptionsPage();
       return false;
     }
+    if (isListBadgesRequest(msg)) {
+      void listReady
+        .then((svc) => svc.handle(msg))
+        .then(sendResponse, (e: unknown) => sendResponse({ kind: 'error', failure: classifyError(e) }));
+      return true; // async response
+    }
     if (!isCompareRequest(msg)) return false;
     void cacheReady
       .then((cache) => handleCompare(msg, { ...deps, cache }))
-      .then(sendResponse, (e: unknown) => sendResponse({ kind: 'error', message: String(e) }));
+      .then(sendResponse, (e: unknown) => sendResponse(compareErrorResponse(e)));
     return true; // async response
   });
 }

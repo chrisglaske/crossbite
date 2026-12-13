@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleCompare, isHeadsUpRequest, memoryCache, welcomeUrlFor, type WoltCompareRequest, type UberCompareRequest, type CompareDeps } from '../src/background';
+import { compareErrorResponse, handleCompare, isHeadsUpRequest, memoryCache, welcomeUrlFor, type WoltCompareRequest, type UberCompareRequest, type CompareDeps } from '../src/background';
 import { NoUberAddress } from '../src/ubereats/client';
 import { WoltBusy } from '../src/wolt/client';
 import { pairStore } from '../src/pairs';
 import { woltPlusStore } from '../src/membership';
-import { ParseError, type BranchCandidate, type MenuItem, type Venue } from '../src/model';
+import { HttpError, ParseError, type BranchCandidate, type MenuItem, type Venue } from '../src/model';
 
 const item = (id: string, name: string, priceCents: number): MenuItem => ({ id, name, priceCents, available: true });
 
@@ -134,16 +134,49 @@ describe('handleCompare', () => {
     const res = await handleCompare(req, deps);
     expect(res.kind).toBe('error');
     if (res.kind === 'error') expect(res.message).toContain('may need an update');
+    if (res.kind === 'error') expect(res.failure).toEqual({ cls: 'data-changed' });
   });
 
   it('turns a Wolt rate limit into the busy code', async () => {
     woltError = new WoltBusy();
-    expect(await handleCompare(req, deps)).toEqual({ kind: 'error', message: 'Wolt request failed: HTTP 429', code: 'busy' });
+    expect(await handleCompare(req, deps)).toEqual({
+      kind: 'error',
+      message: 'Wolt request failed: HTTP 429',
+      code: 'busy',
+      failure: { cls: 'rate-limited', endpoint: 'wolt restaurants', status: 429 },
+    });
   });
 
   it('passes other errors through', async () => {
     woltError = new Error('Uber Eats getStoreV1 failed: HTTP 403');
-    expect(await handleCompare(req, deps)).toEqual({ kind: 'error', message: 'Uber Eats getStoreV1 failed: HTTP 403' });
+    expect(await handleCompare(req, deps)).toEqual({ kind: 'error', message: 'Uber Eats getStoreV1 failed: HTTP 403', failure: { cls: 'unknown' } });
+  });
+
+  it('attaches the endpoint and status of an HTTP failure', async () => {
+    woltError = new HttpError('uber getStoreV1', 403, 'Uber Eats getStoreV1 failed: HTTP 403');
+    expect(await handleCompare(req, deps)).toEqual({
+      kind: 'error',
+      message: 'Uber Eats getStoreV1 failed: HTTP 403',
+      failure: { cls: 'http', endpoint: 'uber getStoreV1', status: 403 },
+    });
+  });
+
+  it('attaches a failure when saving a picked branch fails', async () => {
+    deps.pairs = {
+      ...deps.pairs!,
+      save: async () => {
+        throw new Error('Extension context invalidated.');
+      },
+    };
+    expect(await handleCompare({ ...req, pick: 'u2' }, deps)).toEqual({
+      kind: 'error',
+      message: 'Extension context invalidated.',
+      failure: { cls: 'reload' },
+    });
+  });
+
+  it('gives the listener an error answer with a failure for anything that escapes', () => {
+    expect(compareErrorResponse(new TypeError('Failed to fetch'))).toEqual({ kind: 'error', message: 'TypeError: Failed to fetch', failure: { cls: 'network' } });
   });
 
   it('caches per slug for 10 minutes', async () => {

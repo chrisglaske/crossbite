@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { cartFromDraftOrders, latestDraft } from '../../src/ubereats/cart';
+import { cartFromDraftOrders, countDrafts, latestDraft } from '../../src/ubereats/cart';
 
 const drafts = JSON.parse(readFileSync('tests/fixtures/ubereats/draft-orders.json', 'utf8'));
 const STORE = 'c8b15df2-20a5-51fe-bde0-9579301185f8';
@@ -81,5 +81,13 @@ describe('latestDraft', () => {
     expect(latestDraft(all(other(undefined)))).toBeNull();
     expect(latestDraft(all(other('2026-01-01T12:00:00.000Z')))).toBeNull(); // a tie can't be decided
     expect(latestDraft({ data: { draftOrders: [{ ...other('2026-01-01T12:00:00.000Z'), shoppingCart: null }] } })).toBeNull();
+  });
+});
+
+describe('countDrafts', () => {
+  it('counts unordered drafts and returns null for an unreadable answer', () => {
+    expect(countDrafts(drafts)).toBe(1);
+    expect(countDrafts({ data: {} })).toBeNull();
+    expect(countDrafts({ data: { draftOrders: [{ state: 'ORDERED' }] } })).toBe(0);
   });
 });

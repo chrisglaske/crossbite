@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceKm, pickBranch, rankBranches } from '../../src/match/branch';
+import { distanceKm, pickBranch, rankBranches, searchBrand } from '../../src/match/branch';
 import type { BranchCandidate, Venue } from '../../src/model';
 
 const venue = (brand: string, lat: number, lon: number): Venue => ({
@@ -84,5 +84,14 @@ describe('rankBranches', () => {
     const res = rankBranches({ brand: "McDonald's", ...W }, [bk, tooFar, far, near]);
     expect(res.map((r) => r.branch)).toEqual([near, far]);
     expect(res[0]!.distanceKm).toBeCloseTo(0.556, 2);
+  });
+});
+
+describe('searchBrand', () => {
+  it('keeps the chain only when the title starts with it', () => {
+    expect(searchBrand('germany_dominos', "Domino's Berlin")).toBe("Domino's Berlin");
+    expect(searchBrand("McDonald's", "McDonald's Titania Palast")).toBe("McDonald's");
+    expect(searchBrand("McDonald's", "McDonald's")).toBe("McDonald's");
+    expect(searchBrand('', 'Falafel Baba')).toBe('Falafel Baba');
   });
 });

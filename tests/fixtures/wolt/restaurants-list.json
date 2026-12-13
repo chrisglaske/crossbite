@@ -1,0 +1,191 @@
+{
+ "city": "berlin",
+ "sections": [
+  {
+   "name": "restaurants-delivering-venues",
+   "template": "venue-vertical-list",
+   "items": [
+    {
+     "title": "McDonald's Berlin Schloßstraße",
+     "venue": {
+      "name": "McDonald's Berlin Schloßstraße",
+      "slug": "mcdonalds-berlin-schlossstr",
+      "address": "Schloßstraße 4-5",
+      "location": [
+       13.3270528,
+       52.4638306
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 40,
+      "estimate_range": "35-45",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "McDonald's Mecklenburgische Str.",
+     "venue": {
+      "name": "McDonald's Mecklenburgische Str.",
+      "slug": "mcdonalds-mecklenburgische-str",
+      "address": "Mecklenburgische Straße 65",
+      "location": [
+       13.3078838,
+       52.4773301
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 60,
+      "estimate_range": "55-65",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "McDonald's Clayallee",
+     "venue": {
+      "name": "McDonald's Clayallee",
+      "slug": "mcdonalds-clayallee",
+      "address": "Clayallee 121",
+      "location": [
+       13.2735582,
+       52.459016
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 60,
+      "estimate_range": "55-65",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "Burgermeister Schloßstraße",
+     "venue": {
+      "name": "Burgermeister Schloßstraße",
+      "slug": "burgermeister-schlostrae",
+      "address": "Schloßstraße 117",
+      "location": [
+       13.3263372,
+       52.4623697
+      ],
+      "online": false,
+      "delivers": false,
+      "estimate": 45,
+      "estimate_range": "40-50",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "Starbucks Albrechtstraße",
+     "venue": {
+      "name": "Starbucks Albrechtstraße",
+      "slug": "starbucks-albrechtstrasse",
+      "address": "Albrechtstraße 132",
+      "location": [
+       13.3217753,
+       52.4573395
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 45,
+      "estimate_range": "40-50",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "Risa Chicken - Steglitz",
+     "venue": {
+      "name": "Risa Chicken - Steglitz",
+      "slug": "risa-chicken-steglitz",
+      "address": "Albrechtstraẞe 8",
+      "location": [
+       13.32418105,
+       52.45582745
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 50,
+      "estimate_range": "45-55",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "CRVSH.",
+     "venue": {
+      "name": "CRVSH.",
+      "slug": "crvsh",
+      "address": "Das ist ein virtuelles Geschäft/Restaurant",
+      "location": [
+       13.3448439,
+       52.4941473
+      ],
+      "online": true,
+      "delivers": true,
+      "estimate": 70,
+      "estimate_range": "65-75",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "MYMY Catering Buffet & Fingerfood Menüs",
+     "venue": {
+      "name": "MYMY Catering Buffet & Fingerfood Menüs",
+      "slug": "mymy-catering",
+      "address": "Das ist ein virtuelles Geschäft/Restaurant",
+      "location": [
+       13.3931773,
+       52.506757
+      ],
+      "online": true,
+      "delivers": false,
+      "estimate": 45,
+      "estimate_range": "40-50",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    },
+    {
+     "title": "Falafel Baba",
+     "venue": {
+      "name": "Falafel Baba",
+      "slug": "falafel-baba",
+      "address": "Schloßstr. 106,",
+      "location": [
+       13.324612,
+       52.46043
+      ],
+      "online": false,
+      "delivers": false,
+      "estimate": 30,
+      "estimate_range": "25-35",
+      "show_wolt_plus": false,
+      "franchise": "",
+      "promotions": [],
+      "badges_v2": []
+     }
+    }
+   ]
+  }
+ ]
+}

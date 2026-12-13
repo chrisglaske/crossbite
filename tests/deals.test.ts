@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { cartDealStatus, cartSaving, priceCart, priceLine } from '../src/deals';
 import { buildComparison } from '../src/compare';
 import type { CartDeal, Deal, MenuItem, Venue } from '../src/model';
+import type { Observation } from '../src/feeMemory';
+import { similarity } from '../src/match/normalize';
 
 let n = 0;
 const item = (name: string, priceCents: number, deal?: Deal, originalPriceCents?: number): MenuItem => ({
@@ -90,9 +92,9 @@ describe('priceCart', () => {
     );
     const p = priceCart([{ name: 'Big Mac', qty: 2 }, { name: 'Nur Wolt', qty: 1 }, { name: 'Ghost', qty: 1 }], c);
     expect(p.rows).toEqual([
-      { name: 'Big Mac', qty: 2, woltCents: 1798, uberCents: 1398 },
-      { name: 'Nur Wolt', qty: 1, woltCents: 300, uberCents: null },
-      { name: 'Ghost', qty: 1, woltCents: null, uberCents: null },
+      { name: 'Big Mac', qty: 2, woltCents: 1798, uberCents: 1398, match: 'exact' },
+      { name: 'Nur Wolt', qty: 1, woltCents: 300, uberCents: null, match: 'missing' },
+      { name: 'Ghost', qty: 1, woltCents: null, uberCents: null, match: 'missing' },
     ]);
     expect(p.wolt.regularCents).toBe(1798);
   });
@@ -128,21 +130,21 @@ describe('priceCart', () => {
       const c = compare([item('Baba Teller', 1500)], [item('Baba Teller', 1400)], { cartDeals: [wd] });
       const p = priceCart([{ name: 'Baba Teller', qty: 2 }], c);
       expect(p.verdict).toBe('uber');
-      expect(cartSaving(p)).toEqual({ verdict: 'wolt', savingsCents: -400, exact: true, basis: 'items' });
+      expect(cartSaving(p)).toEqual({ verdict: 'wolt', savingsCents: -400, exact: true, basis: 'items', approx: false });
     });
 
     it('reports an items-only Uber win as a positive saving, and a tie as same', () => {
       const c = compare([item('Big Mac', 999)], [item('Big Mac', 949)]);
-      expect(cartSaving(priceCart(one('Big Mac'), c))).toEqual({ verdict: 'uber', savingsCents: 50, exact: true, basis: 'items' });
+      expect(cartSaving(priceCart(one('Big Mac'), c))).toEqual({ verdict: 'uber', savingsCents: 50, exact: true, basis: 'items', approx: false });
       const t = compare([item('Big Mac', 999)], [item('Big Mac', 999)]);
       expect(cartSaving(priceCart(one('Big Mac'), t))).toMatchObject({ verdict: 'same', savingsCents: 0, basis: 'items' });
     });
 
-    it('keeps the all-in verdict, difference and exactness unchanged', () => {
+    it('keeps the all-in verdict, difference, exactness and approx flag', () => {
       const c = compare([item('Pizza', 1500)], [item('Pizza', 1000)], { deliveryFee: fee('€1.99') }, { deliveryFee: fee('€0.99 - €2.99') });
       const p = priceCart(one('Pizza'), c);
       expect(p.basis).toBe('all-in');
-      expect(cartSaving(p)).toEqual({ verdict: 'uber', savingsCents: 400, exact: false, basis: 'all-in' });
+      expect(cartSaving(p)).toEqual({ verdict: 'uber', savingsCents: 400, exact: false, basis: 'all-in', approx: true });
     });
 
     it('passes incomplete and empty carts through', () => {
@@ -205,9 +207,10 @@ describe('priceCart', () => {
       { deliveryFee: fee('€0 delivery fee on orders over €10') },
     );
     const p = priceCart(one('Pizza'), c);
-    expect(p.wolt).toMatchObject({ delivery: { minCents: 199, maxCents: 199 }, pay: { minCents: 1199, maxCents: 1199 } });
-    expect(p.uber).toMatchObject({ delivery: { minCents: 0, maxCents: 0 }, pay: { minCents: 1000, maxCents: 1000 } });
-    expect(p).toMatchObject({ basis: 'all-in', verdict: 'uber', diffCents: -199, exact: true });
+    // + the €1.49 member service-fee guess on each side, so the total is approximate
+    expect(p.wolt).toMatchObject({ delivery: { minCents: 199, maxCents: 199 }, pay: { minCents: 1348, maxCents: 1348 } });
+    expect(p.uber).toMatchObject({ delivery: { minCents: 0, maxCents: 0 }, pay: { minCents: 1149, maxCents: 1149 } });
+    expect(p).toMatchObject({ basis: 'all-in', verdict: 'uber', diffCents: -199, exact: false, approx: true });
   });
 
   it('falls back to items-only basis when a fee is unknown', () => {
@@ -247,7 +250,7 @@ describe('priceCart', () => {
 
   it('all-in same when all four pay values are equal', () => {
     const c = compare([item('Pizza', 1000)], [item('Pizza', 1000)], { deliveryFee: fee('€1.99') }, { deliveryFee: fee('€1.99') });
-    expect(priceCart(one('Pizza'), c)).toMatchObject({ basis: 'all-in', verdict: 'same', diffCents: 0, exact: true });
+    expect(priceCart(one('Pizza'), c)).toMatchObject({ basis: 'all-in', verdict: 'same', diffCents: 0, exact: false, approx: true });
   });
 
   it('touching ranges fall back to the items basis', () => {
@@ -262,7 +265,7 @@ describe('priceCart', () => {
     const c = compare([item('Pizza', 3000)], [item('Pizza', 3000)], { cartDeals: [d], deliveryFee: fee('€1.99') });
     const p = priceCart(one('Pizza'), c);
     expect(p.wolt.cartDealCents).toBe(3000);
-    expect(p.wolt.pay).toEqual({ minCents: 199, maxCents: 199 });
+    expect(p.wolt.pay).toEqual({ minCents: 199 + 149, maxCents: 199 + 149 });
   });
 
   describe('deal labels', () => {
@@ -305,6 +308,100 @@ describe('priceCart', () => {
   });
 });
 
+describe('priceCart with service and small-order fees', () => {
+  const fee = (label: string) => ({ feeCents: null, minOrderCents: null, label });
+  const obs = (subtotalCents: number, serviceCents: number, member: boolean, smallOrderCents = 0): Observation => ({
+    subtotalCents,
+    serviceCents,
+    smallOrderCents,
+    deliveryCents: 0,
+    otherCents: 0,
+    totalCents: subtotalCents + serviceCents + smallOrderCents,
+    member,
+    at: 1,
+  });
+  const cmp = (w = 1000, u = 1000, we: Partial<Venue> = {}, ue: Partial<Venue> = {}) =>
+    compare(
+      [item('Baba Teller', w)],
+      [item('Baba Teller', u)],
+      { hasMembership: false, deliveryFee: fee('0 €'), ...we },
+      { hasMembership: true, deliveryFee: fee('0 €'), ...ue },
+    );
+  const baba = [{ name: 'Baba Teller', qty: 1 }];
+
+  describe('member delivery', () => {
+    const plus = (we: Partial<Venue> = {}) =>
+      cmp(1500, 1500, { hasMembership: true, deliveryFee: fee('0 € - 1,29 €'), ...we }, { hasMembership: false, deliveryFee: fee('0 €') });
+
+    it('a Wolt+ cart above €12 compares all-in with an estimated €0 delivery', () => {
+      const c = priceCart(baba, plus());
+      expect(c.wolt.delivery).toEqual({ minCents: 0, maxCents: 0 });
+      expect(c.wolt.deliveryExact).toBe(false);
+      expect(c.wolt.deliveryBasis).toBe('member-guess');
+      expect(c.uber.deliveryBasis).toBe('venue');
+      expect(c).toMatchObject({ basis: 'all-in', approx: true, exact: false });
+      // what the checkout note stores (content.ts -> cartSaving)
+      expect(cartSaving(c)).toMatchObject({ basis: 'all-in', approx: true, exact: false });
+    });
+    it('a learned member €0 delivery at or above €12 makes the Wolt delivery exact', () => {
+      const c = priceCart(baba, plus(), null, { wolt: [obs(1200, 149, true)], uber: [] });
+      expect(c.wolt).toMatchObject({ delivery: { minCents: 0, maxCents: 0 }, deliveryExact: true, deliveryBasis: 'member-learned' });
+    });
+    it('a learned member €0 delivery below €12 stays an estimate', () => {
+      const c = priceCart(baba, plus(), null, { wolt: [obs(1000, 149, true)], uber: [] });
+      expect(c.wolt).toMatchObject({ delivery: { minCents: 0, maxCents: 0 }, deliveryExact: false, deliveryBasis: 'member-learned' });
+    });
+    it('a venue free-delivery threshold beats the member guess', () => {
+      const c = priceCart(baba, plus({ deliveryFee: fee('0 € Liefergebühr für 20 € oder mehr') }));
+      expect(c.wolt).toMatchObject({ delivery: null, pay: null, deliveryExact: true, deliveryBasis: 'venue' });
+      expect(c.basis).toBe('items');
+    });
+    it('a Wolt+ member below €12 keeps the range', () => {
+      const c = priceCart(baba, cmp(1100, 1100, { hasMembership: true, deliveryFee: fee('0 € - 1,29 €') }, { hasMembership: false, deliveryFee: fee('0 €') }));
+      expect(c.wolt).toMatchObject({ delivery: { minCents: 0, maxCents: 129 }, deliveryBasis: 'venue' });
+    });
+  });
+
+  it('adds starting-guess fees and marks the total approximate', () => {
+    const p = priceCart(baba, cmp());
+    expect(p.wolt.service).toEqual({ cents: 80, exact: false });
+    expect(p.uber.service).toEqual({ cents: 149, exact: false });
+    expect(p.wolt.smallOrder).toEqual({ cents: 0, exact: false });
+    expect(p.wolt.pay).toEqual({ minCents: 1080, maxCents: 1080 });
+    expect(p.uber.pay).toEqual({ minCents: 1149, maxCents: 1149 });
+    expect(p).toMatchObject({ basis: 'all-in', approx: true, exact: false, verdict: 'wolt', diffCents: 69 });
+  });
+
+  it('is exact with learned fees on both sides', () => {
+    const memory = { wolt: [obs(1000, 80, false)], uber: [obs(1000, 149, true)] };
+    const p = priceCart(baba, cmp(), null, memory);
+    expect(p).toMatchObject({ approx: false, exact: true, diffCents: 69 });
+    expect(p.wolt.service).toEqual({ cents: 80, exact: true });
+    expect(p.wolt.smallOrder).toEqual({ cents: 0, exact: true });
+  });
+
+  it('flips a same-price verdict once the service fee counts', () => {
+    const memory = { wolt: [obs(1920, 0, true)], uber: [obs(1920, 229, false)] };
+    const p = priceCart(baba, cmp(1920, 1920, { hasMembership: true }, { hasMembership: false }), null, memory);
+    expect(p.verdict).toBe('wolt');
+    expect(cartSaving(p)).toEqual({ verdict: 'wolt', savingsCents: -229, exact: true, basis: 'all-in', approx: false });
+  });
+
+  it('adds the Wolt small-order fee below the threshold', () => {
+    const p = priceCart(baba, cmp(850, 850, { smallOrderFreeFromCents: 1000 }));
+    expect(p.wolt.smallOrder).toEqual({ cents: 150, exact: false });
+    // service guess is 8 % of 850 = 68; pay = 850 + 0 delivery + 68 + 150
+    expect(p.wolt.pay).toEqual({ minCents: 1068, maxCents: 1068 });
+  });
+
+  it('keeps the items basis without approx when delivery is unknown', () => {
+    const p = priceCart(baba, cmp(1000, 900, {}, { deliveryFee: fee('€0 delivery fee on orders over €15') }));
+    expect(p.uber.pay).toBeNull();
+    expect(p).toMatchObject({ basis: 'items', approx: false, exact: true });
+    expect(cartSaving(p).approx).toBe(false);
+  });
+});
+
 describe('priceCart from the Uber side', () => {
   const uberHome = (w: MenuItem[], u: MenuItem[]) => ({ ...compare(w, u), home: 'uber' as const });
 
@@ -312,7 +409,7 @@ describe('priceCart from the Uber side', () => {
     const w = [item('Big Mac', 599)];
     const u = [item('Big Mac', 549)];
     const p = priceCart([{ name: 'Big Mac', qty: 2 }], uberHome(w, u));
-    expect(p.rows[0]).toEqual({ name: 'Big Mac', qty: 2, woltCents: 1198, uberCents: 1098 });
+    expect(p.rows[0]).toEqual({ name: 'Big Mac', qty: 2, woltCents: 1198, uberCents: 1098, match: 'exact' });
     expect(p.verdict).toBe(priceCart([{ name: 'Big Mac', qty: 2 }], compare(w, u)).verdict);
   });
 
@@ -331,5 +428,17 @@ describe('priceCart from the Uber side', () => {
       expect(p.missing).toEqual([]);
       expect(p.rows[0]).toMatchObject({ woltCents: 300, uberCents: 250 });
     }
+  });
+});
+
+describe('cart row match quality', () => {
+  it('marks each cart row exact, close or missing', () => {
+    expect(similarity('Cheeseburger Royal TS', 'Cheeseburger Royal')).toBeGreaterThanOrEqual(0.85); // about 0.919 today
+    const c = compare(
+      [item('Big Mac®', 799), item('Cheeseburger Royal TS', 399), item('Nur Wolt', 300)],
+      [item('Big Mac', 699), item('Cheeseburger Royal', 399)],
+    );
+    const p = priceCart([{ name: 'Big Mac®', qty: 1 }, { name: 'Cheeseburger Royal TS', qty: 1 }, { name: 'Nur Wolt', qty: 1 }], c);
+    expect(p.rows.map((r) => r.match)).toEqual(['exact', 'close', 'missing']);
   });
 });

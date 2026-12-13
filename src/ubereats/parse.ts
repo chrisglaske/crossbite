@@ -1,4 +1,6 @@
 import type { BranchCandidate, MenuItem, Promotion, Venue } from '../model';
+import type { ListPlace } from '../list/types';
+import { listFeeCents } from '../fees';
 import { guards, isObj, priceTextToCents, type Obj } from '../json';
 
 const { obj, arr, str, num } = guards('Uber Eats');
@@ -111,6 +113,27 @@ function isUberOne(d: Obj): boolean | null {
   return isObj(m) && m.brandingType === 'UBER_ONE' ? true : null;
 }
 
+/**
+ * "32–62 Min." → 32..62; "20 Min." → 20..20. Only minutes count: a clock time ("Öffnet um 11:00"), hours
+ * ("1–2 Std.") or a scheduled slot is not a delivery time → null.
+ */
+export function etaFromText(text: string): { minMinutes: number; maxMinutes: number } | null {
+  if (/\d:\d/.test(text)) return null;
+  const m = text.match(/^\D*?(\d+)(?:\s*[–-]\s*(\d+))?\s*min/i);
+  if (!m) return null;
+  const min = Number(m[1]);
+  return { minMinutes: min, maxMinutes: m[2] ? Number(m[2]) : min };
+}
+
+/** fareInfo.serviceFeeCents, else serviceFee in euros; a starting guess only (checkouts charged less). */
+function serviceFee(d: Obj): number | null {
+  const f = d.fareInfo;
+  if (!isObj(f)) return null;
+  if (Number.isInteger(f.serviceFeeCents) && (f.serviceFeeCents as number) >= 0) return f.serviceFeeCents as number;
+  if (typeof f.serviceFee === 'number' && Number.isFinite(f.serviceFee) && f.serviceFee >= 0) return Math.round(f.serviceFee * 100);
+  return null;
+}
+
 /** getStoreV1 → Venue. Delivery fee as the store shows it to the signed-in user. */
 export function parseUberStore(json: unknown, url: string): Venue {
   const d = data(json);
@@ -161,6 +184,8 @@ export function parseUberStore(json: unknown, url: string): Venue {
     promotions,
     deliveryFee: feeText == null ? null : { feeCents: priceTextToCents(feeText), minOrderCents: null, label: feeText },
     hasMembership: isUberOne(d),
+    eta: isObj(d.etaRange) && typeof d.etaRange.text === 'string' ? etaFromText(d.etaRange.text) : null,
+    serviceFeeCents: serviceFee(d),
   };
 }
 
@@ -170,4 +195,103 @@ export function parseUberLocation(json: unknown): { lat: number; lon: number; ad
   const a = json.address;
   const address = isObj(a) && typeof a.eaterFormattedAddress === 'string' ? a.eaterFormattedAddress : '';
   return { lat: json.latitude, lon: json.longitude, address };
+}
+
+const FEE_WORD = /liefergeb(?:ü|ue)hr|delivery fee/i;
+const UBER_ONE = /uber\s*one/i;
+
+function metaTexts(s: Obj): string[] {
+  return Array.isArray(s.meta) ? s.meta.flatMap((m) => (isObj(m) && typeof m.text === 'string' ? [m.text] : [])) : [];
+}
+
+/**
+ * A membership line ("0 € Liefergebühr" as badgeType MembershipBenefit with Uber One branding, seen 2026-12-13): its
+ * text never names Uber One, and the €0 depends on the basket size, so it says nothing about the plain fee.
+ */
+function isMemberLine(m: Obj): boolean {
+  const b = m.badgeDataWithFallback;
+  return m.badgeType === 'MembershipBenefit' || (isObj(b) && (b.type === 'membership' || isObj(b.membership))) || UBER_ONE.test(String(m.text));
+}
+
+/** The plain delivery fee a feed store shows (not the Uber One line); null when absent or conditional. */
+function feedFee(s: Obj): number | null {
+  const fee = Array.isArray(s.meta)
+    ? s.meta.find((m) => isObj(m) && typeof m.text === 'string' && !isMemberLine(m) && (m.badgeType === 'FARE' || FEE_WORD.test(m.text)))
+    : undefined;
+  return isObj(fee) && typeof fee.text === 'string' ? listFeeCents(fee.text) : null;
+}
+
+/** The store's tracking payload: isOrderable, storeAvailablityState, etdInfo (getFeedV1, seen 2026-12-13). */
+function feedPayload(s: Obj): Obj {
+  const t = s.tracking;
+  return isObj(t) && isObj(t.storePayload) ? t.storePayload : {};
+}
+
+function feedEta(s: Obj): { minMinutes: number; maxMinutes: number } | null {
+  const etd = feedPayload(s).etdInfo ?? s.etdInfo;
+  const r = isObj(etd) ? etd.dropoffETARange : undefined;
+  if (isObj(r) && Number.isFinite(r.min) && Number.isFinite(r.max) && (r.min as number) <= (r.max as number)) {
+    return { minMinutes: r.min as number, maxMinutes: r.max as number };
+  }
+  // The ETD meta line is a range or, more often, only the low end ("59 Min."), which would make Uber look faster.
+  for (const t of metaTexts(s)) {
+    const eta = etaFromText(t);
+    if (eta && eta.maxMinutes > eta.minMinutes) return eta;
+  }
+  return null;
+}
+
+/** Uber's "Stores near you" carousel (shops: pharmacies, pet shops); Uber gives no other shop field. */
+function isShopCarousel(f: Obj): boolean {
+  const c = f.carousel;
+  const t = isObj(f.tracking) && isObj(f.tracking.metaInfo) ? f.tracking.metaInfo.analyticsLabel : undefined;
+  if (t === 'FEATURED_STORES') return true;
+  return isObj(c) && Array.isArray(c.stores) && c.stores.length > 0 && c.stores.every((s) => isObj(s) && isObj(s.tracking) && isObj(s.tracking.metaInfo) && s.tracking.metaInfo.analyticsLabel === 'FEATURED_STORES');
+}
+
+/** First signpost that is a restaurant deal (Uber One upsells are not); null = none (Uber shows deals there). */
+function feedDeal(s: Obj): string | null {
+  if (!Array.isArray(s.signposts)) return null;
+  for (const p of s.signposts) {
+    const t = isObj(p) && typeof p.text === 'string' ? p.text.trim() : '';
+    if (t && !UBER_ONE.test(t)) return t;
+  }
+  return null;
+}
+
+function feedStore(raw: unknown, at: string): ListPlace | null {
+  const c = candidate(raw, at);
+  if (!c) return null;
+  const s = raw as Obj;
+  // Closed, too far, no couriers and "currently unavailable" stores are all listed with isOrderable false; open
+  // ones say isOrderable true (their storeAvailablityState reads NOT_ACCEPTING_ORDERS too, so it is no signal).
+  const delivering = feedPayload(s).isOrderable !== false;
+  return { ...c, delivering, eta: delivering ? feedEta(s) : null, feeCents: feedFee(s), deal: feedDeal(s) };
+}
+
+/**
+ * getFeedV1 page → restaurants with their delivery fee, time and deal, from single items and carousels
+ * (de-duplicated). Stores of the shops carousel get `shop: true` and are listed in `shops` (the caller marks them
+ * on other pages too; the carousel also holds some restaurants, so they are kept). `more` = Uber's paging flag, `end` = Uber said there is no more, `next` = the offset to ask for next.
+ */
+export function parseUberFeed(json: unknown): { stores: ListPlace[]; shops: string[]; more: boolean; end: boolean; next: unknown } {
+  const d = data(json);
+  const out = new Map<string, ListPlace>();
+  const shops = new Set<string>();
+  const add = (p: ListPlace | null) => p && !out.has(p.id) && out.set(p.id, p);
+  arr(d.feedItems, 'data.feedItems').forEach((f, i) => {
+    if (!isObj(f)) return;
+    if (f.type === 'REGULAR_STORE') add(feedStore(f.store, `feedItems[${i}].store`));
+    if (f.type === 'REGULAR_CAROUSEL' && isObj(f.carousel) && Array.isArray(f.carousel.stores)) {
+      const shopRow = isShopCarousel(f);
+      f.carousel.stores.forEach((s, j) => {
+        const p = feedStore(s, `feedItems[${i}].carousel.stores[${j}]`);
+        if (p && shopRow) shops.add(p.id);
+        add(p);
+      });
+    }
+  });
+  for (const id of shops) out.set(id, { ...out.get(id)!, shop: true });
+  const meta = isObj(d.meta) ? d.meta : {};
+  return { stores: [...out.values()], shops: [...shops], more: meta.hasMore === true, end: meta.hasMore === false, next: meta.offset };
 }

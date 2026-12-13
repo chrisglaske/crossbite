@@ -1,9 +1,13 @@
-// Prices a cart on both apps all-in: item deals, the single best reached cart deal and the delivery fee are
-// subtracted/added. Cart quantities count every unit, free ones included (Wolt "2x hinzufügen, 1 bezahlen":
+// Prices a cart on both apps all-in: item deals and the single best reached cart deal are subtracted; the delivery
+// fee and each app's service and small-order fees (learned from checkouts, a starting guess until then) are added.
+// Members get €0 delivery above the free-delivery threshold (learned from their checkouts, else guessed for Wolt+),
+// unless the venue's own label names a free-delivery threshold. Cart quantities count every unit, free ones included (Wolt "2x hinzufügen, 1 bezahlen":
 // qty 2 → pay 1). Free extras are hints, never counted as money.
 import type { CartDeal, Deal, MenuItem } from './model';
-import type { Comparison } from './compare';
-import { deliveryRange, type FeeRange } from './fees';
+import type { App, Comparison } from './compare';
+import { deliveryRange, freeDeliveryFromCents, memberDelivery, WOLT_PLUS_FREE_FROM_CENTS, type DeliveryPick, type FeeRange } from './fees';
+import { EMPTY_MEMORY, type FeeMemory } from './feeMemory';
+import { estimateService, estimateSmallOrder, observationsFor, startingService, type Estimate } from './feeEstimate';
 import { normalizeName } from './match/normalize';
 
 export interface LinePrice {
@@ -55,7 +59,15 @@ export interface CartSide {
   cartDealCents: number;
   /** delivery fee after deals; null when unknown */
   delivery: FeeRange | null;
-  /** items after all deals + delivery; null when delivery is unknown */
+  /** false when the delivery is a member estimate (guessed €0, or learned €0 while the venue's fee is unknown) */
+  deliveryExact: boolean;
+  /** where the delivery figure comes from */
+  deliveryBasis: DeliveryPick['basis'];
+  /** service fee at this subtotal; exact when backed by checkouts */
+  service: Estimate;
+  /** small-order fee at this subtotal; exact when backed by checkouts or the app's threshold */
+  smallOrder: Estimate;
+  /** items after all deals + delivery + service + small-order fee; null when delivery is unknown */
   pay: FeeRange | null;
   /** items after item deals, before cart deals and delivery */
   itemsCents: number;
@@ -75,6 +87,8 @@ export interface CartRow {
   woltCents: number | null;
   /** regular price × qty, before deals; null when the line is a home-Wolt line with no Uber Eats match */
   uberCents: number | null;
+  /** exact: both apps use the same name; close: a confident match under a different name; missing: no match */
+  match: 'exact' | 'close' | 'missing';
 }
 
 export interface CartPrice {
@@ -87,8 +101,10 @@ export interface CartPrice {
   /** uber − wolt: guaranteed minimum difference when basis is 'all-in', else on items after item deals */
   diffCents: number;
   basis: 'all-in' | 'items';
-  /** false when the all-in difference is a minimum over fee ranges */
+  /** false when the all-in difference is a minimum over fee ranges or rests on a fee estimate */
   exact: boolean;
+  /** all-in only: at least one service or small-order fee is an estimate (not yet learned from a checkout), or a member's delivery is an estimate */
+  approx: boolean;
   /** the home app's own cart button total, for reference (includes options the panel doesn't price) */
   pageTotalCents: number | null;
   /** one row per cart line, in cart order, missing lines included */
@@ -102,19 +118,28 @@ export const itemsTotal = (s: CartSide) => s.itemsCents - s.cartDealCents;
 export const itemsDiffCents = (cart: CartPrice) => itemsTotal(cart.uber) - itemsTotal(cart.wolt);
 
 /** The one saving figure the widget and the checkout note both show. */
-export function cartSaving(cart: CartPrice): { verdict: CartPrice['verdict']; savingsCents: number; exact: boolean; basis: 'all-in' | 'items' } {
-  if (cart.verdict === 'empty' || cart.verdict === 'incomplete') return { verdict: cart.verdict, savingsCents: 0, exact: cart.exact, basis: cart.basis };
+export function cartSaving(cart: CartPrice): {
+  verdict: CartPrice['verdict'];
+  savingsCents: number;
+  exact: boolean;
+  basis: 'all-in' | 'items';
+  approx: boolean;
+} {
+  if (cart.verdict === 'empty' || cart.verdict === 'incomplete') {
+    return { verdict: cart.verdict, savingsCents: 0, exact: cart.exact, basis: cart.basis, approx: cart.approx };
+  }
   if (cart.basis === 'items') {
     const d = itemsDiffCents(cart);
-    return { verdict: d < 0 ? 'uber' : d > 0 ? 'wolt' : 'same', savingsCents: d === 0 ? 0 : -d, exact: true, basis: 'items' };
+    return { verdict: d < 0 ? 'uber' : d > 0 ? 'wolt' : 'same', savingsCents: d === 0 ? 0 : -d, exact: true, basis: 'items', approx: false };
   }
-  return { verdict: cart.verdict, savingsCents: -cart.diffCents, exact: cart.exact, basis: 'all-in' };
+  return { verdict: cart.verdict, savingsCents: -cart.diffCents, exact: cart.exact, basis: 'all-in', approx: cart.approx };
 }
 
 export function priceCart(
   cart: { name: string; qty: number }[],
   comparison: Comparison,
   pageTotalCents: number | null = null,
+  memory: FeeMemory = EMPTY_MEMORY,
 ): CartPrice {
   const home = comparison.home;
   const byName = new Map(comparison.matches.filter((m) => m.status === 'match').map((m) => [normalizeName(m[home].name), m]));
@@ -136,7 +161,7 @@ export function priceCart(
       missing.push(line.name);
       const h = byHomeName.get(normalizeName(line.name));
       const homeCents = h ? (h.originalPriceCents ?? h.priceCents) * line.qty : null;
-      rows.push({ name: line.name, qty: line.qty, woltCents: home === 'wolt' ? homeCents : null, uberCents: home === 'uber' ? homeCents : null });
+      rows.push({ name: line.name, qty: line.qty, woltCents: home === 'wolt' ? homeCents : null, uberCents: home === 'uber' ? homeCents : null, match: 'missing' });
       continue;
     }
     rows.push({
@@ -144,6 +169,7 @@ export function priceCart(
       qty: line.qty,
       woltCents: (m.wolt.originalPriceCents ?? m.wolt.priceCents) * line.qty,
       uberCents: (m.uber.originalPriceCents ?? m.uber.priceCents) * line.qty,
+      match: normalizeName(m.wolt.name) === normalizeName(m.uber.name) ? 'exact' : 'close',
     });
     for (const [side, it, member] of [
       ['wolt', m.wolt, comparison.wolt.hasMembership],
@@ -163,7 +189,7 @@ export function priceCart(
     }
   }
 
-  const finish = (s: (typeof sides)['wolt'], v: Comparison['wolt']): CartSide => {
+  const finish = (app: App, s: (typeof sides)['wolt'], v: Comparison['wolt']): CartSide => {
     const cartDeals = cartDealStatus(s.sum, v.cartDeals ?? [], v.hasMembership);
     const saving = (d: CartDeal) => d.amountOffCents ?? Math.round((s.sum * (d.percent ?? 0)) / 100);
     let bestCartDeal: CartDeal | null = null;
@@ -177,13 +203,29 @@ export function priceCart(
       }
     }
     const cartDealCents = Math.min(s.sum, best);
-    const delivery = deliveryRange(v.deliveryFee?.label, s.sum - cartDealCents);
-    const base = s.sum - cartDealCents;
+    const sub = s.sum - cartDealCents;
+    const label = v.deliveryFee?.label;
+    const range = deliveryRange(label, sub);
+    // the venue's own free-delivery threshold wins over the member rule
+    const pick: DeliveryPick =
+      label && freeDeliveryFromCents(label) != null
+        ? { range, exact: true, basis: 'venue' }
+        : memberDelivery(range, v.hasMembership, sub, observationsFor(memory, app, true), app === 'wolt' ? WOLT_PLUS_FREE_FROM_CENTS : null);
+    const delivery = pick.range;
+    const freeFrom = v.smallOrderFreeFromCents ?? null;
+    const obs = observationsFor(memory, app, v.hasMembership);
+    const service = estimateService(obs, sub, startingService(app, v, sub), freeFrom);
+    const smallOrder = estimateSmallOrder(obs, sub, freeFrom);
+    const base = sub + service.cents + smallOrder.cents;
     return {
       regularCents: s.regular,
       itemDealCents: s.regular - s.sum,
       cartDealCents,
       delivery,
+      deliveryExact: pick.exact,
+      deliveryBasis: pick.basis,
+      service,
+      smallOrder,
       pay: delivery && { minCents: base + delivery.minCents, maxCents: base + delivery.maxCents },
       itemsCents: s.sum,
       hints: s.hints,
@@ -192,8 +234,8 @@ export function priceCart(
       bestCartDeal,
     };
   };
-  const wolt = finish(sides.wolt, comparison.wolt);
-  const uber = finish(sides.uber, comparison.uber);
+  const wolt = finish('wolt', sides.wolt, comparison.wolt);
+  const uber = finish('uber', sides.uber, comparison.uber);
 
   let basis: CartPrice['basis'] = 'items';
   let diffCents = uber.itemsCents - wolt.itemsCents;
@@ -212,7 +254,11 @@ export function priceCart(
       exact = single(wolt.pay) && single(uber.pay);
     }
   }
+  const approx =
+    basis === 'all-in' &&
+    (![wolt.service, wolt.smallOrder, uber.service, uber.smallOrder].every((e) => e.exact) || !wolt.deliveryExact || !uber.deliveryExact);
+  if (approx) exact = false;
   const verdict: CartPrice['verdict'] =
     cart.length === 0 ? 'empty' : missing.length ? 'incomplete' : diffCents < 0 ? 'uber' : diffCents > 0 ? 'wolt' : 'same';
-  return { wolt, uber, missing, lines: cart.length, verdict, diffCents, basis, exact, pageTotalCents, rows };
+  return { wolt, uber, missing, lines: cart.length, verdict, diffCents, basis, exact, approx, pageTotalCents, rows };
 }

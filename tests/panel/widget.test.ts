@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildComparison, type Comparison } from '../../src/compare';
 import { priceCart } from '../../src/deals';
+import type { Observation } from '../../src/feeMemory';
 import type { MenuItem, Venue } from '../../src/model';
 import type { PanelState } from '../../src/panel/state';
 import { S } from '../../src/panel/strings';
@@ -51,6 +52,8 @@ const here = { lat: 52.46, lon: 13.32 };
 const cmp = (w: Venue = wolt, u: Venue = uber): Comparison => buildComparison(w, u, { distanceKm: 0.4, ambiguous: false }, here, here);
 const result = (lines: { name: string; qty: number }[] | null, c: Comparison = cmp()): PanelState => ({ kind: 'result', comparison: c, cart: lines ? priceCart(lines, c) : undefined });
 
+const one = (name: string, qty = 1) => [{ name, qty }];
+
 /** A long menu: 30 items cheaper on Uber Eats, 29 cheaper on Wolt. */
 const WORDS = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliet', 'Kilo', 'Lima'];
 const NAMES = Array.from({ length: 59 }, (_, i) => `${WORDS[i % 12]} ${WORDS[Math.floor(i / 12)]} Menü`);
@@ -63,7 +66,7 @@ const bigMenu = (): Comparison => {
 const OPEN: WidgetUi = { collapsed: false, hint: false };
 const SHUT: WidgetUi = { collapsed: true, hint: false };
 
-let handlers: { onPickBranch: ReturnType<typeof vi.fn>; onToggle: ReturnType<typeof vi.fn>; onFilter: ReturnType<typeof vi.fn>; onDismissHint: ReturnType<typeof vi.fn>; onOpenSettings: ReturnType<typeof vi.fn> };
+let handlers: { onPickBranch: ReturnType<typeof vi.fn>; onToggle: ReturnType<typeof vi.fn>; onFilter: ReturnType<typeof vi.fn>; onDismissHint: ReturnType<typeof vi.fn>; onOpenSettings: ReturnType<typeof vi.fn>; onStar: ReturnType<typeof vi.fn> };
 let w: ReturnType<typeof mountWidget>;
 const root = () => w.element.shadowRoot!;
 const $ = <T extends Element = HTMLElement>(sel: string) => root().querySelector(sel) as T | null;
@@ -72,7 +75,7 @@ const draw = (v: WidgetView, ui: WidgetUi = OPEN, theme: 'dark' | 'light' = 'dar
 
 beforeEach(() => {
   document.body.replaceChildren();
-  handlers = { onPickBranch: vi.fn(), onToggle: vi.fn(), onFilter: vi.fn(), onDismissHint: vi.fn(), onOpenSettings: vi.fn() };
+  handlers = { onPickBranch: vi.fn(), onToggle: vi.fn(), onFilter: vi.fn(), onDismissHint: vi.fn(), onOpenSettings: vi.fn(), onStar: vi.fn() };
   w = mountWidget(document, handlers as unknown as WidgetHandlers, woltAnchor);
 });
 afterEach(() => {
@@ -144,46 +147,245 @@ describe('mountWidget', () => {
     expect(handlers.onToggle).not.toHaveBeenCalled();
   });
 
-  it('table rows carry lo/lw/miss classes', () => {
-    // Big Mac cheaper on Uber, Pommes cheaper on Wolt, Nur Wolt missing → items form.
-    const v = widgetView(result([{ name: 'Big Mac®', qty: 1 }, { name: 'Pommes', qty: 1 }, { name: 'Nur Wolt', qty: 1 }]), 'en', 'all', false);
-    draw(v);
-    const tbl = $('.tbl')!;
-    expect(tbl.getAttribute('role')).toBe('table');
-    const rows = $$('.tbl .tr');
-    expect(rows[0]!.classList.contains('h')).toBe(true);
-    expect([...rows[0]!.children].map((c) => c.textContent)).toEqual(['', 'Wolt', 'Uber Eats']);
-    const byLabel = (s: string) => rows.find((r) => r.firstElementChild!.textContent === s)!;
-    const mac = byLabel('1× Big Mac®');
-    expect(mac.children[2]!.classList.contains('lo')).toBe(true);
-    expect(mac.children[1]!.classList.contains('lo')).toBe(false);
-    const pommes = byLabel('1× Pommes');
-    expect(pommes.children[1]!.classList.contains('lw')).toBe(true);
-    expect(byLabel('1× Nur Wolt').classList.contains('miss')).toBe(true);
-    expect(mac.classList.contains('miss')).toBe(false);
+  // this file's result() prices without memory, so fees are guesses: compare against the model, not literals
+  const twoLines = () => widgetView(result([...one('Big Mac®'), ...one('Pommes')]), 'en', 'all', false);
+  const rowOf = (kind: string) => $(`tr.row-${kind}`)!;
+
+  it('renders the verdict with the app name in its colour', () => {
+    const view = twoLines();
+    draw(view);
+    expect($('.big')!.textContent).toBe(view.card!.verdict!.text);
+    expect($('.big .app.uber')!.textContent).toBe('Uber Eats');
+  });
+
+  it('renders delivery time tiles as a labelled group with a Faster tag', () => {
+    const c = cmp({ ...wolt, eta: { minMinutes: 20, maxMinutes: 30 } }, { ...uber, eta: { minMinutes: 30, maxMinutes: 45 } });
+    draw(widgetView(result([], c), 'en', 'all', false));
+    expect($('.times')!.getAttribute('role')).toBe('group');
+    expect($('.times')!.getAttribute('aria-label')).toBe('Delivery time');
+    expect($$('.tile').map((t) => t.textContent)).toEqual(['WoltFaster20–30 min', 'Uber Eats30–45 min']);
+    draw(widgetView(result([]), 'en', 'all', false));
+    expect($('.times')!.hidden).toBe(true);
+  });
+
+  it('uses a real table with a caption, column and row headers', () => {
+    const view = twoLines();
+    draw(view);
+    expect($('table.tbl caption')!.textContent).toBe('Price breakdown');
+    expect($('table.tbl')!.hasAttribute('aria-label')).toBe(false);
+    expect($$('th[scope="col"]').map((t) => t.textContent)).toEqual(['Wolt', 'Uber Eats']);
+    expect($$('tbody:not([hidden]) tr').map((r) => r.className)).toEqual(['row-items', 'row-delivery', 'row-service', 'row-total']);
+    expect($$('tbody:not([hidden]) th[scope="row"]').map((t) => t.textContent)).toEqual(['▸2 items', 'Delivery', 'Service fee', 'Total']);
+    const total = view.card!.table!.find((r) => r.kind === 'total')!;
+    expect($('td.win.uber')!.textContent).toBe(total.uber);
+  });
+
+  it('colours the cheaper cost cell', () => {
+    draw(widgetView(result([...one('Big Mac®'), ...one('Nur Wolt')]), 'en', 'all', false));
+    expect(rowOf('items').children[2]!.classList.contains('lo')).toBe(true);
+    expect(rowOf('items').children[1]!.classList.contains('lo')).toBe(false);
+    draw(widgetView(result(one('Pommes')), 'en', 'all', false));
+    expect(rowOf('items').children[1]!.classList.contains('lw')).toBe(true);
   });
 
   it('items form mutes the delivery row so it does not read as part of the Items sum', () => {
-    const v = widgetView(result([{ name: 'Big Mac®', qty: 1 }, { name: 'Nur Wolt', qty: 1 }]), 'en', 'all', false);
-    draw(v);
-    const rows = $$('.tbl .tr');
-    const total = rows[rows.length - 1]!;
-    expect(total.classList.contains('tot')).toBe(true);
-    expect(total.firstElementChild!.textContent).toBe('Items');
-    const delivery = rows.find((r) => r.firstElementChild!.textContent === 'Delivery')!;
-    expect(delivery.classList.contains('sub')).toBe(true);
-    expect($('style')!.textContent).toMatch(/\.tr\.sub\s*\{[^}]*color:\s*var\(--wuc-muted\)[^}]*font-weight:\s*400/);
-
+    draw(widgetView(result([...one('Big Mac®'), ...one('Nur Wolt')]), 'en', 'all', false));
+    expect(rowOf('total').firstElementChild!.textContent).toBe('Items total');
+    expect(rowOf('delivery').classList.contains('sub')).toBe(true);
+    expect($('style')!.textContent).toMatch(/tr\.sub\s*\{[^}]*color:\s*var\(--wuc-muted\)[^}]*font-weight:\s*400/);
     // All-in form: delivery is part of the total and isn't muted.
-    draw(widgetView(result([{ name: 'Big Mac®', qty: 1 }]), 'en', 'all', false));
-    const allIn = $$('.tbl .tr').find((r) => r.firstElementChild!.textContent === 'Delivery')!;
-    expect(allIn.classList.contains('sub')).toBe(false);
+    draw(widgetView(result(one('Big Mac®')), 'en', 'all', false));
+    expect(rowOf('delivery').classList.contains('sub')).toBe(false);
   });
 
-  it('empty cart shows the fees row', () => {
+  it('empty cart shows only the delivery row', () => {
     draw(widgetView(result([]), 'en', 'all', false));
-    const rows = $$('.tbl .tr');
-    expect([...rows[rows.length - 1]!.children].map((c) => c.textContent)).toEqual(['Delivery', '€1.99', '€0.00']);
+    expect($('tbody.t-items')!.hidden).toBe(true);
+    expect($$('tbody.t-rest tr').map((r) => r.className)).toEqual(['row-delivery']);
+    expect([...rowOf('delivery').children].map((c) => c.textContent)).toEqual(['Delivery', '€1.99', '€0.00']);
+  });
+
+  it('hides the table when no item matched', () => {
+    draw(widgetView(result(one('Nur Wolt')), 'en', 'all', false));
+    expect($('table.tbl')!.hidden).toBe(true);
+    expect($('.big')!.textContent).toBe(S.en.noneMatched);
+  });
+
+  /** `selector { body }` pairs of the widget stylesheet. A raw regex over the whole text false-matches
+   *  ("min-width" … next rule `.seg-label { … text-overflow }`), so tests look only at rules whose selector names a token. */
+  const rules = () =>
+    root().querySelector('style')!.textContent!.split('}').map((r) => r.split('{')).filter((x) => x.length === 2).map(([sel, body]) => ({ sel: sel!.trim(), body: body! }));
+  const names = (sel: string, token: RegExp) => sel.split(',').some((part) => token.test(part));
+
+  it('never truncates table cells and never scrolls the table', () => {
+    draw(twoLines());
+    const cellRules = rules().filter((r) => names(r.sel, /(^|[\s>+~])(td|th)\b|\.tbl\b/));
+    expect(cellRules.length).toBeGreaterThan(0);
+    for (const r of cellRules) expect(r.body, r.sel).not.toMatch(/text-overflow|overflow\s*:|overflow-[xy]\s*:/);
+    // label cells may wrap: no nowrap on row-header rules
+    for (const r of rules().filter((x) => names(x.sel, /th\[scope="?row"?\]|tbody th\b/))) expect(r.body, r.sel).not.toContain('nowrap');
+    const card = rules().find((r) => r.sel === '.card')!.body;
+    expect(card).toContain('width: 340px');
+    expect(card).toContain('overflow-y: auto');
+    expect(card).toMatch(/max-height:\s*min\(600px,\s*calc\(100vh - var\(--wuc-lift/);
+    expect(card).not.toMatch(/overflow\s*:\s*hidden/);
+  });
+
+  it('draws no rule under the empty corner cell of the header row', () => {
+    // live check: the corner `td` picked up the value cells' bottom rule, a short stray line above "2 items"
+    draw(twoLines());
+    const corner = rules().find((r) => names(r.sel, /^\.tbl thead td$/));
+    expect(corner?.body).toMatch(/border-bottom:\s*0/);
+  });
+
+  // Wolt 300 + 199 + ≈ fees vs Uber 350 + 199 + ≈ fees: Wolt, the home app, wins
+  const woltWins = () => widgetView(result(one('Pommes'), cmp(wolt, { ...uber, deliveryFee: { feeCents: 199, minOrderCents: null, label: '1,99 €' } })), 'en', 'all', false);
+
+  it('Items toggle shows and hides the cart lines, and keeps focus', () => {
+    draw(twoLines());
+    const t = $('button.itog')!;
+    expect(t.getAttribute('aria-expanded')).toBe('false');
+    expect(t.getAttribute('aria-controls')).toBe($('tbody.t-lines')!.id);
+    expect(t.getAttribute('title')).toBe('Show items');
+    expect(t.querySelector('[aria-hidden="true"]')!.textContent).toBe('▸');
+    expect($('tbody.t-lines')!.hidden).toBe(true);
+    t.focus();
+    t.click();
+    expect($('button.itog')).toBe(t);
+    expect(root().activeElement).toBe(t);
+    expect(t.getAttribute('aria-expanded')).toBe('true');
+    expect(t.getAttribute('title')).toBe('Hide items');
+    expect($('tbody.t-lines')!.hidden).toBe(false);
+    expect($$('tr.line').map((r) => r.firstElementChild!.textContent)).toEqual(['1× Big Mac®', '1× Pommes']);
+    expect($$('tr.line th[scope="row"]')).toHaveLength(2);
+    t.click();
+    expect($('tbody.t-lines')!.hidden).toBe(true);
+    expect(root().activeElement).toBe(t);
+  });
+
+  it('greys a missing line in italics and marks an unsure one', () => {
+    draw(widgetView(result([...one('Big Mac®'), ...one('Nur Wolt')]), 'en', 'all', false));
+    $('button.itog')!.click();
+    expect($$('tr.line.miss').map((r) => r.firstElementChild!.textContent)).toEqual(['1× Nur Wolt']);
+    const css = $('style')!.textContent!;
+    expect(css).toMatch(/tr\.line\.miss[^{]*\{[^}]*font-style:\s*italic/);
+    expect(css).toMatch(/tr\.line\.miss[^{]*\{[^}]*color:\s*var\(--wuc-muted\)/);
+  });
+
+  it('titles an unsure line', () => {
+    const c = cmp({ ...wolt, items: [...wolt.items, { id: 'w9', name: 'Cheeseburger Royal TS', priceCents: 599, available: true }] }, { ...uber, items: [...uber.items, { id: 'u9', name: 'Cheeseburger Royal', priceCents: 599, available: true }] });
+    const view = widgetView(result(one('Cheeseburger Royal TS'), c), 'en', 'all', false);
+    const line = view.card!.lines!.find((l) => l.unsure);
+    expect(line).toBeTruthy();
+    draw(view);
+    $('button.itog')!.click();
+    const th = $$('tr.line').find((r) => r.firstElementChild!.textContent === line!.label)!.firstElementChild!;
+    expect(th.getAttribute('title')).toBe('Not sure this is the same item');
+    draw(twoLines());
+    expect($$('tr.line th[title]')).toHaveLength(0);
+  });
+
+  it('renders the how-sure line with a hidden meter', () => {
+    draw(twoLines());
+    expect($('.sure-t')!.textContent).toBe('Exact for 2 of 2 items');
+    expect($('.meter')!.getAttribute('aria-hidden')).toBe('true');
+    expect($$('.meter i').map((i) => i.className)).toEqual(['on', 'on']);
+    draw(widgetView(result([]), 'en', 'all', false));
+    expect($('p.sure')!.hidden).toBe(true);
+  });
+
+  it('shows visible warnings', () => {
+    const far = buildComparison(wolt, uber, { distanceKm: 0.4, ambiguous: false }, { lat: 52.5, lon: 13.32 }, here);
+    draw(widgetView(result([], far), 'en', 'all', false));
+    expect($$('.warns p.warn').map((p) => p.lastChild!.textContent)).toEqual([S.en.addressDiffers]);
+    expect($('.warns p.warn [aria-hidden="true"]')!.textContent).toBe('!');
+    draw(widgetView(result([]), 'en', 'all', false));
+    expect($$('.warns p.warn')).toHaveLength(0);
+  });
+
+  it('shows the quiet note instead of the button on the cheaper app', () => {
+    draw(woltWins());
+    expect($('p.here')!.textContent).toBe("You're on the cheaper app");
+    expect($('p.here')!.hidden).toBe(false);
+    expect($('p.here')!.hasAttribute('tabindex')).toBe(false);
+    expect($('a.btn')!.hidden).toBe(true);
+    draw(twoLines());
+    expect($('a.btn')!.hidden).toBe(false);
+    expect($('p.here')!.hidden).toBe(true);
+  });
+
+  it('Details holds the compared line, Change and the small print', () => {
+    const view = twoLines();
+    draw(view);
+    const more = $('button.more')!;
+    expect(more.textContent).toContain('Details');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect($('.details')!.hidden).toBe(true);
+    more.click();
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect($('#' + more.getAttribute('aria-controls'))!.hidden).toBe(false);
+    const a = $<HTMLAnchorElement>('.details .cmp a')!;
+    expect(a.getAttribute('href')).toBe(uber.url);
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.getAttribute('rel')).toBe('noopener');
+    expect($$('.details .notes p').map((p) => p.textContent)).toEqual(view.card!.details);
+    more.click();
+    expect($('.details')!.hidden).toBe(true);
+  });
+
+  it('keeps Items and Details open and focused across re-renders', () => {
+    draw(twoLines());
+    $('button.itog')!.click();
+    $('button.more')!.focus();
+    $('button.more')!.click();
+    draw(twoLines());
+    expect($('button.itog')!.getAttribute('aria-expanded')).toBe('true');
+    expect($('button.more')!.getAttribute('aria-expanded')).toBe('true');
+    expect(root().activeElement).toBe($('button.more'));
+  });
+
+  it('orders the blocks: head, times, table, sure, warnings, action, hint, filters, details', () => {
+    draw(twoLines(), { collapsed: false, hint: true });
+    const card = $('.card')!;
+    expect([...card.children].map((c) => c.classList[0])).toEqual(['head', 'times', 'tbl', 'sure', 'warns', 'btn', 'here', 'hint', 'seg', 'more', 'details']);
+    expect($('.head .cmp')).toBeNull();
+    expect($('.details .branches')).not.toBeNull();
+  });
+
+  it('sets the section language for hyphenation', () => {
+    w.render(widgetView(result([]), 'de', 'all', false), OPEN, 'de', 'dark');
+    expect($('section')!.getAttribute('lang')).toBe('de');
+    draw(widgetView(result([]), 'en', 'all', false));
+    expect($('section')!.getAttribute('lang')).toBe('en');
+  });
+
+  describe('estimate cells', () => {
+    const flat = (member: boolean, cents: number): Observation[] =>
+      [100, 100000].map((sub) => ({ subtotalCents: sub, serviceCents: cents, smallOrderCents: 0, deliveryCents: 0, otherCents: 0, totalCents: sub + cents, member, at: 1 }));
+
+    it('gives estimate cells an accessible "about" name', () => {
+      const view = widgetView(result(one('Big Mac®')), 'en', 'all', false);
+      draw(view);
+      const cell = rowOf('service').children[2]!;
+      expect(cell.textContent).toBe('≈ €1.49');
+      expect(cell.getAttribute('aria-label')).toBe('about €1.49');
+      expect(cell.getAttribute('title')).toBe('about €1.49');
+      const total = view.card!.table!.find((r) => r.kind === 'total')!;
+      expect(rowOf('total').children[1]!.getAttribute('aria-label')).toBe(`about ${total.wolt.replace(/^≈\s*/, '')}`);
+      expect(rowOf('items').children[1]!.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('drops a stale "about" name once the fee is learned', () => {
+      draw(widgetView(result(one('Big Mac®')), 'en', 'all', false));
+      expect(rowOf('service').children[2]!.hasAttribute('aria-label')).toBe(true);
+      const c = cmp();
+      const memory = { wolt: flat(false, 99), uber: flat(true, 149) };
+      draw(widgetView({ kind: 'result', comparison: c, cart: priceCart(one('Big Mac®'), c, null, memory) }, 'en', 'all', false));
+      const cell = rowOf('service').children[2]!;
+      expect(cell.textContent).toBe('€1.49');
+      expect(cell.hasAttribute('aria-label')).toBe(false);
+      expect(cell.hasAttribute('title')).toBe(false);
+    });
   });
 
   it('segments are a radio group; arrow keys move and select', () => {
@@ -253,10 +455,10 @@ describe('mountWidget', () => {
   it('names the radiogroup and the table', () => {
     draw(widgetView(result([]), 'en', 'all', false));
     expect($('.seg')!.getAttribute('aria-label')).toBe('Filter menu items');
-    expect($('.tbl')!.getAttribute('aria-label')).toBe('Price breakdown');
+    expect($('.tbl caption')!.textContent).toBe('Price breakdown');
     w.render(widgetView(result([]), 'de', 'all', false), OPEN, 'de', 'dark');
     expect($('.seg')!.getAttribute('aria-label')).toBe('Menüartikel filtern');
-    expect($('.tbl')!.getAttribute('aria-label')).toBe('Preisaufschlüsselung');
+    expect($('.tbl caption')!.textContent).toBe('Preisaufschlüsselung');
   });
 
   it('moves focus to the pill when the chip that had it is removed', () => {
@@ -350,17 +552,18 @@ describe('mountWidget', () => {
     expect(handlers.onDismissHint).not.toHaveBeenCalled();
   });
 
-  it('shows the Uber button and the store foot', () => {
+  it('shows the Uber button and the compared line in Details', () => {
     draw(widgetView(result([]), 'en', 'all', false));
     const a = $<HTMLAnchorElement>('a.btn.u')!;
     expect(a.getAttribute('href')).toBe('https://www.ubereats.com/store/x/abc');
     expect(a.getAttribute('target')).toBe('_blank');
     expect(a.getAttribute('rel')).toBe('noopener');
     expect(a.textContent).toBe('Open on Uber Eats ↗');
-    const foot = $$('.foot p').map((p) => p.textContent);
+    $('button.more')!.click();
+    const foot = $$('.details .notes p').map((p) => p.textContent);
     expect($('.cmp')!.textContent).toContain("Compared with McDonald's Titania Palast · 0.4 km from this Wolt branch");
     expect(foot.some((l) => l!.includes('Titania'))).toBe(false);
-    expect(foot[foot.length - 1]).toBe('Item prices, delivery and deals — service & small-order fees not included.');
+    expect(foot[foot.length - 1]).toBe('Includes items, deals, delivery, service and small-order fees. Not included: tips, credits and promo codes.');
   });
 
   it('lifts above Wolt\'s cart button when it overlaps the corner', () => {
@@ -374,7 +577,7 @@ describe('mountWidget', () => {
     draw(widgetView(result([]), 'en', 'all', true), SHUT);
     expect(w.element.style.bottom).toBe('80px');
     expect(w.element.style.getPropertyValue('--wuc-lift')).toBe('80px');
-    expect($('style')!.textContent).toMatch(/\.card\s*\{[^}]*max-height:\s*min\(560px,\s*calc\(100vh - var\(--wuc-lift/);
+    expect($('style')!.textContent).toMatch(/\.card\s*\{[^}]*max-height:\s*min\(600px,\s*calc\(100vh - var\(--wuc-lift/);
     rect = { top: 700, left: 100, right: 400, bottom: 756 };
     w.place();
     expect(w.element.style.bottom).toBe('16px');
@@ -438,16 +641,6 @@ describe('mountWidget', () => {
     real.remove();
   });
 
-  it('long carts scroll inside the card', () => {
-    const lines = NAMES.slice(0, 14).map((name) => ({ name, qty: 1 }));
-    draw(widgetView(result(lines, bigMenu()), 'en', 'all', false));
-    const lineRows = $$('.tbl .tr').filter((r) => r.firstElementChild!.textContent!.startsWith('1× '));
-    expect(lineRows).toHaveLength(14);
-    const css = $('style')!.textContent!;
-    expect(css).toMatch(/\.tbl\s*\{[^}]*overflow:\s*auto/);
-    expect(css).toContain('max-height: min(560px');
-  });
-
   it('uses the theme tokens and re-styles on theme change', () => {
     const v = widgetView(result([]), 'en', 'all', false);
     draw(v, OPEN, 'dark');
@@ -478,7 +671,11 @@ describe('branch switcher', () => {
       { id: 'a', name: 'Branch A', distanceKm: 0.4, url: uber.url },
       { id: 'b', name: 'Branch B', distanceKm: 2.9, url: 'https://www.ubereats.com/store/b' },
     ], 'a');
-  const open = (c = two()) => draw(widgetView(result([], c), 'en', 'all', false));
+  const open = (c = two()) => {
+    draw(widgetView(result([], c), 'en', 'all', false));
+    const more = $('button.more')!;
+    if (more.getAttribute('aria-expanded') === 'false') more.click();
+  };
   const change = () => $<HTMLButtonElement>('.chg')!;
 
   it('Change opens the list; picking calls onPickBranch with the id', () => {
@@ -512,6 +709,18 @@ describe('branch switcher', () => {
     $$('.branches button')[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
     expect($('.branches')!.hidden).toBe(true);
     expect(change().textContent).toBe('Change');
+    expect(root().activeElement).toBe(change());
+    expect($('.details')!.hidden).toBe(false);
+  });
+
+  it('closing Details closes the branch list too', () => {
+    open();
+    change().click();
+    $('button.more')!.click();
+    expect($('.details')!.hidden).toBe(true);
+    $('button.more')!.click();
+    expect($('.branches')!.hidden).toBe(true);
+    expect(change().getAttribute('aria-expanded')).toBe('false');
   });
 
   it('Escape on the Change button closes the list too', () => {
@@ -537,19 +746,109 @@ describe('branch switcher', () => {
 });
 
 describe('widget css contrast guard', () => {
-  it('uses --wuc-faint for text colour only on the header row', () => {
+  it('uses --wuc-faint for text colour only on the column headers', () => {
     draw(widgetView(result([]), 'en', 'all', false));
     const css = $('style')!.textContent!;
     const offenders = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .filter(([, , body]) => /(?:^|[;\s])color:\s*var\(--wuc-faint\)/.test(body!))
       .map(([, sel]) => sel!.trim())
-      .filter((sel) => sel !== '.tr.h');
+      .filter((sel) => sel !== '.tbl thead th');
     expect(offenders).toEqual([]);
   });
-  it('greys missing lines in italics with the muted colour', () => {
-    draw(widgetView(result([]), 'en', 'all', false));
-    const css = $('style')!.textContent!;
-    expect(css).toMatch(/\.tr\.miss[^{]*\{[^}]*color:\s*var\(--wuc-muted\)/);
-    expect(css).toMatch(/\.tr\.miss\s*\{[^}]*font-style:\s*italic/);
+});
+
+describe('star button', () => {
+  const view = () => widgetView(result([]), 'en', 'all', false);
+  const starBtn = () => $<HTMLButtonElement>('.head .star')!;
+
+  it('hides the star without a star source', () => {
+    draw(view(), OPEN);
+    expect(starBtn().hidden).toBe(true);
+  });
+
+  it('sits in the head before the collapse button', () => {
+    draw(view(), { ...OPEN, starred: false });
+    expect(starBtn().nextElementSibling).toBe($('.head .x'));
+    expect(starBtn().getAttribute('type')).toBe('button');
+  });
+
+  it('shows an unpressed star with its label', () => {
+    draw(view(), { ...OPEN, starred: false });
+    expect(starBtn().hidden).toBe(false);
+    expect(starBtn().getAttribute('aria-pressed')).toBe('false');
+    expect(starBtn().getAttribute('aria-label')).toBe(S.en.star);
+    expect(starBtn().getAttribute('title')).toBe(S.en.star);
+    expect(starBtn().textContent).toBe('☆');
+  });
+
+  it('shows a pressed star in German', () => {
+    w.render(widgetView(result([]), 'de', 'all', false), { ...OPEN, starred: true }, 'de', 'dark');
+    expect(starBtn().getAttribute('aria-pressed')).toBe('true');
+    expect(starBtn().getAttribute('aria-label')).toBe(S.de.starred);
+    expect(starBtn().textContent).toBe('★');
+  });
+
+  it('click calls onStar with the new state', () => {
+    draw(view(), { ...OPEN, starred: false });
+    starBtn().click();
+    expect(handlers.onStar).toHaveBeenLastCalledWith(true);
+    draw(view(), { ...OPEN, starred: true });
+    starBtn().click();
+    expect(handlers.onStar).toHaveBeenLastCalledWith(false);
+    expect(handlers.onStar).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the star focused across a re-render', () => {
+    draw(view(), { ...OPEN, starred: false });
+    const b = starBtn();
+    b.focus();
+    draw(view(), { ...OPEN, starred: true });
+    expect(starBtn()).toBe(b);
+    expect(root().activeElement).toBe(b);
+  });
+
+  it('says the list is full', () => {
+    draw(view(), { ...OPEN, starred: false, starsFull: true });
+    expect(starBtn().getAttribute('aria-label')).toBe(S.en.starsFull);
+    expect(starBtn().getAttribute('title')).toBe(S.en.starsFull);
+    expect(starBtn().getAttribute('aria-pressed')).toBe('false');
+    draw(view(), { ...OPEN, starred: false, starsFull: false });
+    expect(starBtn().getAttribute('aria-label')).toBe(S.en.star);
+  });
+
+  it('shows and announces the full list in a status line under the verdict', () => {
+    const status = () => root().querySelector<HTMLElement>('.head [role="status"]')!;
+    draw(view(), { ...OPEN, starred: false });
+    expect(status()).not.toBeNull();
+    expect(status().textContent).toBe('');
+    const node = status();
+    draw(view(), { ...OPEN, starred: false, starsFull: true });
+    expect(status()).toBe(node);
+    expect(status().textContent).toBe(S.en.starsFull);
+    draw(view(), { ...OPEN, starred: false, starsFull: false });
+    expect(status().textContent).toBe('');
+  });
+
+  it('an unchanged re-render causes no mutations', async () => {
+    draw(view(), { ...OPEN, starred: true });
+    const records: MutationRecord[] = [];
+    const mo = new MutationObserver((r) => records.push(...r));
+    mo.observe(root(), { subtree: true, childList: true, attributes: true, characterData: true });
+    draw(view(), { ...OPEN, starred: true });
+    await Promise.resolve();
+    records.push(...mo.takeRecords());
+    mo.disconnect();
+    expect(records).toHaveLength(0);
+  });
+
+  it('gives the head room for both buttons', () => {
+    draw(view(), OPEN);
+    expect($('style')!.textContent).toContain('.head { padding: 14px 76px 12px 16px');
+  });
+
+  it('uses a darker filled star in the light theme', () => {
+    draw(view(), OPEN);
+    expect($('style')!.textContent).toMatch(/:host\(\[data-theme="light"\]\) \.head \.star\[aria-pressed="true"\]\s*\{[^}]*#B7791F/);
+    expect($('style')!.textContent).toMatch(/\.head \.star\[aria-pressed="true"\]\s*\{[^}]*#FFD23F/);
   });
 });

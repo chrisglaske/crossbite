@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountHeadsUpNote } from '../../src/panel/headsUpNote';
 import { TOKENS } from '../../src/panel/theme';
 
-const view = { verdict: 'uber' as const, savingsCents: 340, exact: true, basis: 'all-in' as const, home: 'wolt' as const, awayUrl: 'https://www.ubereats.com/store/x/abc' };
+const view = { verdict: 'uber' as const, savingsCents: 340, exact: true, basis: 'all-in' as const, home: 'wolt' as const, awayUrl: 'https://www.ubereats.com/store/x/abc', approx: false };
 const host = () => document.querySelector<HTMLElement>('[data-wuc="heads-up"]');
 
 describe('mountHeadsUpNote', () => {
@@ -18,7 +18,7 @@ describe('mountHeadsUpNote', () => {
     const root = host()!.shadowRoot!;
     expect(text('.title')).toBe('Uber Eats');
     expect(text('.amount')).toBe('€3.40 cheaper');
-    expect(text('.basis')).toBe('Items & delivery compared');
+    expect(text('.basis')).toBe('Items, delivery & fees compared');
     const a = root.querySelector('a')!;
     expect(a.href).toBe(view.awayUrl);
     expect(a.getAttribute('target')).toBe('_blank');
@@ -29,6 +29,30 @@ describe('mountHeadsUpNote', () => {
     expect(btn.getAttribute('type')).toBe('button');
     expect(btn.getAttribute('aria-label')).toBe('Dismiss');
     expect(btn.textContent).toBe('✕');
+  });
+
+  it('says "about" for an estimated saving, in German too', () => {
+    mountHeadsUpNote(document, { ...view, savingsCents: 210, exact: false, approx: true }, 'en', 'light', () => {});
+    expect(text('.amount')).toBe('about €2.10 cheaper');
+    document.body.innerHTML = '';
+    mountHeadsUpNote(document, { ...view, savingsCents: 210, exact: false, approx: true }, 'de', 'light', () => {});
+    expect(text('.amount')).toBe('ca. 2,10 € günstiger');
+    document.body.innerHTML = '';
+    mountHeadsUpNote(document, { ...view, verdict: 'wolt', home: 'uber', savingsCents: 210, exact: false, approx: true }, 'en', 'light', () => {});
+    expect(text('.amount')).toBe('about €2.10 cheaper');
+  });
+
+  it('names fees in the compared line', () => {
+    mountHeadsUpNote(document, view, 'en', 'light', () => {});
+    expect(text('.basis')).toBe('Items, delivery & fees compared');
+  });
+
+  it('says "About the same" for an estimated tie, in German too', () => {
+    mountHeadsUpNote(document, { ...view, verdict: 'same', savingsCents: 0, exact: false, approx: true }, 'en', 'light', () => {});
+    expect(text('.amount')).toBe('About the same');
+    document.body.innerHTML = '';
+    mountHeadsUpNote(document, { ...view, verdict: 'same', savingsCents: 0, exact: false, approx: true }, 'de', 'light', () => {});
+    expect(text('.amount')).toBe('Etwa gleich');
   });
 
   it('says "at least" when the saving is not exact, in German too', () => {
@@ -51,7 +75,7 @@ describe('mountHeadsUpNote', () => {
     mountHeadsUpNote(document, view, 'de', 'light', () => {});
     expect(text('.title')).toBe('Uber Eats');
     expect(text('.amount')).toBe('3,40 € günstiger');
-    expect(text('.basis')).toBe('Artikel & Lieferung verglichen');
+    expect(text('.basis')).toBe('Artikel, Lieferung & Gebühren verglichen');
     const a = host()!.shadowRoot!.querySelector('a')!;
     expect(a.textContent).toBe('Öffnen ↗');
     expect(a.getAttribute('aria-label')).toBe('Bei Uber Eats öffnen');
@@ -134,7 +158,7 @@ describe('mountHeadsUpNote', () => {
       mountHeadsUpNote(document, same, 'en', 'light', () => {});
       expect(text('.title')).toBe('Uber Eats');
       expect(text('.amount')).toBe('Same price');
-      expect(text('.basis')).toBe('Good to order here · items & delivery compared');
+      expect(text('.basis')).toBe('Good to order here · items, delivery & fees compared');
       document.body.innerHTML = '';
       mountHeadsUpNote(document, { ...same, basis: 'items' }, 'en', 'light', () => {});
       expect(text('.basis')).toBe('Good to order here · items only compared');
@@ -144,7 +168,7 @@ describe('mountHeadsUpNote', () => {
       mountHeadsUpNote(document, same, 'de', 'light', () => {});
       expect(text('.title')).toBe('Uber Eats');
       expect(text('.amount')).toBe('Gleicher Preis');
-      expect(text('.basis')).toBe('Hier gut bestellen · Artikel & Lieferung verglichen');
+      expect(text('.basis')).toBe('Hier gut bestellen · Artikel, Lieferung & Gebühren verglichen');
       document.body.innerHTML = '';
       mountHeadsUpNote(document, { ...same, basis: 'items' }, 'de', 'light', () => {});
       expect(text('.basis')).toBe('Hier gut bestellen · nur Artikel verglichen');
@@ -210,7 +234,7 @@ describe('mountHeadsUpNote', () => {
       const root = host()!.shadowRoot!;
       expect(text('.title')).toBe('Wolt');
       expect(text('.amount')).toBe('€2.40 cheaper');
-      expect(text('.basis')).toBe('Items & delivery compared');
+      expect(text('.basis')).toBe('Items, delivery & fees compared');
       const a = root.querySelector('a')!;
       expect(a.href).toBe(WOLT_URL);
       expect(a.textContent).toBe('Open on Wolt ↗');
@@ -247,7 +271,7 @@ describe('mountHeadsUpNote', () => {
       mountHeadsUpNote(document, same, 'de', 'light', () => {});
       expect(text('.title')).toBe('Wolt');
       expect(text('.amount')).toBe('Gleicher Preis');
-      expect(text('.basis')).toBe('Hier gut bestellen · Artikel & Lieferung verglichen');
+      expect(text('.basis')).toBe('Hier gut bestellen · Artikel, Lieferung & Gebühren verglichen');
       expect(host()!.shadowRoot!.querySelector('a')).toBeNull();
       expect(css()).not.toContain('var(--wuc-wolt-soft)');
     });

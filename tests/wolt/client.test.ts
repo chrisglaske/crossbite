@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createWoltClient, WoltBusy } from '../../src/wolt/client';
+import { HttpError, ParseError } from '../../src/model';
 
 const raw = (name: string) => readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt', name), 'utf8');
 
@@ -126,6 +127,21 @@ describe('createWoltClient', () => {
       expect(count()).toBe(1);
     });
 
+    it('list() and search() share one fetch within 10 minutes', async () => {
+      const { fn, count } = listFetch();
+      let t = 0;
+      const c = createWoltClient(fn, () => t);
+      const l = await c.list(at);
+      expect(l.places.length).toBeGreaterThan(0);
+      t = 10 * MIN - 1;
+      await c.search("McDonald's", at);
+      expect(count()).toBe(1);
+    });
+
+    it('list() throws WoltBusy on 429', async () => {
+      await expect(createWoltClient(stubFetch(429).fn).list(at)).rejects.toBeInstanceOf(WoltBusy);
+    });
+
     it('does not cache a failed fetch', async () => {
       const { fn, count } = listFetch(true);
       const c = createWoltClient(fn, () => 0);
@@ -145,6 +161,44 @@ describe('createWoltClient', () => {
       await expect(c.search("McDonald's", at)).rejects.toThrow(/offline/);
       await c.search("McDonald's", at);
       expect(n).toBe(2);
+    });
+  });
+
+  describe('health details', () => {
+    it('names the endpoint and status of a failed request', async () => {
+      const e = await createWoltClient(stubFetch(500).fn).venue('x', 'u', at, page).catch((x) => x);
+      expect(e).toBeInstanceOf(HttpError);
+      expect(e.status).toBe(500);
+      expect(['wolt static', 'wolt assortment', 'wolt dynamic']).toContain(e.endpoint);
+      expect(e.message).toBe('Wolt request failed: HTTP 500');
+      const busy = await createWoltClient(stubFetch(429).fn).search('x', at).catch((x) => x);
+      expect(busy).toBeInstanceOf(WoltBusy);
+      expect([busy.endpoint, busy.status]).toEqual(['wolt restaurants', 429]);
+    });
+
+    it('tags a venue parse error with the venue endpoint', async () => {
+      const fn = (async (url: string) => {
+        if (url.includes('/static')) return new Response('{}');
+        if (url.includes('/assortment')) return new Response(raw('assortment-schlossstr.json'));
+        return new Response(raw('dynamic-schlossstr-anon.json'));
+      }) as unknown as typeof fetch;
+      const e = await createWoltClient(fn).venue('x', 'u', at, page).catch((x) => x);
+      expect(e).toBeInstanceOf(ParseError);
+      expect(e.endpoint).toBe('wolt venue');
+    });
+
+    it('reads only the assortment for a menu probe', async () => {
+      const { fn, urls } = stubFetch();
+      const items = await createWoltClient(fn).assortment('mcdonalds-berlin-schlossstr');
+      expect(urls).toEqual(['https://consumer-api.wolt.com/consumer-api/consumer-assortment/v1/venues/slug/mcdonalds-berlin-schlossstr/assortment']);
+      expect(items.length).toBeGreaterThan(0);
+    });
+
+    it('tags an unreadable assortment with the assortment endpoint', async () => {
+      const fn = (async () => new Response('{}')) as unknown as typeof fetch;
+      const e = await createWoltClient(fn).assortment('x').catch((x) => x);
+      expect(e).toBeInstanceOf(ParseError);
+      expect(e.endpoint).toBe('wolt assortment');
     });
   });
 });

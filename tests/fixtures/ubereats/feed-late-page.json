@@ -1,0 +1,151 @@
+{
+ "status": "success",
+ "data": {
+  "feedItems": [
+   {
+    "type": "DIVIDER"
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "13f7e8ad-6751-5e4b-a0fb-e87f42c73f8d",
+     "title": {
+      "text": "Pizzeria Mamma Rosa"
+     },
+     "meta": [
+      {
+       "text": "€0 Delivery Fee",
+       "accessibilityText": "€0 Delivery Fee",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE"
+        },
+        "type": "membership"
+       }
+      },
+      {
+       "text": "Currently unavailable",
+       "accessibilityText": "Currently unavailable",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/pizzeria-mamma-rosa/E_forWdRXkug--h_Qsc_jQ",
+     "signposts": [],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "13f7e8ad-6751-5e4b-a0fb-e87f42c73f8d",
+       "isOrderable": false,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS"
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4504,
+      "longitude": 13.3424
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "2632f3d7-1051-4da2-953d-a890a5128b0a",
+     "title": {
+      "text": "Taverna Hellas"
+     },
+     "meta": [
+      {
+       "text": "€0 Delivery Fee",
+       "accessibilityText": "€0 Delivery Fee",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE"
+        },
+        "type": "membership"
+       }
+      },
+      {
+       "text": "Currently unavailable",
+       "accessibilityText": "Currently unavailable",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/taverna-hellas/JjLz1xBRTaKVPaiQpRKLCg",
+     "signposts": [],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "2632f3d7-1051-4da2-953d-a890a5128b0a",
+       "isOrderable": false,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS"
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4914,
+      "longitude": 13.326
+     }
+    }
+   },
+   {
+    "type": "REGULAR_STORE",
+    "store": {
+     "storeUuid": "a34a7a2c-f7c6-5923-8aca-a35e31d8f893",
+     "title": {
+      "text": "Biocurry by Wittys"
+     },
+     "meta": [
+      {
+       "text": "€0 Delivery Fee",
+       "accessibilityText": "€0 Delivery Fee",
+       "badgeType": "MembershipBenefit",
+       "badgeDataWithFallback": {
+        "membership": {
+         "brandingType": "UBER_ONE",
+         "badgeTextType": "STANDARD_ZERO_DELIVERY_FEE"
+        },
+        "type": "membership"
+       }
+      },
+      {
+       "text": "Currently unavailable",
+       "accessibilityText": "Currently unavailable",
+       "badgeType": "ETD"
+      }
+     ],
+     "actionUrl": "/store/biocurry-by-wittys/o0p6LPfGWSOKyqNeMdj4kw",
+     "signposts": [],
+     "tracking": {
+      "metaInfo": {
+       "analyticsLabel": "store_front",
+       "verticalType": "UNKNOWN"
+      },
+      "storePayload": {
+       "storeUUID": "a34a7a2c-f7c6-5923-8aca-a35e31d8f893",
+       "isOrderable": false,
+       "storeAvailablityState": "NOT_ACCEPTING_ORDERS"
+      }
+     },
+     "mapMarker": {
+      "latitude": 52.4736,
+      "longitude": 13.302
+     }
+    }
+   }
+  ],
+  "meta": {
+   "offset": 375,
+   "hasMore": true
+  },
+  "currencyCode": "EUR",
+  "isInServiceArea": null
+ }
+}

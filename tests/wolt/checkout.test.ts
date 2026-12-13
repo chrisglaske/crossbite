@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart } from '../../src/wolt/checkout';
+import { checkoutSlugFromUrl, findSummaryAnchor, readCheckoutCart, readWoltCheckoutFees, readWoltCheckoutTotal } from '../../src/wolt/checkout';
 
 const html = readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt/checkout.html'), 'utf8');
 
@@ -94,5 +94,78 @@ describe('findSummaryAnchor', () => {
   it('is null on a page without a summary', () => {
     document.body.innerHTML = '<div></div>';
     expect(findSummaryAnchor(document)).toBeNull();
+  });
+});
+
+describe('readWoltCheckoutFees', () => {
+  const summary = readFileSync(resolve(process.cwd(), 'tests/fixtures/wolt/checkout-summary.html'), 'utf8');
+  let doc: Document;
+  beforeEach(() => {
+    doc = new DOMParser().parseFromString(summary, 'text/html');
+  });
+
+  const rowByLabel = (label: string) =>
+    [...doc.querySelectorAll('[data-test-id="AmountRow"]')].find((r) => r.querySelector('dt')?.textContent?.trim() === label)!;
+  function addRow(label: string, amount: string): void {
+    const row = doc.createElement('div');
+    row.setAttribute('data-test-id', 'AmountRow');
+    row.innerHTML = `<dt>${label}</dt><dd><div>${amount}</div></dd>`;
+    rowByLabel('Service fee').after(row);
+  }
+  function setTotal(text: string): void {
+    const spans = doc.querySelectorAll('[data-test-id="PricePickerTotalRow"] span');
+    spans[spans.length - 1]!.textContent = text;
+  }
+
+  it('reads the Wolt summary fees', () => {
+    expect(readWoltCheckoutFees(doc)).toEqual({ subtotalCents: 3097, serviceCents: 149, smallOrderCents: 0, deliveryCents: 0, otherCents: 0, totalCents: 3246, member: true });
+  });
+  it('reads a small-order line', () => {
+    addRow('Small order surcharge', '€1.50');
+    setTotal('€33.96');
+    expect(readWoltCheckoutFees(doc)!.smallOrderCents).toBe(150);
+  });
+  it('returns null when a tip is on the bill', () => {
+    addRow('Courier tip', '€1.00');
+    setTotal('€33.46');
+    expect(readWoltCheckoutFees(doc)).toBeNull();
+  });
+  it('returns null when the rows do not add up', () => {
+    setTotal('€40.00');
+    expect(readWoltCheckoutFees(doc)).toBeNull();
+  });
+  it('returns null when an amount is unreadable', () => {
+    addRow('Bag fee', 'free');
+    expect(readWoltCheckoutFees(doc)).toBeNull();
+  });
+  it('returns null without a service row or on the order-list fixture', () => {
+    rowByLabel('Service fee').remove();
+    setTotal('€30.97');
+    expect(readWoltCheckoutFees(doc)).toBeNull();
+    expect(readWoltCheckoutFees(new DOMParser().parseFromString(html, 'text/html'))).toBeNull();
+  });
+  it('says not a member without the Wolt+ row', () => {
+    doc.querySelector('[data-test-id="WoltPlusTextRow"]')!.remove();
+    doc.querySelectorAll('del').forEach((d) => d.remove());
+    expect(readWoltCheckoutFees(doc)!.member).toBe(false);
+  });
+  it('returns null without a delivery row (pickup)', () => {
+    rowByLabel('Delivery (820 m)').remove();
+    expect(readWoltCheckoutFees(doc)).toBeNull();
+  });
+  it('reads the checkout total', () => expect(readWoltCheckoutTotal(doc)).toBe(3246));
+  it('reads the total even when a tip row breaks the fee check', () => {
+    addRow('Tip', '€1.00');
+    setTotal('€33.46');
+    expect(readWoltCheckoutFees(doc)).toBeNull();
+    expect(readWoltCheckoutTotal(doc)).toBe(3346);
+  });
+  it('total is null without a total row or for a zero total', () => {
+    const before = readWoltCheckoutFees(doc);
+    setTotal('€0.00');
+    expect(readWoltCheckoutTotal(doc)).toBeNull();
+    expect(readWoltCheckoutFees(doc)).toBeNull();
+    expect(before).not.toBeNull();
+    expect(readWoltCheckoutTotal(new DOMParser().parseFromString(html, 'text/html'))).toBeNull();
   });
 });

@@ -65,11 +65,29 @@ describe('uberSite', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('exposes the tracking order id and the checkout total', () => {
+    const { site } = make();
+    expect(site.orderId('https://www.ubereats.com/de/orders/0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d')).toBe('0b9e6c1a-2d3f-4a5b-8c7d-9e0f1a2b3c4d');
+    expect(site.orderId(A)).toBeNull();
+    const checkout = readFileSync('tests/fixtures/ubereats/checkout-page.html', 'utf8');
+    expect(site.readCheckoutTotal(new DOMParser().parseFromString(checkout, 'text/html'))).toBe(1899);
+  });
+
   it('is the uber app', () => {
     const { site } = make();
     expect(site.app).toBe('uber');
     expect(site.storeId(A)).toBe(ID);
     expect(site.widgetAnchor(document)).toBeNull();
+  });
+
+  it('knows its checkout page and reads its fare breakdown', () => {
+    const { site } = make();
+    expect(site.isCheckout('https://www.ubereats.com/de/checkout')).toBe(true);
+    expect(site.isCheckout('https://www.ubereats.com/de/checkout?mod=upsell')).toBe(true);
+    expect(site.isCheckout(A)).toBe(false);
+    expect(site.readCheckoutFees(document)).toBeNull();
+    document.documentElement.innerHTML = new DOMParser().parseFromString(readFileSync('tests/fixtures/ubereats/checkout-page.html', 'utf8'), 'text/html').documentElement.innerHTML;
+    expect(site.readCheckoutFees(document)).toEqual({ subtotalCents: 1337, serviceCents: 149, smallOrderCents: 0, deliveryCents: 449, otherCents: -36, totalCents: 1899, member: true });
   });
 
   it('follows the page language and theme unless overridden', () => {
